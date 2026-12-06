@@ -27,15 +27,47 @@ function clothingTexture(map,name,style){
 }
 // Rocketbox assets have Bip01/Bip02 bones but no embedded clips.
 export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&e.proceduralWalk===true);}
+// Pose in avatar space: relax arms using actual shoulder-to-elbow vectors,
+ // then add a small reciprocal gait. Never assume a particular bone's local axis.
 function rocketboxWalk(model){
  const bones=new Map();model.traverse(b=>{if(b.isBone)bones.set(b.name.replace(/^Bip0[12][ _]*/,'').replace(/_/g,' '),b);});
- const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm'];
+ const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
  if(!required.every(n=>bones.has(n)))return null;
  const rest=new Map([...bones.values()].map(b=>[b,b.quaternion.clone()]));
- const axis=new T.Vector3(1,0,0),q=new T.Quaternion(),parent=new T.Quaternion(),localAxis=new T.Vector3(),worldAxis=new T.Vector3(),facing=new T.Quaternion();
- const rotate=(name,angle)=>{const b=bones.get(name);if(!b)return;b.parent.getWorldQuaternion(parent);model.getWorldQuaternion(facing);worldAxis.copy(axis).applyQuaternion(facing);localAxis.copy(worldAxis).applyQuaternion(parent.invert());b.quaternion.copy(rest.get(b)).premultiply(q.setFromAxisAngle(localAxis,angle));b.updateMatrixWorld(true);};
- let blend=0,last=null;
- return (time,moving)=>{const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;blend+=(Number(moving)-blend)*Math.min(1,dt*9);const phase=time*8;for(const [side,sign] of [['L',1],['R',-1]]){const swing=Math.sin(phase)*sign;rotate(side+' Thigh',.25*swing*blend);rotate(side+' Calf',.30*Math.max(0,-swing)*blend);rotate(side+' UpperArm',-.15*swing*blend);rotate(side+' Forearm',.07*Math.sin(phase+sign)*blend);}};
+ const parentQ=new T.Quaternion(),rootQ=new T.Quaternion(),delta=new T.Quaternion(),localAxis=new T.Vector3(),worldAxis=new T.Vector3();
+ const xAxis=new T.Vector3(1,0,0),yAxis=new T.Vector3(0,1,0),zAxis=new T.Vector3(0,0,1);
+ function rotate(name,axis,angle){const b=bones.get(name);if(!b)return;model.getWorldQuaternion(rootQ);b.parent.getWorldQuaternion(parentQ);worldAxis.copy(axis).applyQuaternion(rootQ);localAxis.copy(worldAxis).applyQuaternion(parentQ.invert());b.quaternion.premultiply(delta.setFromAxisAngle(localAxis,angle));b.updateMatrixWorld(true);}
+ // Derive the hanging-arm pose from geometry in the model coordinate system.
+ model.updateWorldMatrix(true,true);
+ for(const side of ['L','R']){
+  const upper=bones.get(side+' UpperArm'),elbow=bones.get(side+' Forearm');
+  const p=upper.getWorldPosition(new T.Vector3()),e=elbow.getWorldPosition(new T.Vector3());
+  model.getWorldQuaternion(rootQ);
+  const direction=e.sub(p).normalize().applyQuaternion(rootQ.clone().invert());
+  const desired=new T.Vector3(Math.sign(direction.x||1)*.12,-.98,.09).normalize();
+  const adjust=new T.Quaternion().setFromUnitVectors(direction,desired);
+  upper.parent.getWorldQuaternion(parentQ);
+  const relative=parentQ.clone().invert().multiply(rootQ);
+  upper.quaternion.premultiply(relative.clone().multiply(adjust).multiply(relative.invert()));
+  upper.updateMatrixWorld(true);rest.set(upper,upper.quaternion.clone());
+ }
+ let blend=0,last=null,phase=0;const baseY=model.position.y;
+ return (time,moving)=>{
+  const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;
+  blend+=(Number(!!moving)-blend)*(1-Math.exp(-dt*5.5));phase+=dt*(5.8+blend*1.6);
+  for(const [bone,pose] of rest)bone.quaternion.copy(pose);
+  model.position.y=baseY+.012*blend*(1-Math.cos(phase*2))+.003*Math.sin(time*2.2);
+  model.updateWorldMatrix(true,true);
+  rotate('Spine',zAxis,.018*Math.sin(phase)*blend);
+  rotate('Spine1',yAxis,.035*Math.sin(phase)*blend);
+  for(const [side,sign] of [['L',1],['R',-1]]){
+   const swing=Math.sin(phase)*sign;
+   rotate(side+' Thigh',xAxis,.25*swing*blend);
+   rotate(side+' Calf',xAxis,.30*Math.max(0,-swing)*blend);
+   rotate(side+' UpperArm',xAxis,-.16*swing*blend+.014*Math.sin(time*1.7+sign));
+   rotate(side+' Forearm',xAxis,.055*(1+swing)*blend);
+  }
+ };
 }
 export function realPerson(seed,options={},asset=library?.person){
  if(options.hero)asset=library?.hero||asset;
