@@ -268,5 +268,16 @@
     "source": "Fichier fourni par le joueur",
     "privatePreview": true,
     "length": 2.05
+  },
+  {
+    "id": "Female_Adult_07",
+    "role": "woman",
+    "file": "assets/expansion/Female_Adult_07.glb",
+    "license": "MIT",
+    "author": "Microsoft; GLB conversion by 927tanmay",
+    "source": "https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/ananya.glb",
+    "height": 1.65,
+    "stationaryOnly": true,
+    "proceduralWalk": true
   }
 ]
