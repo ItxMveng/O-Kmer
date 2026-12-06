@@ -312,7 +312,12 @@ function addHubs(){
   const ground=world.surfaceY(p.x,p.z);
   const mesh=new T.Mesh(new T.TorusGeometry(1.05,.035,8,40),new T.MeshBasicMaterial({color:'#e4c473'}));
   mesh.rotation.x=-Math.PI/2;mesh.position.set(p.x,ground+.07,p.z);scene.add(mesh);
-  hub.mesh=mesh;hub.label=label(hub.name,p.x,ground+3.2,p.z);hubs.push(hub);
+  hub.mesh=mesh;hub.label=label(hub.name,p.x,ground+3.2,p.z);
+  // Place the story contact on a clear roadside point rather than in the carriageway.
+  const dx=p.r.b[0]-p.r.a[0],dz=p.r.b[1]-p.r.a[1],len=Math.hypot(dx,dz)||1;
+  for(const side of [1,-1]){const off=p.r.width/2+1.4,x=p.x-dz/len*off*side,z=p.z+dx/len*off*side;if(world.blocked(x,z,.65)||world.roadSurfaceAt(x,z))continue;
+   const contact=realPerson(31+i,{role:i%2?'man':'woman',stationary:true});contact.g.position.set(x,world.surfaceY(x,z),z);contact.g.rotation.y=Math.atan2(p.x-x,p.z-z);scene.add(contact.g);hub.contact=contact;hub.x=x;hub.z=z;mesh.position.set(x,world.surfaceY(x,z)+.07,z);hub.label.position.set(x,world.surfaceY(x,z)+3.2,z);break;}
+  hubs.push(hub);
  }
 }
 
@@ -603,7 +608,7 @@ function updateNear(){
   const d=Math.hypot(h.x-position.x,h.z-position.z);
   if(d<5)near=h;
   if(d<20&&!state.visited.includes(h.id)){state.visited.push(h.id);save();toast(`Lieu découvert : ${h.name}`);}
-  h.label.visible=!!state.active&&state.active.to===h.id&&d<25;
+  h.label.visible=!!state.active&&state.active.to===h.id&&d<25;if(h.contact){h.contact.g.visible=d<100;if(h.contact.g.visible)h.contact.animate(moveClock,false);}
   h.mesh.material.color.set(state.active?.to===h.id?'#92df9a':'#e4c473');
  }
  nearLife=null;let best=5.1;for(const s of lifeSites){if(s.kind==='garage'&&state.profileId!=='chauffeur')continue;if(s.kind==='school'&&state.profileId!=='lyceen'||s.kind==='institute'&&state.profileId!=='etudiant')continue;const d=Math.hypot(s.x-position.x,s.z-position.z);if(d<best){best=d;nearLife=s;}}
@@ -614,7 +619,7 @@ function updateNear(){
  $('interaction').textContent=driving?(state.profileId==='chauffeur'?'E / A · Service taxi (à l’arrêt)':'E / A · Descendre (à l’arrêt)'):nearLife?`E / A · ${nearLife.name}`:near?`E / A · ${state.active?.to===near.id?'Terminer le service':near.name}`:'';
 
  if(state.active){
-  const h=hubs[state.active.to];
+  const h=hubs[state.active.to];if(!h)return;
   $('distance').textContent=Math.round(Math.hypot(h.x-position.x,h.z-position.z))+' m à vol d’oiseau';
  }
 }
