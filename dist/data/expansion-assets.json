@@ -1,0 +1,268 @@
+[
+  {
+    "id": "realistic-young-black-woman",
+    "role": "woman",
+    "file": "assets/expansion/realistic-young-black-woman.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "height": 1.65,
+    "stationaryOnly": true,
+    "reviewOnly": false
+  },
+  {
+    "id": "elderly-woman-character",
+    "role": "woman",
+    "file": "assets/expansion/elderly-woman-character.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "height": 1.58,
+    "stationaryOnly": true,
+    "reviewOnly": false
+  },
+  {
+    "id": "woman-in-hijab",
+    "role": "woman",
+    "file": "assets/expansion/woman-in-hijab.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "height": 1.65,
+    "stationaryOnly": true,
+    "reviewOnly": false
+  },
+  {
+    "id": "female-police-officer",
+    "role": "woman",
+    "file": "assets/expansion/female-police-officer.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "height": 1.65,
+    "stationaryOnly": true,
+    "reviewOnly": true
+  },
+  {
+    "id": "african-woman-head",
+    "role": "woman",
+    "file": "assets/expansion/african-woman-head.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "height": 1.65,
+    "stationaryOnly": true,
+    "reviewOnly": true
+  },
+  {
+    "id": "toyota_corolla_ke80",
+    "role": "car",
+    "file": "assets/expansion/toyota_corolla_ke80.glb",
+    "license": "CC-BY-4.0",
+    "author": "remtromol (https://sketchfab.com/remtromol)",
+    "source": "https://sketchfab.com/3d-models/toyota-corolla-ke80-2b30faa611e64177a94a69098d27d1fb",
+    "length": 4.15
+  },
+  {
+    "id": "2008_toyota_corolla_photoscan",
+    "role": "car",
+    "file": "assets/expansion/2008_toyota_corolla_photoscan.glb",
+    "license": "CC-BY-4.0",
+    "author": "Giz (https://sketchfab.com/Gizmitt)",
+    "source": "https://sketchfab.com/3d-models/2008-toyota-corolla-photoscan-a9e88042049e46cdbb3a73ecb5fb5ef8",
+    "length": 4.54
+  },
+  {
+    "id": "toyota-hiace",
+    "role": "car",
+    "file": "assets/expansion/toyota-hiace.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 4.7,
+    "reviewOnly": false,
+    "parkedOnly": true
+  },
+  {
+    "id": "toyota-corolla-wagon",
+    "role": "car",
+    "file": "assets/expansion/toyota-corolla-wagon.glb",
+    "license": "CC-BY-4.0",
+    "author": "Nieve5677 (https://sketchfab.com/niev)",
+    "source": "https://sketchfab.com/3d-models/toyota-corolla-wagon-34cca6333f774501b23b78aab1dbae24",
+    "length": 4.4,
+    "reviewOnly": true
+  },
+  {
+    "id": "realistic-young-black-man",
+    "role": "man",
+    "file": "assets/expansion/realistic-young-black-man.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "height": 1.76,
+    "stationaryOnly": true,
+    "reviewOnly": false
+  },
+  {
+    "id": "Male_Adult_12",
+    "role": "man",
+    "file": "assets/expansion/Male_Adult_12.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 1.75,
+    "stationaryOnly": true,
+    "reviewOnly": true
+  },
+  {
+    "id": "Construction_Male_03",
+    "role": "man",
+    "file": "assets/expansion/Construction_Male_03.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 1.78,
+    "stationaryOnly": true,
+    "reviewOnly": true
+  },
+  {
+    "id": "Business_Male_05",
+    "role": "man",
+    "file": "assets/expansion/Business_Male_05.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 1.78,
+    "stationaryOnly": true,
+    "reviewOnly": true
+  },
+  {
+    "id": "Male_Child_02",
+    "role": "child",
+    "file": "assets/expansion/Male_Child_02.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 1.3,
+    "stationaryOnly": true,
+    "reviewOnly": true
+  },
+  {
+    "id": "Dog_GermanShepard_01",
+    "role": "animal",
+    "file": "assets/expansion/Dog_GermanShepard_01.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 0.77,
+    "stationaryOnly": true
+  },
+  {
+    "id": "Bird_Sparrow_01",
+    "role": "animal",
+    "file": "assets/expansion/Bird_Sparrow_01.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 0.15,
+    "stationaryOnly": true
+  },
+  {
+    "id": "Bird_Rooster_Brown_01",
+    "role": "animal",
+    "file": "assets/expansion/Bird_Rooster_Brown_01.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 0.48,
+    "stationaryOnly": true
+  },
+  {
+    "id": "Bird_Chicken_Brown_01",
+    "role": "animal",
+    "file": "assets/expansion/Bird_Chicken_Brown_01.glb",
+    "license": "MIT",
+    "author": "Microsoft",
+    "source": "https://github.com/microsoft/Microsoft-Rocketbox",
+    "height": 0.38,
+    "stationaryOnly": true
+  },
+  {
+    "id": "silver-sedan-car",
+    "role": "car",
+    "file": "assets/expansion/silver-sedan-car.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 4.5
+  },
+  {
+    "id": "hybrid-hatchback-car",
+    "role": "car",
+    "file": "assets/expansion/hybrid-hatchback-car.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 4.05
+  },
+  {
+    "id": "pick-up-a-simple-cabine",
+    "role": "car",
+    "file": "assets/expansion/pick-up-a-simple-cabine.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 4.8
+  },
+  {
+    "id": "white-delivery-van",
+    "role": "car",
+    "file": "assets/expansion/white-delivery-van.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 4.8
+  },
+  {
+    "id": "yellow-taxi-van",
+    "role": "car",
+    "file": "assets/expansion/yellow-taxi-van.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 4.65
+  },
+  {
+    "id": "scrambler-motorcycle",
+    "role": "utility-bike",
+    "file": "assets/expansion/scrambler-motorcycle.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 2.1
+  },
+  {
+    "id": "red-commuter-motorcycle",
+    "role": "utility-bike",
+    "file": "assets/expansion/red-commuter-motorcycle.glb",
+    "license": "pending",
+    "author": "Non renseigné",
+    "source": "Fichier fourni par le joueur",
+    "privatePreview": true,
+    "length": 2.05
+  }
+]

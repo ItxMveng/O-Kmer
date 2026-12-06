@@ -1,0 +1,265 @@
+import {fitLandmark} from './asset-pack.js';
+import * as T from 'three';
+import {terrainPieces,roadStrip,createSurfaceIndex,foundationForFootprint,partitionSurfaces} from './surface-geometry.js';
+import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
+import {
+ DEFAULT_ROAD_WIDTHS,
+ createBuildingCollider,
+ createRoadIndex,
+ insidePolygon,
+ roadWidth,
+ segmentDistance,
+ isPavedRoad,
+ terrainFootprint,
+ estimateBuildingEntrance,
+ createRoadSurfaceIndex,
+ validateElectricNetwork,
+ validatePolePlacement,
+ smoothRoadProfile,
+ getBuildingFoundation,
+ roadUVs
+} from './world-math.js';
+
+export {
+ DEFAULT_ROAD_WIDTHS,
+ createBuildingCollider,
+ createRoadIndex,
+ insidePolygon,
+ roadWidth,
+ segmentDistance,
+ isPavedRoad,
+ terrainFootprint,
+ estimateBuildingEntrance,
+ createRoadSurfaceIndex,
+ validateElectricNetwork,
+ validatePolePlacement,
+ smoothRoadProfile,
+ getBuildingFoundation,
+ roadUVs
+};
+
+export function buildWorld(scene,data,materials,onProgress,options={}){
+ const chunks=new Map(),colliders=new Map(),size=160;
+ const groundY=typeof options.elevationAt==='function'?options.elevationAt:()=>0;
+ const roadWidths=options.roadWidths||DEFAULT_ROAD_WIDTHS;
+ const extent=options.extent||650,gridSize=options.gridSize||25;
+ const buildingRecords=[],buildingFootprints=[],stepEntries=[];
+ const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id})));
+ const roadNearEntrance=createRoadIndex(mappedRoads,80);
+ // A surface is clipped to the actual terrain triangles before applying height.
+ function drapedGeometry(triangles,offset,scale=3){
+  const positions=[],uv=[];
+  for(const triangle of triangles)for(const piece of terrainPieces(triangle,extent,gridSize))for(const [x,z] of piece){positions.push(x,groundY(x,z)+offset,z);uv.push(x/scale,z/scale);}
+  if(!positions.length)return null;
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
+ }
+ function footprintTriangles(points){const p=points.slice();if(p.length>1&&p[0][0]===p.at(-1)[0]&&p[0][1]===p.at(-1)[1])p.pop();return T.ShapeUtils.triangulateShape(p.map(([x,z])=>new T.Vector2(x,z)),[]).map(t=>t.map(i=>p[i]));}
+
+
+ function chunkFor(x,z){
+  const key=`${Math.floor(x/size)},${Math.floor(z/size)}`;
+  if(!chunks.has(key)){const group=new T.Group();scene.add(group);chunks.set(key,{group,x:(Math.floor(x/size)+.5)*size,z:(Math.floor(z/size)+.5)*size,buckets:new Map()});}
+  return chunks.get(key);
+ }
+ function add(geo,material,x,z){const bucket=chunkFor(x,z).buckets;if(!bucket.has(material))bucket.set(material,[]);const flat=geo.index?geo.toNonIndexed():geo;bucket.get(material).push(flat);if(flat!==geo)geo.dispose();}
+ function wall(a,b,yBase,h,material){
+  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)return;
+  const geo=new T.PlaneGeometry(len,h);const uv=geo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*len/3,uv.getY(i)*h/3);
+  geo.rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0]));
+  geo.translate((a[0]+b[0])/2,yBase+h/2,(a[1]+b[1])/2);
+  add(geo,material,(a[0]+b[0])/2,(a[1]+b[1])/2);
+ }
+ function rect(w,h,d,x,y,z,material,angle=0){
+ // Architectural protrusions must not extend into a mapped carriageway.
+ if(y-groundY(x,z)<4.5){const samples=[[-1,-1],[-1,1],[1,-1],[1,1],[0,0],[-1,0],[1,0],[0,-1],[0,1]];if(samples.some(([u,v])=>{const px=x+u*w*.5*Math.cos(angle)+v*d*.5*Math.sin(angle),pz=z-u*w*.5*Math.sin(angle)+v*d*.5*Math.cos(angle),road=roadNearEntrance(px,pz);return road&&segmentDistance(px,pz,road.a,road.b)<road.width/2+.05;}))return;}
+ const geo=new T.BoxGeometry(w,h,d);geo.rotateY(angle);geo.translate(x,y,z);add(geo,material,x,z);}
+ function panel(w,h,x,y,z,material,angle,nx,nz,out,d){const geo=new T.PlaneGeometry(w,h);geo.rotateY(angle+(out<0?Math.PI:0));geo.translate(x+nx*out*d,y,z+nz*out*d);add(geo,material,x,z);}
+
+ for(const [index,b] of data.buildings.entries()){
+  const p=b.points,xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+  if(maxX< -extent||minX>extent||maxZ< -extent||minZ>extent)continue;
+  let terrain=terrainFootprint(groundY,p);
+  // Include all clipped footprint vertices: extrema of the actual planar terrain.
+  const triangles=footprintTriangles(p);for(const triangle of triangles)buildingFootprints.push({triangle});
+  const samples=triangles.flatMap(t=>terrainPieces(t,extent,gridSize)).flat().map(([x,z])=>groundY(x,z));
+  const values=samples.length?samples:terrain.values;
+  terrain={min:Math.min(...values),max:Math.max(...values),average:values.reduce((a,b)=>a+b,0)/values.length,values};terrain.slope=terrain.max-terrain.min;
+  const foundation=foundationForFootprint(terrain.min,terrain.max);
+  const baseY=foundation.baseY;
+  b.terrain=terrain;b.baseY=baseY;
+  const h=Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
+  const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
+  let doorSide=-1,best=Infinity;
+  for(let i=0;i<p.length-1;i++){const a=p[i],q=p[i+1],len=Math.hypot(q[0]-a[0],q[1]-a[1]);if(len<2||len>90)continue;const d=entry?Math.hypot((a[0]+q[0])/2-entry.x,(a[1]+q[1])/2-entry.z):-len;if(d<best){best=d;doorSide=i;}}
+
+  // Correct rotation: shape (x,-z), -PI/2 maps to (x,+z). Extrusion rises from below ground.
+  const foundationShape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
+  const platform=new T.ExtrudeGeometry(foundationShape,{depth:foundation.depth,bevelEnabled:false});
+  platform.rotateX(-Math.PI/2);platform.translate(0,baseY-foundation.depth,0);
+  add(platform,materials.concrete,cx,cz);
+  for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
+   const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
+  }
+  const custom=options.landmarks?.find(e=>String(e.osmId)===String(b.id));
+  if(custom){const model=fitLandmark(custom,building);if(model){chunkFor(cx,cz).group.add(model);continue;}}
+  const palette=b.tags.shop||b.tags.amenity?[0,2,5,11,12,13,15,17]:[0,1,2,3,4,6,7,8,9,10,14,16];
+  const wallMat=(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
+  const roofMat=materials.roofs?.[Math.abs(Number(b.id)||index)%materials.roofs.length]||materials.roof;
+  for(let i=0;i<p.length-1;i++){
+   const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
+   const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
+   const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
+   const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
+   const style=Math.abs(Number(b.id)||index)%7;
+   const count=Math.max(1,Math.floor(len/(style===1?4.3:style===2?2.8:3.3)));
+   for(let n=0;n<count;n++){
+    const t=(n+.5)/count,x=a[0]+(end[0]-a[0])*t,z=a[1]+(end[1]-a[1])*t;
+    for(let floor=0;floor<Math.max(1,Math.floor(h/3));floor++){
+     const door=floor===0&&i===doorSide&&n===Math.floor(count/2),wh=door?2.3:[1.15,1.3,.85,1.05,1.4,1.15,.95][style],ww=door?1.2:[1.3,1.05,1.55,1.15,1.5,1.35,.9][style],wy=baseY+(door?1.15:1.85+floor*3);
+     // The back faces of embedded window boxes were invisible but consumed most vertices.
+     // Render outward-facing frame/glass panels and keep the physical sill.
+     panel(ww+.18,wh+.18,x,wy,z,materials.frame,angle,nx0,nz0,out,.035);
+     panel(ww,wh,x,wy,z,door?materials.shutter:materials.window,angle,nx0,nz0,out,.045);
+     if(!door){
+      panel(.06,wh,x,wy,z,materials.frame,angle,nx0,nz0,out,.057);panel(ww,.06,x,wy,z,materials.frame,angle,nx0,nz0,out,.057);
+      if(Number(b.id)%3===0)for(let k=0;k<4;k++)panel(.025,wh,x+Math.cos(angle)*(k-1.5)*.28,wy,z-Math.sin(angle)*(k-1.5)*.28,materials.window,angle,nx0,nz0,out,.068);
+      rect(ww+.3,.09,.35,x+nx0*out*.13,wy-wh/2-.08,z+nz0*out*.13,materials.concrete,angle);
+     }
+     if(door){let nx=Math.sin(angle),nz=Math.cos(angle);if(insidePolygon(x+nx*.3,z+nz*.3,p)){nx=-nx;nz=-nz;}building.entry={x,z,nx,nz,angle};}
+    }
+   }
+   if(h>6&&len>5&&len<18&&i===doorSide&&Number(b.id)%3===0){
+    const mx=(a[0]+end[0])/2,mz=(a[1]+end[1])/2,nx=Math.sin(angle),nz=Math.cos(angle),w=Math.min(len-1,7);
+    const outSide=insidePolygon(mx+nx*.2,mz+nz*.2,p)?-1:1;
+    // Dalle de balcon en saillie extérieure + garde-corps uniquement du côté extérieur (évite le doublon dans le mur).
+    rect(w,.16,1.1,mx+nx*.55*outSide,baseY+3.12,mz+nz*.55*outSide,materials.concrete,angle);
+    rect(w,.055,.055,mx+nx*1.05*outSide,baseY+4.12,mz+nz*1.05*outSide,materials.window,angle);
+    const steps=Math.max(2,Math.floor(w/.4));
+    for(let k=0;k<=steps;k++){
+     const offset=-w/2+k*w/steps;
+     rect(.035,.95,.035,mx+Math.cos(angle)*offset+nx*1.05*outSide,baseY+3.64,mz-Math.sin(angle)*offset+nz*1.05*outSide,materials.window,angle);
+    }
+   }
+   rect(len,.15,.16,(a[0]+end[0])/2,baseY+h+.04,(a[1]+end[1])/2,roofMat,angle);
+   rect(len,.25,.12,(a[0]+end[0])/2,baseY+.12,(a[1]+end[1])/2,materials.concrete,angle);
+  }
+  const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),roof=new T.ShapeGeometry(shape);
+  roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
+  const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
+  add(roof,roofMat,cx,cz);
+  // Hipped/pitched roof approximation only on near-rectangular low buildings.
+  const corners=p.slice(0,-1),style=Math.abs(Number(b.id)||index)%5;
+  if(!b.reconstructed&&corners.length===4&&h<5&&style!==0){
+   const [a,b0,c,d]=corners,edge=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]),l=edge(a,b0),w=edge(b0,c),dot=(b0[0]-a[0])*(c[0]-b0[0])+(b0[1]-a[1])*(c[1]-b0[1]);
+   if(l>2&&w>2&&Math.abs(dot)/(l*w)<.18&&Math.abs(edge(c,d)-l)<l*.18&&Math.abs(edge(d,a)-w)<w*.18){
+    const q=l>=w?[a,b0,c,d]:[b0,c,d,a],y=baseY+h+.13,up=Math.min(1.6,Math.min(l,w)*.24),mid=(u,v)=>[(u[0]+v[0])/2,y+up,(u[1]+v[1])/2],A=q.map(v=>[v[0],y,v[1]]),r0=mid(q[0],q[3]),r1=mid(q[1],q[2]);
+    const verts=[A[0],A[1],r1,A[0],r1,r0,A[2],A[3],r0,A[2],r0,r1,A[3],A[0],r0,A[1],A[2],r1];
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts.flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute(verts.flatMap(v=>[v[0]/3,v[2]/3]),2));g.computeVertexNormals();add(g,roofMat,cx,cz);
+   }
+  }
+  if(index%400===0)onProgress?.(index/data.buildings.length);
+ }
+
+ const roadSegments=[],roadCandidates=[],sidewalkCandidates=[],shoulderCandidates=[],junctions=new Map();
+ for(const road of data.roads){
+  const width=roadWidth(road.tags,roadWidths),paved=isPavedRoad(road.tags),unpaved=!paved;
+  const strip=roadStrip(road.points,width),p=strip.points,offset=paved?.075:.035;
+  if(p.length<2)continue;
+  for(const q of [p[0],p.at(-1)]){const k=q.map(v=>v.toFixed(2)).join(',');if(!junctions.has(k))junctions.set(k,[]);junctions.get(k).push({point:q,width,id:road.id,paved,unpaved,offset});}
+  for(let i=0;i<p.length-1;i++){
+   const a=p[i],b=p[i+1];
+   if(Math.min(a[0],b[0])>extent||Math.max(a[0],b[0])< -extent||Math.min(a[1],b[1])>extent||Math.max(a[1],b[1])< -extent)continue;
+   roadSegments.push({a,b,width,unpaved,paved,name:road.tags.name||'Rue du quartier',id:road.id,tags:road.tags});
+  }
+  for(const triangle of strip.triangles)roadCandidates.push({triangle,offset,paved,unpaved,width,id:road.id});
+  const tag=road.tags.sidewalk;
+  if(paved){
+   // Offset rings are derived from the exact same stroke geometry as the road.
+   // Avoid the former inconsistent miter/round-strip boundary at acute bends.
+   const blockers=strip.triangles.map(triangle=>({triangle}));
+   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;side=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>=0?'left':'right';}}return side;};
+   const hasSide=side=>tag==='yes'||tag==='both'||tag===side;
+   if(['yes','both','left','right'].includes(tag)){
+    const outer=roadStrip(p,width+2.7),ring=partitionSurfaces(outer.triangles.map(triangle=>({triangle,offset:.13,sidewalk:true,id:road.id})),blockers);
+    for(const e of ring)if(hasSide(sideAt(e.triangle)))sidewalkCandidates.push(e);
+   }
+   const outer=roadStrip(p,width+1.1),ring=partitionSurfaces(outer.triangles.map(triangle=>({triangle,offset:.018,shoulder:true,id:road.id})),blockers);
+   for(const e of ring)if(!hasSide(sideAt(e.triangle)))shoulderCandidates.push(e);
+  }
+ }
+ // Join OSM ways sharing an endpoint without inventing a long new connection.
+ for(const group of junctions.values())if(group.length>1){
+  const source=group.find(r=>r.paved)||group[0],radius=Math.min(...group.map(r=>r.width))/2,center=source.point;
+  for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;roadCandidates.push({...source,triangle:[center,[center[0]+Math.cos(a)*radius,center[1]+Math.sin(a)*radius],[center[0]+Math.cos(b)*radius,center[1]+Math.sin(b)*radius]]});}
+ }
+ // Exact planar partition: no pavement faces compete for the same area.
+ const roadsUnion=partitionSurfaces(roadCandidates.sort((a,b)=>b.offset-a.offset));
+ // Keep mapped buildings and their actual footprints; never render a carriageway
+ // through solid walls. A real centreline conflict remains a data-quality issue.
+ const roadsFinal=partitionSurfaces(roadsUnion,buildingFootprints);
+ const area=t=>Math.abs((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[1][1]-t[0][1])*(t[2][0]-t[0][0]))/2;
+ const overlapArea=Math.max(0,roadsUnion.reduce((s,e)=>s+area(e.triangle),0)-roadsFinal.reduce((s,e)=>s+area(e.triangle),0));
+ const roadLookup=createSurfaceIndex(roadsFinal);
+ const sidewalksFinal=partitionSurfaces(sidewalkCandidates,[...roadsFinal,...buildingFootprints]);
+ const shouldersFinal=partitionSurfaces(shoulderCandidates,[...roadsFinal,...sidewalksFinal,...buildingFootprints]);
+ const surfaceEntries=[...roadsFinal,...sidewalksFinal,...shouldersFinal];
+ for(const e of surfaceEntries){
+  const t=e.triangle,g=drapedGeometry([t],e.offset,e.sidewalk?1.5:e.paved?4.5:2.5);if(!g)continue;
+  const x=t.reduce((s,p)=>s+p[0],0)/3,z=t.reduce((s,p)=>s+p[1],0)/3;
+  const mat=e.sidewalk?(materials.sidewalk||materials.concrete):e.shoulder?(materials.shoulder||materials.dirt):e.paved?materials.asphalt:(materials.unpaved||materials.dirt);
+  add(g,mat,x,z);
+ }
+ // Approximate worn lane paint only for mapped multi-lane main roads. Decorative,
+ // not a claim that the actual street markings have been surveyed.
+ if(materials.roadMark)for(const r of roadSegments){
+  if(!r.paved||Number(r.tags?.lanes)<2||!['trunk','primary','secondary','tertiary'].includes(r.tags?.highway)||r.width<5.5)continue;
+  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);if(len<19)continue;
+  const ux=dx/len,uz=dz/len,nx=-uz,nz=ux;
+  for(let d=7;d<len-7;d+=8){const x=r.a[0]+ux*d,z=r.a[1]+uz*d,cs=[[-1.4,-.055],[1.4,-.055],[1.4,.055],[-1.4,.055]].map(([u,v])=>[x+ux*u+nx*v,z+uz*u+nz*v]);if(cs.some(p=>roadLookup(...p)?.id!==r.id))continue;
+   const g=drapedGeometry([[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]],.080,2);if(g)add(g,materials.roadMark,x,z);
+  }
+ }
+ const nearestRoad=createRoadIndex(roadSegments,80);
+ // The steps start at the actual rendered doorway, face outward and are
+ // also registered as walkable surfaces. No fictitious steps across traffic.
+ const buildingBlocked=createBuildingCollider(colliders,size,650);
+ const stepCorners=(x,z,nx,nz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x-nz*u*w/2+nx*v*d/2,z+nx*u*w/2+nz*v*d/2]);
+ for(const building of buildingRecords){
+  const entry=building.entry;if(!entry)continue;const {nx,nz}=entry;
+  if(Math.abs(entry.x)>645||Math.abs(entry.z)>645)continue;
+  const near=groundY(entry.x+nx*.7,entry.z+nz*.7),rise=building.baseY-near;
+  if(rise<.18||rise>2.8)continue;
+  let spec=null;
+  for(let n=1;n<=16;n++){
+   const end=.65+n*.30,lastD=.65+(n-.5)*.30,lastX=entry.x+nx*lastD,lastZ=entry.z+nz*lastD;
+   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,1.10,.30).map(([x,z])=>groundY(x,z)))+.025,delta=building.baseY-bottom;
+   if(delta<=.1||delta/n>.21||delta/n<.09)continue;
+   const steps=[{d:.35,depth:.60,top:building.baseY},...Array.from({length:n},(_,i)=>({d:.65+(i+.5)*.30,depth:.30,top:building.baseY-delta*(i+1)/n}))];
+   let ok=true;for(const st of steps){const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,1.10,st.depth);if(cs.some(([x,z])=>roadLookup(x,z)||buildingBlocked(x,z,.015)||groundY(x,z)>st.top+.035)){ok=false;break;}}
+   if(ok){spec=steps;break;}
+  }
+  if(!spec)continue;
+  for(const st of spec){
+   const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,1.10,st.depth),bottom=Math.min(...cs.map(([x,z])=>groundY(x,z)))-.04;
+   rect(1.10,Math.max(.06,st.top-bottom),st.depth,x,(st.top+Math.min(bottom,st.top-.06))/2,z,materials.concrete,Math.atan2(nx,nz));
+   for(const triangle of [[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]]){const a=triangle[0],b=triangle[1],c=triangle[2];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)triangle.reverse();stepEntries.push({triangle,offset:st.top,height:st.top});}
+  }
+ }
+ const stepLookup=createSurfaceIndex(stepEntries);
+ const surfaceLookup=createSurfaceIndex(surfaceEntries);
+ for(const chunk of chunks.values()){
+  for(const [material,geos]of chunk.buckets){
+   const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
+   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark;mesh.receiveShadow=true;chunk.group.add(mesh);}
+  }
+  chunk.buckets.clear();
+ }
+
+ const blocked=createBuildingCollider(colliders,size,650);
+ const roadSurfaceAt=(x,z)=>{const r=roadLookup(x,z);return r?{...r,roadY:groundY(x,z)+r.offset}:null;};
+ const surfaceY=(x,z)=>Math.max(groundY(x,z)+(surfaceLookup(x,z)?.offset||0),stepLookup(x,z)?.height??-Infinity);
+ return{buildings:buildingRecords,chunks,roadSegments,groundY,surfaceY,surfaceAt:(x,z)=>surfaceLookup(x,z),drapedGeometry,blocked,roadSurfaceAt,diagnostics:{roadTriangles:roadsFinal.length,sidewalkTriangles:sidewalksFinal.length,shoulderTriangles:shouldersFinal.length,stairTreads:stepEntries.length/2,roadBuildingOverlapRemovedM2:Math.round(overlapArea)},update(x,z,range){for(const c of chunks.values())c.group.visible=Math.hypot(c.x-x,c.z-z)<range+size;},nearestRoad};
+}

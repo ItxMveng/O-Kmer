@@ -1,0 +1,20 @@
+# Quartier Libre V5 — Vie urbaine autonome
+
+Base : archive V4 multisecteurs. Aucun changement de données géographiques ; les secteurs supplémentaires doivent toujours être importés sur un ordinateur connecté. Toutes les nouvelles fonctions utilisent le monde chargé, quel que soit le secteur.
+
+## Implémentation
+- `urban-routines.js` : horaires fictifs des commerces, routines quotidiennes, graphe dirigé des voies (sens uniques, exclusions, raccordements vérifiés), graphe de chemins piétons, recherche de destination accessible et suppression récursive des impasses pour le trafic autonome.
+- `urban-traffic.js` : jusqu'à 32 véhicules autonomes (voitures et motos utilitaires avec pilote procédural), choix de voie, accélération/freinage simple, contrôle de présence sur la chaussée, détection approximative des obstacles et de la proximité du joueur, adaptation à la pente. Pas de physique de suspension ni de feux de circulation. Le trafic peut s'immobiliser en présence de conflits ; pas de garantie d'absence de bouchons. Les véhicules autonomes ne peuvent pas être pilotés par le joueur ; les véhicules stationnés restent utilisables.
+- `residents.js` : chemins reliés entre eux lorsque leur accessibilité est vérifiée ; recherche de destinations proches de commerces ouverts et établissements scolaires si un trajet existe. À défaut, déplacement local. Prénoms fictifs déterministes, activités et horaires. La simulation détaillée des piétons reste limitée à proximité du joueur ; elle ne représente pas encore un emploi du temps complet dans des intérieurs. Les vendeurs sont affichés durant leurs heures d'ouverture ; retour des autres habitants à leur point d'origine lorsque accessible. Les points de retour ne sont pas de véritables domiciles.
+- `life.js` / `v2.js` : commerces fermés hors horaires, dialogues contextuels, contacts mémorisés dans la sauvegarde par profil et secteur. Une rencontre par jour et par contact ; connaissance à partir de deux rencontres, relation familière à partir de cinq. Les anciennes sauvegardes restent compatibles. Les prénoms et horaires sont fictifs, et ne décrivent pas des personnes ni des commerces réels.
+- `local-visuals.js` : pose assise procédurale pour les motocyclistes. L'animation et la qualité des modèles doivent encore être améliorées.
+- `v2.js` : distances sonores prennent désormais en compte le trafic automobile et moto. Les effets restent synthétisés, pas de voix enregistrées ni de musique locale intégrée.
+
+## Validation
+`node --test` : 83 tests, 0 échec. Test d'intégration avec les données OSM/SRTM embarquées et Three.js réel ; GLB dépendant du navigateur remplacés par des substituts. Dans la carte de départ : 1 492 segments de voie dirigés candidats, 32 véhicules autonomes générés, 31 se sont déplacés de plus d'un mètre sur dix secondes simulées. Les centres des véhicules contrôlés à la fin de cette simulation sont sur une chaussée et hors des colliders bâtiments ; la pause immobilise le trafic. Les tests ne prouvent pas la qualité du rendu, le contact exact des roues, les performances matérielles ou la sûreté de toutes les trajectoires. Le navigateur Chromium local a de nouveau bloqué la navigation (`ERR_BLOCKED_BY_ADMINISTRATOR`). Aucun test visuel réel ou mesure FPS ne peut être déclaré.
+
+## Utilisation
+Arrêter le serveur précédent, décompresser dans un dossier distinct, `node serve.cjs`, ouvrir http://localhost:8081 et faire Ctrl+F5. Jouer normalement. E pour parler ou acheter ; Échap > Journal de vie pour consulter les contacts. L'heure de simulation règle les activités, et non le menu d'éclairage. Pour installer des secteurs : `node tools/city-import.mjs --next 4`, puis actualiser.
+
+## Suite
+Conduite taxi avec passagers et tarifs, carburant, véritables intérieurs et activités, navigation continue entre secteurs, meilleurs modèles/animations et sons locaux autorisés, amélioration des conflits routiers et des destinations des PNJ. Les monuments ne sont pas encore des reproductions fidèles. La carte embarquée reste d'environ 1,3 km × 1,3 km.

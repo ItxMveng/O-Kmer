@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {socialStep,facePartner,agentProfile,agentActivity} from '../dist/social-agents.js';
+const person=(x,seed)=>({seed,activity:'work',g:{visible:true,position:{x,z:0},rotation:{y:0}}});
+test('nearby agents hold a mutual conversation then resume independently',()=>{const a=person(0,1),b=person(2,2),c=person(20,3);socialStep([a,b,c],.1,600);assert.equal(a.social.partner,b);assert.equal(b.social.partner,a);assert.equal(c.social,undefined);facePartner(a,1);assert.ok(Math.abs(a.g.rotation.y-Math.PI/2)<.01);socialStep([a,b,c],10,600);assert.equal(a.social,null);assert.ok(a.socialCooldown>0);});
+test('invisible and stationary agents do not start conversations',()=>{const a=person(0,1),b=person(2,2);b.stationary=true;socialStep([a,b],1,600);assert.equal(a.social,undefined);b.stationary=false;b.g.visible=false;socialStep([a,b],1,600);assert.equal(a.social,undefined);});
+
+test("agents possess different routines and speeds",()=>{const a=agentProfile(0),b=agentProfile(1),c=agentProfile(2);assert.notEqual(a.pace,b.pace);assert.equal(agentActivity(b,540),"school");assert.equal(agentActivity(a,540),"work");assert.equal(agentActivity(c,540),"shopping");});

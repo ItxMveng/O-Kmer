@@ -1,0 +1,1058 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #f5f2e7;
+  background: #1a2821;
+  --gold: #e5ba65;
+  --ink: #15221eea;
+  --hud-shadow: 0 2px 8px #000b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: #ffffff0b;
+  border: 1px solid #ffffff30;
+  border-radius: 4px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #ffffff20;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+button.gold {
+  background: var(--gold);
+  color: #15221e;
+  border: 0;
+  font-weight: 700;
+  padding: 16px 24px;
+}
+
+button.gold:hover {
+  background: #f2d189;
+}
+
+a {
+  color: #f1ce89;
+}
+
+/* Masquer tous les éléments de HUD tant que le joueur est sur l'écran d'accueil */
+body:not(.inGame) header,
+body:not(.inGame) #mission,
+body:not(.inGame) #mapPanel,
+body:not(.inGame) #interaction,
+body:not(.inGame) #landmarkHint,
+body:not(.inGame) #districtArrival,
+body:not(.inGame) #crosshair,
+body:not(.inGame) #touchControls,
+body:not(.inGame) #helpToggle,
+body:not(.inGame) #status,
+body:not(.inGame) footer {
+  display: none !important;
+}
+
+header {
+  position: fixed;
+  left: auto;
+  right: 20px;
+  top: 18px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: start;
+  pointer-events: none;
+  z-index: 2;
+}
+
+body.inGame .wordmark {
+  display: none;
+}
+
+.wordmark {
+  font-weight: 900;
+  font-size: 21px;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 8px #000;
+}
+
+.wordmark span {
+  display: block;
+  color: var(--gold);
+  font-size: 30px;
+  letter-spacing: 6px;
+  line-height: 1;
+}
+
+.wordmark small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-top: 12px;
+}
+
+.topright {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #102019c4;
+  border: 1px solid #ffffff24;
+  border-radius: 6px;
+  padding: 6px 8px 6px 14px;
+  pointer-events: auto;
+}
+
+.hudMetrics {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#balance {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f7e6bf;
+}
+
+#respect {
+  font-size: 12px;
+  color: var(--gold);
+  padding-left: 12px;
+  border-left: 1px solid #ffffff2b;
+}
+
+.topright button {
+  padding: 9px 14px;
+  font-size: 13px;
+}
+
+#mission {
+  position: fixed;
+  top: 82px;
+  right: 20px;
+  width: 260px;
+  padding: 12px 15px;
+  background: #102019c4;
+  border-right: 2px solid var(--gold);
+  border-radius: 4px;
+  z-index: 2;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--gold);
+}
+
+h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  margin: 10px 0;
+}
+
+#mission h2 {
+  font-size: 16px;
+  margin: 5px 0 6px;
+}
+
+#mission p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #e3e3d8;
+  margin: 0;
+}
+
+#distance {
+  display: block;
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff8;
+  box-shadow: 0 0 2px #000;
+  pointer-events: none;
+}
+
+#interaction {
+  position: fixed;
+  bottom: 65px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #102019d9;
+  border: 1px solid var(--gold);
+  padding: 10px 18px;
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 2;
+}
+
+#toast {
+  position: fixed;
+  bottom: 80px;
+  right: 24px;
+  background: #102019d9;
+  border-left: 2px solid var(--gold);
+  padding: 11px 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  color: #f7dca6;
+  max-width: 330px;
+  font-size: 12px;
+  text-align: left;
+  z-index: 3;
+}
+
+#mapPanel {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  align-items: end;
+  gap: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#minimap {
+  width: 135px;
+  height: 135px;
+  border: 1px solid #fff4;
+  box-shadow: 0 10px 20px #0003;
+  border-radius: 50%;
+  background: #23382ddd;
+}
+
+#mapPanel > div {
+  background: linear-gradient(90deg, #102019cc, #10201966 80%, transparent);
+  max-width: 280px;
+  padding: 10px 14px;
+  border-radius: 4px;
+}
+
+.sectorLabel {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #e5c27e;
+}
+
+#district {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  margin: 4px 0;
+}
+
+#street {
+  display: block;
+  font-size: 12px;
+  color: #d4decd;
+}
+
+#coords {
+  display: none;
+}
+
+/* Statut technique : discret en jeu (activable), affiché en clair dans le menu pause */
+#status {
+  position: fixed;
+  right: 22px;
+  bottom: 62px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 10px;
+  background: #102019aa;
+  border: 1px solid #ffffff1a;
+  border-radius: 4px;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  color: #d4decd;
+  pointer-events: none;
+  z-index: 2;
+}
+
+body.inGame:not(.showDiag) #status {
+  display: none;
+}
+
+#pauseStatusSlot #status {
+  position: static;
+  display: flex !important;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  background: #0e1d16;
+  border-color: #ffffff22;
+  padding: 8px 10px;
+  pointer-events: auto;
+}
+
+#helpToggle {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  border: 1px solid #fff4;
+  background: #10201999;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 20px;
+  z-index: 2;
+}
+
+#helpToggle span {
+  font-size: 11px;
+  margin-left: 4px;
+}
+
+footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #102019d9;
+  padding: 13px;
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  font-size: 11px;
+  color: #c9d1c5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+  z-index: 2;
+}
+
+footer b {
+  color: #f4dfb6;
+  margin-right: 6px;
+}
+
+body.showHints footer {
+  opacity: 1;
+}
+
+body.showHints #mapPanel {
+  bottom: 65px;
+}
+
+#districtArrival {
+  position: fixed;
+  right: 28px;
+  bottom: 110px;
+  text-align: right;
+  font-size: 26px;
+  letter-spacing: 2px;
+  text-shadow: var(--hud-shadow);
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+  z-index: 2;
+}
+
+#districtArrival small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 3px;
+  margin-bottom: 6px;
+  color: #e3c88a;
+}
+
+#landmarkHint {
+  position: fixed;
+  top: 82px;
+  right: 24px;
+  max-width: 250px;
+  font-size: 13px;
+  text-align: right;
+  text-shadow: var(--hud-shadow);
+  z-index: 2;
+}
+
+#landmarkHint small {
+  display: block;
+  font-size: 10px;
+  color: #e4c78c;
+  margin-bottom: 5px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1020198a;
+  backdrop-filter: blur(5px);
+  z-index: 10;
+  padding: 16px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.panel {
+  width: min(550px, 92vw);
+  max-height: min(90dvh, 760px);
+  overflow-y: auto;
+  background: #182b23;
+  border: 1px solid #ffffff30;
+  padding: 26px 28px;
+  box-shadow: 0 25px 100px #0008;
+  border-radius: 6px;
+}
+
+.panel h2 {
+  font-size: 28px;
+  margin: 8px 0 12px;
+}
+
+.panel p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #d0d8c9;
+}
+
+.panel button {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+}
+
+.panel label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  margin: 14px 0;
+  gap: 10px;
+}
+
+.panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+select {
+  max-width: 60%;
+  background: #243a2f;
+}
+
+.fine {
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+  color: #acb9aa !important;
+}
+
+#welcome {
+  justify-content: flex-start;
+  align-items: center;
+  background: linear-gradient(95deg, #10251df2 0%, #10251dcc 52%, #10251d66 100%);
+  backdrop-filter: blur(2px);
+  padding: 24px 6vw;
+}
+
+.welcomeCopy {
+  max-width: 620px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.welcomeCopy h1 {
+  font-size: clamp(42px, 6.4vw, 88px);
+  letter-spacing: -3px;
+  line-height: 0.98;
+  margin: 18px 0;
+}
+
+.welcomeCopy h1 em {
+  font-style: normal;
+  color: var(--gold);
+}
+
+.welcomeCopy > p {
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1.5;
+  margin: 16px 0;
+}
+
+.introControls {
+  font-size: 13px;
+  color: #cbd6c7;
+  line-height: 1.75;
+  margin: 16px 0;
+}
+
+.welcomeCopy .fine {
+  font-size: 11px !important;
+  margin-top: 14px;
+}
+
+.welcomeStamp {
+  position: absolute;
+  right: 36px;
+  bottom: 32px;
+  text-align: right;
+  font-size: 15px;
+  letter-spacing: 3px;
+  pointer-events: none;
+}
+
+.welcomeStamp small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2px;
+  margin-top: 8px;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #14271f;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 30px;
+}
+
+.monogram {
+  background: var(--gold);
+  color: #14271f;
+  font-weight: 900;
+  padding: 16px;
+  font-size: 32px;
+  transform: skew(-6deg);
+}
+
+#loading h1 {
+  letter-spacing: 10px;
+  font-size: 38px;
+  margin-bottom: 10px;
+}
+
+#loading p {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #b9c9b8;
+}
+
+progress {
+  width: 250px;
+  accent-color: var(--gold);
+  height: 5px;
+  margin: 20px;
+}
+
+#touchControls {
+  display: none;
+}
+
+.mapShell {
+  width: min(1000px, 94vw);
+  height: 90dvh;
+  padding: 20px;
+  background: #172b22;
+  border: 1px solid #ffffff26;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+.mapHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mapHeader h2 {
+  margin-bottom: 16px;
+}
+
+.mapContent {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 18px;
+}
+
+#largeMap {
+  width: calc(100% - 250px);
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  flex: 1;
+}
+
+.mapShell p {
+  margin-bottom: 0;
+}
+
+.placeDirectory {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid #ffffff20;
+  padding-left: 18px;
+}
+
+.placeDirectory label {
+  font-size: 12px;
+  margin: 4px 0 10px;
+}
+
+.placeDirectory input {
+  font: inherit;
+  font-size: 12px;
+  min-width: 0;
+  width: 100%;
+  padding: 11px;
+  background: #0e2018;
+  border: 1px solid #ffffff35;
+  color: white;
+  border-radius: 3px;
+}
+
+#placeList {
+  overflow: auto;
+  margin-top: 12px;
+  flex: 1;
+}
+
+#placeList button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #ffffff15;
+  border-radius: 0;
+  text-align: left;
+  padding: 12px 4px;
+  font-size: 13px;
+}
+
+#placeList small {
+  display: block;
+  font-size: 10px;
+  color: #b6c6b3;
+  margin-top: 5px;
+}
+
+#placeGoogle {
+  display: block;
+  margin: 16px 0;
+  font-size: 14px;
+}
+
+@media (pointer: coarse) {
+  #touchControls {
+    display: block;
+  }
+
+  #stick {
+    position: fixed;
+    left: max(24px, env(safe-area-inset-left));
+    bottom: 28px;
+    width: 116px;
+    height: 116px;
+    border: 1px solid #ffffff60;
+    border-radius: 50%;
+    background: #192d2355;
+    touch-action: none;
+    z-index: 2;
+  }
+
+  #stickKnob {
+    display: block;
+    position: absolute;
+    left: 38px;
+    top: 38px;
+    width: 38px;
+    height: 38px;
+    background: #e4c78bd9;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  #lookZone {
+    position: fixed;
+    right: 0;
+    top: 20%;
+    bottom: 155px;
+    width: 48%;
+    touch-action: none;
+  }
+
+  #touchInteract,
+  #touchRun {
+    position: fixed;
+    bottom: 48px;
+    right: 22px;
+    border-radius: 50%;
+    width: 72px;
+    height: 72px;
+    background: #1a3027a0;
+    border-color: var(--gold);
+    touch-action: none;
+    padding: 8px;
+    z-index: 2;
+  }
+
+  #touchRun {
+    right: 106px;
+    width: 62px;
+    height: 62px;
+    bottom: 53px;
+    border-color: #fff6;
+    font-size: 12px;
+  }
+
+  body.inGame #mapPanel {
+    bottom: 165px;
+  }
+
+  body.inGame #interaction {
+    bottom: 148px;
+  }
+
+  #helpToggle {
+    bottom: 12px;
+    right: 16px;
+  }
+
+  #status {
+    bottom: 138px;
+    right: 16px;
+  }
+
+  body.showHints footer {
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 10px;
+    bottom: 155px;
+    gap: 10px;
+    max-width: 72%;
+    left: auto;
+    background: #102019e0;
+  }
+
+  body.showHints #mapPanel {
+    bottom: 180px;
+  }
+
+  #districtArrival {
+    bottom: 245px;
+    font-size: 22px;
+  }
+
+  #toast {
+    bottom: 170px;
+    max-width: 230px;
+  }
+}
+
+@media (max-width: 820px) {
+  .welcomeStamp {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  body.inGame header {
+    right: 12px;
+    top: 12px;
+    left: 12px;
+  }
+
+  .topright {
+    width: auto;
+    max-width: 100%;
+    gap: 10px;
+    padding: 5px 6px 5px 10px;
+  }
+
+  .hudMetrics {
+    gap: 8px;
+  }
+
+  #balance {
+    font-size: 12px;
+  }
+
+  #respect {
+    font-size: 11px;
+    padding-left: 8px;
+  }
+
+  .topright button {
+    font-size: 12px;
+    padding: 8px 11px;
+  }
+
+  #mission {
+    top: 66px;
+    right: 12px;
+    width: min(230px, calc(100vw - 24px));
+    padding: 10px 12px;
+  }
+
+  #mission h2 {
+    font-size: 14px;
+  }
+
+  #mission p {
+    font-size: 12px;
+  }
+
+  #mapPanel {
+    left: 12px;
+    bottom: 16px;
+    gap: 6px;
+    flex-direction: column;
+    align-items: start;
+  }
+
+  #minimap {
+    width: 100px;
+    height: 100px;
+  }
+
+  #mapPanel > div {
+    padding: 7px 10px;
+    max-width: 210px;
+  }
+
+  #district {
+    font-size: 13px;
+  }
+
+  .sectorLabel {
+    font-size: 8px;
+  }
+
+  #street {
+    font-size: 10px;
+  }
+
+  #landmarkHint {
+    top: 66px;
+    right: 14px;
+    max-width: 180px;
+    font-size: 12px;
+  }
+
+  #interaction {
+    max-width: 78%;
+    width: max-content;
+    font-size: 12px;
+    padding: 10px 14px;
+  }
+
+  #welcome {
+    padding: 18px 6vw;
+  }
+
+  .welcomeCopy h1 {
+    font-size: 44px;
+    letter-spacing: -2px;
+  }
+
+  .introControls {
+    font-size: 11px;
+    line-height: 1.65;
+  }
+
+  .panel {
+    padding: 20px;
+  }
+
+  .panel h2 {
+    font-size: 23px;
+  }
+
+  .mapContent {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  #largeMap {
+    width: 100%;
+    height: auto;
+    flex: 1;
+    min-height: 160px;
+  }
+
+  .placeDirectory {
+    width: 100%;
+    height: 160px;
+    flex-shrink: 0;
+    border-left: 0;
+    border-top: 1px solid #ffffff25;
+    padding: 10px 0 0;
+  }
+
+  .placeDirectory label {
+    display: none;
+  }
+
+  .placeDirectory input {
+    padding: 9px;
+  }
+
+  #placeList {
+    margin-top: 5px;
+  }
+
+  #placeList button {
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  #districtArrival {
+    font-size: 20px;
+  }
+
+  #toast {
+    font-size: 11px;
+    max-width: 82vw;
+    right: 12px;
+  }
+}
+
+@media (max-height: 740px) {
+  .panel {
+    padding: 18px 22px;
+  }
+
+  #welcome {
+    align-items: flex-start;
+  }
+
+  .welcomeCopy {
+    max-height: calc(100dvh - 36px);
+  }
+
+  .welcomeCopy h1 {
+    font-size: clamp(38px, 8vh, 52px);
+    margin: 12px 0;
+  }
+
+  .welcomeCopy > p {
+    font-size: 15px;
+    margin: 10px 0;
+  }
+
+  .introControls {
+    font-size: 11px;
+    line-height: 1.55;
+    margin: 10px 0;
+  }
+
+  .panel h2 {
+    font-size: 22px;
+    margin: 6px 0 8px;
+  }
+
+  .panel button {
+    margin-top: 8px;
+    padding: 10px 14px;
+  }
+
+  .panel label {
+    margin: 10px 0;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 540px) {
+  #mission {
+    top: 64px;
+    width: 210px;
+    padding: 8px 10px;
+  }
+
+  #mapPanel {
+    bottom: 14px;
+  }
+
+  #minimap {
+    width: 80px;
+    height: 80px;
+  }
+
+  .welcomeCopy h1 {
+    font-size: 38px;
+    margin: 10px 0;
+  }
+
+  .welcomeCopy > p {
+    font-size: 14px;
+    margin: 10px 0;
+  }
+
+  .welcomeCopy .fine {
+    max-width: 440px;
+  }
+}
+
+/* Life prototype: independent of the delivery HUD, hidden during overlays. */
+#lifeHud{position:fixed;left:20px;top:18px;max-width:275px;background:#102019d9;border:1px solid #ffffff24;border-radius:6px;padding:10px 12px;color:#e8e9dc;z-index:2;pointer-events:none;font-size:12px;}
+#lifeHud[hidden],body:not(.inGame) #lifeHud{display:none!important}.lifeHeading{display:flex;justify-content:space-between;align-items:center;gap:14px}.lifeHeading span{color:var(--gold);font-variant-numeric:tabular-nums}.lifeMeters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:9px 0}.lifeMeters span{color:#c3d0c3}.lifeMeters b{color:#f4e4b7;font-variant-numeric:tabular-nums}#lifeGoal{display:block;color:#cadac9;line-height:1.35}.profileSetup{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:7px 10px;max-width:490px;margin:12px 0}.profileSetup label{font-size:12px}.profileSetup select{width:100%;min-width:0}.profileSetup #profileSummary{grid-column:1/-1;margin:0 0 5px;color:#e6d5aa;line-height:1.4}.profileSetup select{padding:7px 9px;border-radius:4px;background:#223b2e;color:#f6f1e4;border:1px solid #ffffff35}
+@media(max-width:760px){#lifeHud{left:10px;top:73px;max-width:180px;padding:7px;font-size:10px}.lifeHeading{gap:7px}.lifeMeters{gap:4px 5px;margin:5px 0}#lifeGoal{max-width:175px;font-size:10px}.profileSetup{grid-template-columns:100px minmax(0,1fr)}}
+
+#dialogText{white-space:pre-line;}
+.sectorPicker{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0;padding:10px;border:1px solid #ffffff24;border-radius:6px;background:#172b23b0;max-width:490px}.sectorPicker select{width:100%;min-width:0;padding:7px;background:#223b2e;color:#f6f1e4;border:1px solid #ffffff35;border-radius:4px}.sectorPicker button{margin:0;font-size:12px;padding:8px}.sectorPicker .fine{margin:0}.sectorPicker strong{color:#e6d5aa;font-size:14px}
+.sectorPicker select{max-width:100%}.sectorPicker label{margin:0}.sectorPicker button{margin-top:0}
+body.insideLife #minimap,body.insideLife #localContext,body.insideLife #mission{visibility:hidden}body.insideLife #interaction{max-width:85vw}
+/* V7: compact in-world HUD; full needs remain available in the pause journal. */
+body.inGame #lifeHud{background:#102019aa;padding:7px 10px;max-width:230px}
+body.inGame #lifeHud .lifeMeters{display:none}
+body.inGame #lifeHud #lifeGoal{font-size:11px;opacity:.85;margin-top:3px}
+/* V11: compact, responsive character-first start menu */
+#welcome{justify-content:center;align-items:center;padding:20px;background:linear-gradient(110deg,#101d18f2,#142b23c9)}
+.welcomeCopy{width:min(760px,100%);max-width:760px;padding:24px;max-height:calc(100dvh - 40px);background:#152820e8;border:1px solid #ffffff24;border-radius:20px;box-shadow:0 20px 70px #0005}
+.welcomeCopy h1{font-size:clamp(34px,5vw,60px);letter-spacing:-2px;margin:12px 0}.welcomeCopy h1 br{display:none}.welcomeCopy h1 em{margin-left:.18em}.welcomeCopy>p{font-size:15px;margin:8px 0 16px}.welcomeStamp{display:none}.characterCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.characterCards button{display:flex;flex-direction:column;text-align:left;gap:6px;min-height:65px;padding:12px;background:#243b30;border:1px solid #ffffff28;border-radius:10px;color:#eee}.characterCards button[aria-pressed=true]{border:2px solid #d5b875;background:#354638}.characterCards small{font-size:11px;color:#d0d7cb}.profileSetup{max-width:none;grid-template-columns:145px 1fr}.profileSetup select{max-width:100%}.visuallyHidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden;clip-path:inset(50%)}#welcome #play{width:100%;margin-top:12px}.welcomeCopy .sectorPicker{margin-top:10px}.welcomeCopy .fine{margin:5px 0}.welcomeCopy .sectorPicker select{max-width:100%}@media(max-width:550px){#welcome{padding:8px}.welcomeCopy{padding:14px;max-height:calc(100dvh - 16px)}.characterCards{grid-template-columns:repeat(2,minmax(0,1fr))}.characterCards button{min-height:55px;padding:8px}.profileSetup{grid-template-columns:105px 1fr}}
+/* V12 : atelier 3D, commandes accessibles au clavier et au toucher. */
+#welcome .studioShell{display:grid;grid-template-columns:minmax(320px, .95fr) minmax(320px,1.15fr);width:min(1180px,100%);height:min(820px,calc(100dvh - 40px));border-radius:20px;overflow:hidden;background:#152820;border:1px solid #ffffff24;box-shadow:0 20px 70px #0005}#welcome .welcomeCopy{width:100%;max-width:none;max-height:100%;overflow:auto;box-sizing:border-box;border:0;border-radius:0;box-shadow:none;padding:22px}#welcome .welcomeCopy h1{font-size:clamp(28px,4vw,48px)}.studioPreview{min-width:0;min-height:0;display:flex;flex-direction:column;background:#253a35;padding:16px;box-sizing:border-box;gap:8px}.studioTitle h2{margin:4px 0;font-size:22px}.studioPreview canvas#studioCanvas{display:block;position:static;width:100%;height:auto;flex:1;min-height:180px;touch-action:none;border-radius:12px;cursor:grab}.studioTools{display:flex;justify-content:center;gap:8px}.studioTools button{min-width:44px;background:#172b24;color:white;border:1px solid #ffffff38;border-radius:8px;padding:8px}.studioPreview .fine{text-align:center;margin:0}@media(max-width:740px){#welcome .studioShell{display:flex;flex-direction:column-reverse;overflow:auto;height:calc(100dvh - 16px)}#welcome .welcomeCopy{overflow:visible;max-height:none;flex:none}.studioPreview{height:360px;flex:none}}
+#studioMap{display:block;width:100%;height:118px;object-fit:contain;background:#21382f;border-radius:8px;position:static}

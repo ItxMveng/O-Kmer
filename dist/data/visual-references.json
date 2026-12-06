@@ -1,0 +1,71 @@
+{
+  "reviewedAt": "2026-12-04",
+  "references": [
+    {
+      "url": "https://www.google.com/maps/place/La+force+du+poulet/@3.8499601,11.5213156,17z/",
+      "name": "La force du poulet",
+      "photoDate": "2019-07",
+      "observations": [
+        "Façade jaune au rez-de-chaussée",
+        "Bâtiment à étage avec parement beige rosé",
+        "Entrée sombre en retrait et grilles",
+        "Marches en béton et bord de chaussée poussiéreux",
+        "Baies cintrées voisines et balcon supérieur"
+      ],
+      "limitations": "Localisation différente du POI OSM ; aucune façade exacte attribuée automatiquement."
+    },
+    {
+      "url": "https://www.homecm.online/properties/terrain-titre-a-vendre-au-carrefour-mvog-mbi/",
+      "name": "Carrefour Mvog-Mbi",
+      "publicationYear": 2024,
+      "observations": [
+        "Commerces accolés à plusieurs niveaux",
+        "Taxis jaunes compacts",
+        "Enseignes horizontales et balcons",
+        "Goudron poussiéreux, bordures et caniveaux"
+      ],
+      "limitations": "Date de prise de vue non vérifiée."
+    },
+    {
+      "url": "https://ayilaa.com/en/administrations/10969-centre-de-formation-youyou-onglerie-mvog-mbi",
+      "name": "Chez Youyou",
+      "observations": [
+        "Grande enseigne rose",
+        "Photos de coiffures et liste de prestations"
+      ],
+      "limitations": "Fiche Google YOUYOU BEAUTY VIP trouvée à Essos ; ne pas assimiler les établissements."
+    },
+    {
+      "url": "https://collection.sciencemuseumgroup.org.uk/objects/co8345508/mobile-telephone-call-box-used-in-cameroon-2008-2012",
+      "name": "Call box de Bamenda",
+      "photoDate": "archive 2008–2012",
+      "observations": [
+        "Petit comptoir en bois peint",
+        "Parasol",
+        "Bandes jaunes, bleues et orange"
+      ],
+      "limitations": "Référence historique de forme ; pas un relevé de Yaoundé actuel."
+    },
+    {
+      "name": "Marché de Mvog-Mbi — vue de rue",
+      "url": "https://archives.yusiip.cm/actualite_presentation.php?actualite=1572&titre=Crackdown+announced+at+Yaound%C3%A9%27s+Mvog-Mbi+market",
+      "observations": [
+        "Commerces et étals au bord de la rue",
+        "Taxis jaunes et voitures de modèles variés",
+        "Caniveau, bordure et chaussée distinctes",
+        "Présence humaine et activité marchande"
+      ],
+      "limitations": "Consultation documentaire uniquement. Aucune photographie copiée dans le jeu."
+    },
+    {
+      "name": "Centre commercial de Mvog-Mbi — environnement urbain",
+      "url": "https://camerounmaison.com/web/detail_maison/2463",
+      "observations": [
+        "Bâtiment à étages et façades distinctes",
+        "Activité commerciale sur le trottoir, parasols et marchandises"
+      ],
+      "limitations": "Référence documentaire, pas une reconstruction du bâtiment exact."
+    }
+  ],
+  "reconstruction": "Les couleurs génériques, cours, balcons et accessoires sont des reconstitutions. Les empreintes restent celles d’OpenStreetMap."
+}

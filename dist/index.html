@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18251f">
+  <title>Quartier Libre · Yaoundé</title>
+  <link rel="stylesheet" href="v2.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Exploration 3D de Yaoundé"></canvas>
+
+  <div id="loading">
+    <div class="monogram">QL</div>
+    <h1>YAOUNDÉ</h1>
+    <p id="loadText">Préparation du quartier…</p>
+    <progress id="loadProgress" max="100" value="5"></progress>
+    <p>QUARTIER LIBRE · VERSION DE DÉVELOPPEMENT</p>
+    <button id="retry" hidden onclick="location.reload()">Réessayer</button>
+  </div>
+
+  <header>
+    <div class="wordmark">QUARTIER<span>LIBRE</span><small>YAOUNDÉ · CAMEROUN</small></div>
+    <div class="topright">
+      <div class="hudMetrics">
+        <span id="balance">2 000 FCFA</span>
+        <span id="respect">Respect · 0</span>
+      </div>
+      <button id="menuButton">Menu</button>
+    </div>
+  </header>
+
+  <aside id="mission" hidden>
+    <span class="eyebrow" id="missionType">PRENDRE SES REPÈRES</span>
+    <h2 id="missionTitle">La ville est à toi.</h2>
+    <p id="missionBody">Rejoins un point de rencontre sur la carte.</p>
+    <span id="distance"></span>
+  </aside>
+
+  <aside id="lifeHud" hidden aria-label="État du personnage">
+    <div class="lifeHeading"><strong id="lifeProfile">Exploration libre</strong><span id="lifeClock">J1 · 06:00</span></div>
+    <div class="lifeMeters"><span>Énergie <b id="lifeEnergy">100</b></span><span>Satiété <b id="lifeFood">80</b></span><span>Hygiène <b id="lifeHygiene">85</b></span><span>Moral <b id="lifeMood">80</b></span></div>
+    <small id="lifeGoal"></small>
+  </aside>
+  <div id="districtArrival" aria-live="polite"></div>
+  <button id="helpToggle" title="Rappel des commandes">? <span>Aide</span></button>
+  <div id="landmarkHint" hidden></div>
+  <div id="crosshair"></div>
+  <div id="interaction" hidden></div>
+  <div id="toast" role="status"></div>
+
+  <section id="mapPanel">
+    <canvas id="minimap" width="240" height="240" aria-label="Carte locale"></canvas>
+    <div>
+      <small class="sectorLabel">YAOUNDÉ · SECTEUR</small>
+      <strong id="district">Mvog-Mbi</strong>
+      <span id="street">Yaoundé</span>
+      <small id="coords"></small>
+    </div>
+  </section>
+
+  <div id="status">
+    <span id="device">CLAVIER / SOURIS</span>
+    <span id="fps"></span>
+    <span id="timeLabel">Après-midi</span>
+    <span id="speed"></span>
+  </div>
+
+  <footer id="controlsHint">
+    <span><b>ZQSD</b> Marcher</span>
+    <span><b>Glisser la souris</b> Regarder</span>
+    <span><b>E</b> Interagir</span>
+    <span><b>Maj</b> Courir</span>
+    <span><b>M</b> Carte</span>
+    <span><b>Échap</b> Menu</span>
+  </footer>
+
+  <div id="touchControls">
+    <div id="stick"><span id="stickKnob"></span></div>
+    <div id="lookZone" aria-label="Glisser pour regarder"></div>
+    <button id="touchRun">Courir</button>
+    <button id="touchInteract">Agir</button>
+  </div>
+
+  <section id="welcome" class="overlay" hidden>
+    <div class="studioShell"><div class="welcomeCopy">
+      <span class="eyebrow">QUARTIER LIBRE · YAOUNDÉ</span>
+      <h1>QUARTIER<br><em>LIBRE.</em></h1>
+      <p>Choisis ton histoire, ton personnage et ton quartier.</p>
+      <div id="characterCards" class="characterCards" aria-label="Choisir un parcours"></div>
+      <div class="profileSetup">
+        <label for="profileChoice" class="visuallyHidden">Mon parcours</label>
+        <select id="profileChoice" class="visuallyHidden"><option value="default">Exploration libre</option><option value="lyceen">Lycéen</option><option value="etudiant">Étudiant</option><option value="actif">Jeune actif</option><option value="chauffeur">Chauffeur de taxi</option><option value="commercant">Commerçant</option></select>
+        <p id="profileSummary" class="fine"></p>
+        <label for="modelChoice">Personnage</label><select id="modelChoice"><option value="original">Habitant original</option><option disabled>Nyangono du Sud — modèle à créer</option><option disabled>Grand Barack — modèle à créer</option></select><label for="appearanceChoice">Apparence du personnage</label>
+        <select id="appearanceChoice"><option value="auto">Selon le parcours</option><option value="2">Tenue bleue</option><option value="7">Tenue beige</option><option value="11">Tenue verte</option><option value="8">Tenue rouge</option><option value="19">Tenue violette</option><option value="20">Tenue sombre</option></select>
+        <label for="startCamera">Vue</label><select id="startCamera"><option value="third">Troisième personne</option><option value="first">Première personne</option></select>
+      </div>
+      <div class="sectorPicker"><strong id="welcomeSectorTitle">Mvog-Mbi et environs</strong><label for="welcomeSector">Secteur de Yaoundé</label><select id="welcomeSector"></select><button id="welcomeTravel" type="button">Charger le secteur choisi</button><canvas id="studioMap" width="300" height="118" aria-label="Carte du secteur chargé"></canvas><small id="welcomeSectorLabel" class="fine"></small></div>
+      <button class="gold" id="play">Commencer à jouer</button>
+      <p class="fine">Étape de développement · géographie OpenStreetMap.<br>Façades et personnages reconstitués, fidélité photographique encore en chantier.</p>
+    </div>
+    <div class="studioPreview"><div class="studioTitle"><span class="eyebrow">STUDIO · AVATAR</span><h2>Ton personnage</h2></div><canvas id="studioCanvas" aria-label="Aperçu 3D rotatif du personnage"></canvas><div class="studioTools"><button id="studioLeft" aria-label="Tourner à gauche">↶</button><button id="studioRight" aria-label="Tourner à droite">↷</button><button id="studioZoomIn" aria-label="Zoom avant">+</button><button id="studioZoomOut" aria-label="Zoom arrière">−</button><button id="studioWalk">Marche</button></div><p id="studioStatus" class="fine">Glisse pour tourner · molette pour zoomer</p></div></div>
+  </section>
+
+  <section id="pausePanel" class="overlay" hidden>
+    <div class="panel">
+      <span class="eyebrow">QUARTIER LIBRE</span>
+      <h2>À ton rythme.</h2>
+      <button class="gold" id="resume">Reprendre</button>
+      <button id="mapButton">Voir la carte du secteur</button>
+      <div class="sectorPicker"><label for="pauseSector">Changer de secteur</label><select id="pauseSector"></select><button id="pauseTravel" type="button">Rejoindre le secteur choisi</button><small id="pauseSectorLabel" class="fine"></small></div>
+      <button id="lifeJournal">Journal de vie</button>
+      <button id="cameraToggle">Changer de caméra (V)</button>
+      <label>Qualité graphique
+        <select id="quality">
+          <option value="auto">Automatique</option>
+          <option value="low">Économe · mobile</option>
+          <option value="medium">Équilibrée</option>
+          <option value="high">Élevée · ordinateur</option>
+        </select>
+      </label>
+      <label>Moment de la journée
+        <select id="daytime">
+          <option value="morning">Matin</option>
+          <option value="afternoon" selected>Après-midi</option>
+          <option value="evening">Soirée</option>
+          <option value="cycle">Cycle progressif</option>
+        </select>
+      </label>
+      <label>Volume de l’ambiance
+        <input id="soundVolume" type="range" min="0" max="100" value="55" aria-label="Volume de l’ambiance">
+      </label>
+      <p class="fine" id="audioStatus">Ambiance activée · effets synthétisés</p>
+      <label class="toggleRow">Diagnostic en jeu (FPS, vitesse)
+        <input id="diagToggle" type="checkbox" aria-label="Afficher le diagnostic en jeu">
+      </label>
+      <button id="helpButton">Rappeler les commandes</button>
+      <button id="sourcesButton">Données et ressources ouvertes</button>
+      <button id="unstuck">Revenir au point de départ</button>
+      <button id="newGameButton">Nouvelle partie</button>
+      <p class="fine">ZQSD / WASD : marcher. Caméra : glisser la souris ou flèches. Manette standard : sticks, A pour agir, L3 pour courir, Start pour le menu. Sauvegarde sur cet appareil.</p>
+      <p id="saveStatus" class="fine"></p>
+      <div id="pauseStatusSlot"></div>
+    </div>
+  </section>
+
+  <section id="dialogPanel" class="overlay" hidden>
+    <div class="panel">
+      <span class="eyebrow" id="speaker"></span>
+      <h2 id="dialogTitle"></h2>
+      <p id="dialogText"></p>
+      <div id="dialogChoices"></div>
+    </div>
+  </section>
+
+  <section id="fullMap" class="overlay" hidden>
+    <div class="mapShell">
+      <div class="mapHeader">
+        <div>
+          <span class="eyebrow">SECTEUR DE YAOUNDÉ</span>
+          <h2>Le quartier, vu d’en haut.</h2>
+        </div>
+        <button id="closeMap">Fermer</button>
+      </div>
+      <div class="mapContent">
+        <canvas id="largeMap" width="1000" height="760"></canvas>
+        <aside class="placeDirectory">
+          <label for="placeSearch">Chercher un lieu</label>
+          <input id="placeSearch" placeholder="Marché, restaurant, boutique…" autocomplete="off">
+          <div id="placeList"></div>
+        </aside>
+      </div>
+      <p class="fine">Blanc : ta position · Doré : points de rencontre · Vert : destination. © contributeurs OpenStreetMap, ODbL.</p>
+    </div>
+  </section>
+
+  <section id="sourcesPanel" class="overlay" hidden>
+    <div class="panel">
+      <span class="eyebrow">UNE BASE OUVERTE</span>
+      <h2>Ce qui vient du réel.</h2>
+      <p>Rues et emprises : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OpenStreetMap</a>, ODbL. <span id="sectorSource"></span> Hauteurs estimées lorsqu’absentes. Façades, accessoires et histoires reconstitués. Relief SRTM 30 m intégré, aménagements locaux estimés. Noms des bâtiments issus de la carte ; enseignes, couleurs, balcons et abords reconstitués, sans relevé photographique complet.</p>
+      <p>Matériaux, ciel et accessoires CC0 : <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>. Moteur : Three.js, MIT. Powered by Poly Haven.</p>
+      <p>Deux extraits Sentinel‑2 ont été préparés : 18 mars et 20 avril 2026. Ils servent de références, sans correction automatique des bâtiments. Les noms de secteurs sont estimés par proximité de repères cartographiés, sans limites administratives validées.</p>
+      <p>Berline, chaise moulée et parasol : <a href="https://mint.gg/free-3d-models" target="_blank" rel="noopener">Mint</a>, CC0. Pneu : Poly Haven, CC0. Personnage « Old Man » : <a href="https://bake3d.ai/free-3d-models" target="_blank" rel="noopener">Bake3D</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Géométrie simplifiée et textures réduites. Personnage de démonstration ; distribution locale encore en préparation. Effets sonores synthétisés, sans enregistrement de voix locales.</p>
+      <p><a href="data/visual-references.json" target="_blank">Références photographiques et dates de vérification</a></p>
+      <a id="sectorDataDownload" href="data/yaounde-world.json" download>Télécharger les données géographiques dérivées</a>
+      <button id="closeSources" class="gold">Revenir au jeu</button>
+    </div>
+  </section>
+
+  <section id="placePanel" class="overlay" hidden>
+    <div class="panel">
+      <span class="eyebrow" id="placeCategory"></span>
+      <h2 id="placeName"></h2>
+      <p id="placeLocation"></p>
+      <button class="gold" id="navigatePlace">Indiquer sur ma carte</button>
+      <a id="placeGoogle" target="_blank" rel="noopener">Rechercher ce lieu sur Google Maps</a>
+      <p class="fine">Nom et position issus de la carte. Activité actuelle, enseigne et façade à confirmer. Ce lieu réel ne représente pas un personnage du scénario.</p>
+      <button id="closePlace">Retour</button>
+    </div>
+  </section>
+
+  <script type="module" src="v2.js"></script>
+</body>
+</html>

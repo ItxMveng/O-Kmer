@@ -1,0 +1,69 @@
+{
+  "provider": "Copernicus Sentinel-2 via Element 84 Earth Search",
+  "retrievedDate": "2026-12-03",
+  "candidates": [
+    {
+      "id": "S2B_32NQK_20260420_0_L2A",
+      "acquired": "2026-04-20T09:49:32.701000Z",
+      "tileCloudPercent": 5.576279,
+      "localCloudAndShadowPercent": 4.86,
+      "filename": "satellite-S2B_32NQK_20260420_0_L2A.png",
+      "bounds": [
+        11.514,
+        3.845,
+        11.526,
+        3.857
+      ],
+      "projectedBounds": [
+        779205.2646772712,
+        425405.3900545542,
+        780542.7805270029,
+        426737.03360225045
+      ],
+      "projection": "EPSG:32632",
+      "resolutionMeters": 10,
+      "width": 134,
+      "height": 134,
+      "source": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/N/QK/2026/4/S2B_32NQK_20260420_0_L2A/TCI.tif",
+      "sclClasses": {
+        "2": 1,
+        "3": 81,
+        "4": 597,
+        "5": 3653,
+        "7": 20,
+        "8": 95,
+        "9": 42
+      },
+      "usage": "Reference only; not automatically applied to the game geometry."
+    },
+    {
+      "id": "S2A_32NQK_20260318_0_L2A",
+      "acquired": "2026-03-18T09:49:57.544000Z",
+      "tileCloudPercent": 13.356352,
+      "localCloudAndShadowPercent": 0,
+      "filename": "satellite-S2A_32NQK_20260318_0_L2A.png",
+      "bounds": [
+        11.514,
+        3.845,
+        11.526,
+        3.857
+      ],
+      "projectedBounds": [
+        779205.2646772712,
+        425405.3900545542,
+        780542.7805270029,
+        426737.03360225045
+      ],
+      "projection": "EPSG:32632",
+      "resolutionMeters": 10,
+      "width": 134,
+      "height": 134,
+      "source": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/32/N/QK/2026/3/S2A_32NQK_20260318_0_L2A/TCI.tif",
+      "sclClasses": {
+        "4": 615,
+        "5": 3874
+      },
+      "usage": "Reference only; not automatically applied to the game geometry."
+    }
+  ]
+}

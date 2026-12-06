@@ -1,0 +1,93 @@
+[
+  {
+    "file": "taxi-sedan.glb",
+    "name": "Yellow Sedan Car",
+    "author": "Mint",
+    "license": "CC0-1.0",
+    "source": "https://mint.gg/free-3d-models/yellow-sedan-car",
+    "changes": "mise à l’échelle et orientation"
+  },
+  {
+    "file": "plastic-stacking-chair.glb",
+    "name": "Plastic Stacking Chair",
+    "author": "Mint",
+    "license": "CC0-1.0",
+    "source": "https://mint.gg/free-3d-models/plastic-stacking-chair"
+  },
+  {
+    "file": "patio-umbrella.glb",
+    "name": "Patio Umbrella",
+    "author": "Mint",
+    "license": "CC0-1.0",
+    "source": "https://mint.gg/free-3d-models/patio-umbrella"
+  },
+  {
+    "file": "tyre.glb",
+    "name": "Old Tyre",
+    "author": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/old_tyre",
+    "changes": "textures réduites à 512 px et WebP"
+  },
+  {
+    "file": "person-animated.glb",
+    "name": "Old Man",
+    "author": "Bake3D",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://bake3d.ai/free-3d-models",
+    "changes": "géométrie simplifiée, textures réduites à 1024 px WebP",
+    "note": "personnage technique de démonstration, pas un portrait d’habitant camerounais"
+  },
+  {
+    "file": "motorcycle.glb",
+    "name": "Naked Street Motorcycle",
+    "author": "Mint",
+    "license": "CC0-1.0",
+    "source": "https://mint.gg/free-3d-models/naked-street-motorcycle",
+    "changes": "Uniform scale and roadside placement",
+    "note": "Generic motorcycle, not a local moto-taxi replica"
+  },
+  {
+    "file": "tree-lod.glb",
+    "name": "Island Tree 01",
+    "author": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/island_tree_01",
+    "changes": "Geometrie simplifiee pour affichage instance, textures optimisees"
+  },
+  {
+    "file": "shrub-lod.glb",
+    "name": "Shrub 01",
+    "author": "Poly Haven",
+    "license": "CC0-1.0",
+    "source": "https://polyhaven.com/a/shrub_01",
+    "changes": "Geometrie simplifiee pour couvert vegetal instance"
+  },
+  {
+    "file": "person-hero.glb",
+    "name": "Old Man — source haute définition",
+    "author": "Bake3D",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://bake3d.ai/free-3d-models",
+    "changes": "copie du fichier source inclus par le projet ; normalisation et variantes de couleur à l’exécution"
+  },
+  {
+    "file": "variants/person-*.webp",
+    "name": "Cartes de couleur dérivées de Old Man",
+    "author": "Bake3D",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://bake3d.ai/free-3d-models",
+    "changes": "recoloration sélective approximative de la texture des vêtements par scripts/prepare-visual-variants.py"
+  },
+  {
+    "file": "variants/sedan-*.webp",
+    "name": "Cartes de peinture dérivées de Yellow Sedan Car",
+    "author": "Mint",
+    "license": "CC0-1.0",
+    "source": "https://mint.gg/free-3d-models/yellow-sedan-car",
+    "changes": "recoloration sélective de la carrosserie"
+  }
+]

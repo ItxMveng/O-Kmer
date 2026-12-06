@@ -1,0 +1,30 @@
+node_modules/
+data/*.osm
+data/*-files.json
+data/polyhaven-textures.json
+data/yaounde-osm.json
+*.log
+data/island_tree_01/
+data/polyhaven-models.json
+
+# Sources and local builds (not needed by the hosted game)
+asset-sources/
+public-build/
+.env
+.env.*
+
+# Redistribution not yet authorized
+dist/assets/expansion/realistic-young-black-woman.glb
+dist/assets/expansion/elderly-woman-character.glb
+dist/assets/expansion/woman-in-hijab.glb
+dist/assets/expansion/female-police-officer.glb
+dist/assets/expansion/african-woman-head.glb
+dist/assets/expansion/toyota-hiace.glb
+dist/assets/expansion/realistic-young-black-man.glb
+dist/assets/expansion/silver-sedan-car.glb
+dist/assets/expansion/hybrid-hatchback-car.glb
+dist/assets/expansion/pick-up-a-simple-cabine.glb
+dist/assets/expansion/white-delivery-van.glb
+dist/assets/expansion/yellow-taxi-van.glb
+dist/assets/expansion/scrambler-motorcycle.glb
+dist/assets/expansion/red-commuter-motorcycle.glb

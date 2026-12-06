@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeLaneGraph,makeWalkGraph,chooseWalkNext,shopOpen,trafficIntensity,residentActivity} from '../dist/urban-routines.js';
+const road=(a,b,tags={},width=7)=>({a,b,width,tags,id:1});
+test('shops respect different daily schedules',()=>{assert.equal(shopOpen('breakfast',360),true);assert.equal(shopOpen('grill',360),false);assert.equal(shopOpen('grill',1200),true);assert.equal(shopOpen('mobile',1260),false);});
+test('daily rush hours and resident routines',()=>{assert.ok(trafficIntensity(480)>trafficIntensity(720));assert.equal(residentActivity(3,480),'school');assert.equal(residentActivity(4,480),'work');assert.equal(residentActivity(4,1380),'home');});
+test('directed road lanes respect forward and reverse one-way roads',()=>{const roads=[road([0,0],[20,0],{oneway:'yes'}),road([20,0],[40,0],{oneway:'yes'}),road([50,0],[70,0],{oneway:'-1'})];const l=makeLaneGraph(roads,()=>true);assert.equal(l.length,3);assert.deepEqual(l[0].next,[1]);assert.deepEqual(l[2].a,[70,0]);});
+test('lanes exclude pedestrian roads and invalid samples',()=>{assert.equal(makeLaneGraph([road([0,0],[20,0],{highway:'footway'}),road([0,0],[20,0])],x=>x<8).length,0);});
+test('walkers use connected paths rather than forced backtracking',()=>{const g=makeWalkGraph([{a:[0,0],b:[10,0]},{a:[12,0],b:[22,0]}],()=>true);assert.notEqual(chooseWalkNext(g,1,0,1,600),0);});
+test('pedestrian links cannot cross obstacles',()=>{const g=makeWalkGraph([{a:[0,0],b:[10,0]},{a:[12,0],b:[22,0]}],x=>x<11||x>11.8);assert.deepEqual(g.edges[1].map(e=>e.to),[0]);});
+import {routeToActivity,viableLanes} from '../dist/urban-routines.js';
+test('activity destinations require a reachable path',()=>{const g={nodes:[[0,0],[10,0],[20,0],[100,0]],edges:[[{to:1,len:10}],[{to:0,len:10},{to:2,len:10}],[{to:1,len:10}],[]]};assert.deepEqual(routeToActivity(g,0,[{x:20,z:0}],1).nodes,[1,2]);assert.equal(routeToActivity(g,0,[{x:100,z:0}],1),null);});
+test('dead ends are pruned from traffic graph',()=>{const l=[{id:0,next:[1]},{id:1,next:[0,2]},{id:2,next:[3]},{id:3,next:[]}];assert.deepEqual([...viableLanes(l)],[0,1]);});

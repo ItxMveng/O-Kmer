@@ -1,0 +1,10 @@
+// Local autonomous agents: bounded social encounters with independent cooldowns.
+export function socialStep(people,dt,minute){
+ for(const p of people){p.socialCooldown=Math.max(0,(p.socialCooldown||0)-dt);if(p.social){p.social.remaining-=dt;if(p.social.remaining<=0||!p.g.visible||!p.social.partner.g.visible){p.social=null;p.socialCooldown=p.agent?.socialDelay??(25+(p.seed||0)%18);}}}
+ const available=people.filter(p=>p.g.visible&&!p.stationary&&!p.social&&!p.taxiWaiting&&!p.inTaxi&&!p.socialCooldown&&p.activity!=='home');
+ for(let i=0;i<available.length;i++){const a=available[i];if(a.social)continue;for(let j=i+1;j<available.length;j++){const b=available[j];if(b.social)continue;const d=Math.hypot(a.g.position.x-b.g.position.x,a.g.position.z-b.g.position.z);if(d<1.1||d>3.1)continue;const duration=4+((a.seed||0)+(b.seed||0)+Math.floor(minute))%5;a.social={partner:b,remaining:duration};b.social={partner:a,remaining:duration};a.acquaintances??=new Map();b.acquaintances??=new Map();a.acquaintances.set(b.id??b.seed,(a.acquaintances.get(b.id??b.seed)||0)+1);b.acquaintances.set(a.id??a.seed,(b.acquaintances.get(a.id??a.seed)||0)+1);break;}}
+}
+export function facePartner(p,dt){const q=p.social?.partner;if(!q)return;const yaw=Math.atan2(q.g.position.x-p.g.position.x,q.g.position.z-p.g.position.z);p.g.rotation.y+=Math.atan2(Math.sin(yaw-p.g.rotation.y),Math.cos(yaw-p.g.rotation.y))*Math.min(1,dt*5);}
+// A small deterministic personality profile: no API, no shared global goal.
+export function agentProfile(seed){const n=Math.abs(seed|0),roles=['worker','student','resident','artisan','employee'];return {role:roles[n%roles.length],pace:.85+(n%5)*.11,clockOffset:(n%9-4)*4,socialDelay:25+n%18};}
+export function agentActivity(profile,minute){const h=((minute+profile.clockOffset+1440)%1440)/60;if(h<5.5||h>=22)return 'home';if(h<7||h>=17){if(h>=19)return 'homeward';return profile.role==='student'?'school':profile.role==='resident'?'shopping':h>=17?'shopping':'work';}if(h>=12&&h<14)return 'meal';return profile.role==='student'?'school':profile.role==='resident'?'shopping':'work';}

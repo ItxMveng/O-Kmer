@@ -1,0 +1,30 @@
+{
+  "status": "references_only",
+  "note": "Coordonnées du monument, pas de mesure de la façade. Aucun remplacement photographique automatique.",
+  "sites": [
+    {
+      "name": "Cathédrale Notre-Dame-des-Victoires",
+      "lat": 3.863323,
+      "lon": 11.520966,
+      "photos": [
+        "https://commons.wikimedia.org/wiki/File:Cathédrale_Notre_Dame_de_Victoire_de_Yaoundé.jpg",
+        "https://commons.wikimedia.org/wiki/File:Cathédrale_Notre_Dame_de_Victoire_de_Yaoundé-01.jpg"
+      ]
+    },
+    {
+      "name": "Monument de la Réunification",
+      "lat": 3.852394,
+      "lon": 11.513604,
+      "photos": [
+        "https://commons.wikimedia.org/wiki/File:Yaoundé_vue_du_monument_de_la_réunification.jpg"
+      ]
+    },
+    {
+      "name": "Poste centrale",
+      "photos": [
+        "https://commons.wikimedia.org/wiki/File:Central_Post_Office-Yaounde.jpg"
+      ]
+    }
+  ],
+  "coordinateSource": "https://commons.wikimedia.org/wiki/Commons:Wiki_Loves_Monuments_2013_in_Cameroon/Monuments/fr"
+}
