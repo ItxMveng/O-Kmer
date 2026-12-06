@@ -237,10 +237,10 @@ function complete(reward,respect){
 
 function chooseQuality(value){
  quality=value;
- const mode=value==='auto'?(coarse?'low':'medium'):value;
+ const mode=value==='auto'?(coarse?'medium':'medium'):value;
  range={low:240,medium:420,high:650}[mode];
  renderer.setPixelRatio(mode==='high'?Math.min(devicePixelRatio,1.8):mode==='medium'?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,1));
- renderer.shadowMap.enabled=mode!=='low';
+ renderer.shadowMap.enabled=mode!=='low'&&!coarse;
  renderer.setSize(innerWidth,innerHeight);
  scene.fog.density={low:.0045,medium:.0028,high:.0018}[mode];
  world?.update(position.x,position.z,range);
@@ -472,7 +472,9 @@ async function init(){
   ring.rotation.x=-Math.PI/2;const rp=world.refZone.spawnPoint;ring.position.set(rp.x,world.surfaceY(rp.x,rp.z)+.08,rp.z);refDebug.add(ring);
   for(const b of world.buildings){if(b.maxX<rp.x-65||b.minX>rp.x+65||b.maxZ<rp.z-65||b.minZ>rp.z+65)continue;refDebug.add(new T.Box3Helper(new T.Box3(new T.Vector3(b.minX,b.baseY,b.minZ),new T.Vector3(b.maxX,b.baseY+b.h,b.maxZ)),0x70e2ae));}
 
-  const start=sectorId===DEFAULT_SECTOR.id?safeRoadPoint(-300,250):safeRoadPoint(0,0);if(!start)throw Error('Aucun point de départ accessible');
+  const arrivalTarget=sectorId===DEFAULT_SECTOR.id?data.places.find(p=>/carrefour.*mvog.mbi|marché.*mvog.mbi/i.test(p.tags?.name||'')):null;
+  const target=arrivalTarget?.point||[0,0];
+  const start=safeRoadPoint(...target);if(!start)throw Error('Aucun point de départ accessible');
   spawn.set(start.x,world.surfaceY(start.x,start.z),start.z);position.copy(spawn);
   defaultSpawnYaw=Math.atan2(-(start.r.b[0]-start.r.a[0]),-(start.r.b[1]-start.r.a[1]));
   yaw=defaultSpawnYaw;
@@ -693,7 +695,8 @@ for(const [id,title,sub] of roles){const b=document.createElement('button');b.ty
 function toggleView(){viewMode=viewMode==='third'?'first':'third';state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;toast(viewMode==='third'?'Vue à la troisième personne':'Vue à la première personne');save();}
 $('cameraToggle').onclick=()=>{toggleView();setOverlay(null);};$('lifeJournal').onclick=showLifeJournal;
 $('play').onclick=()=>{
- const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');if(home&&profile!=='default')position.set(home.x,world.surfaceY(home.x,home.z),home.z);}
+ if($('welcomeSector').value!==sectorId){$('welcomeTravel').click();return;}
+ const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
  const appearance=$('appearanceChoice').value;state.appearance=appearance;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
