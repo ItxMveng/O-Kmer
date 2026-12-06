@@ -52,7 +52,7 @@ function rocketboxWalk(model){
   upper.updateMatrixWorld(true);rest.set(upper,upper.quaternion.clone());
  }
  let blend=0,last=null,phase=0;const baseY=model.position.y;
- return (time,moving)=>{
+ return (time,moving,activity='walk')=>{
   const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;
   blend+=(Number(!!moving)-blend)*(1-Math.exp(-dt*5.5));phase+=dt*(5.8+blend*1.6);
   for(const [bone,pose] of rest)bone.quaternion.copy(pose);
@@ -60,6 +60,8 @@ function rocketboxWalk(model){
   model.updateWorldMatrix(true,true);
   rotate('Spine',zAxis,.018*Math.sin(phase)*blend);
   rotate('Spine1',yAxis,.035*Math.sin(phase)*blend);
+  const idle=1-blend;rotate('Head',yAxis,.075*Math.sin(time*.7)*idle);rotate('Neck',zAxis,.018*Math.sin(time*.93)*idle);
+  if(activity==='talk'||activity==='vendor'){rotate('R UpperArm',xAxis,-.15*idle);rotate('R Forearm',xAxis,-(.30+.10*Math.sin(time*2.7))*idle);rotate('Head',xAxis,.035*Math.sin(time*2)*idle);}
   for(const [side,sign] of [['L',1],['R',-1]]){
    const swing=Math.sin(phase)*sign;
    rotate(side+' Thigh',xAxis,.25*swing*blend);
@@ -86,6 +88,6 @@ export function realPerson(seed,options={},asset=library?.person){
  g.userData.avatarHeight=extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025;
  const procedural=extra?.proceduralWalk?rocketboxWalk(model):null;
  const mixer=new T.AnimationMixer(model),action=n=>{const clip=asset.animations.find(a=>a.name===n);return clip?mixer.clipAction(clip):null;},idle=action('Idle'),walk=action('Walk');let current=idle||walk,last=null;current?.play();
- return {g,modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving){if(procedural){procedural(time,moving);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
+ return {g,modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving,activity='walk'){if(procedural){procedural(time,moving,activity);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
 }
 export function realVehicle(seed,bike=false,asset=bike?library?.bike:library?.car,options={}){const extra=(bike||seed%3!==0)?selectAsset((library?.expansion||[]).filter(e=>!e.parkedOnly||options.parked),bike?'utility-bike':'car',bike?Math.abs(seed):Math.max(0,Math.abs(seed)-Math.floor(Math.abs(seed)/3)-1)):null;if(extra?.asset)asset=extra.asset;const custom=asset===extra?.asset;if(!asset)throw Error('Véhicule GLB non chargé');const model=asset.scene.clone(true);const color=['taxi','silver','white','blue','red'][seed%5];tint(model,null,bike||custom?null:library?.textures['sedan-'+color]);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());const axis=bike?'z':'x';const rotate=(axis==='x'&&s.z>s.x)||(axis==='z'&&s.x>s.z)?Math.PI/2:0;const root=normalize(model,custom&&extra.length?extra.length:bike?2.05:4.25+(seed%3)*.10,axis,rotate+(custom?(extra.yaw||0):0));if(custom){root.userData.assetId=extra.id;root.userData.parkedOnly=!!extra.parkedOnly;}return root;}
