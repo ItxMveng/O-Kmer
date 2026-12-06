@@ -32,10 +32,10 @@ function rocketboxWalk(model){
  const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm'];
  if(!required.every(n=>bones.has(n)))return null;
  const rest=new Map([...bones.values()].map(b=>[b,b.quaternion.clone()]));
- const axis=new T.Vector3(1,0,0),q=new T.Quaternion(),parent=new T.Quaternion(),localAxis=new T.Vector3();
- const rotate=(name,angle)=>{const b=bones.get(name);if(!b)return;b.parent.getWorldQuaternion(parent);localAxis.copy(axis).applyQuaternion(parent.invert());b.quaternion.copy(rest.get(b)).premultiply(q.setFromAxisAngle(localAxis,angle));b.updateMatrixWorld(true);};
+ const axis=new T.Vector3(1,0,0),q=new T.Quaternion(),parent=new T.Quaternion(),localAxis=new T.Vector3(),worldAxis=new T.Vector3(),facing=new T.Quaternion();
+ const rotate=(name,angle)=>{const b=bones.get(name);if(!b)return;b.parent.getWorldQuaternion(parent);model.getWorldQuaternion(facing);worldAxis.copy(axis).applyQuaternion(facing);localAxis.copy(worldAxis).applyQuaternion(parent.invert());b.quaternion.copy(rest.get(b)).premultiply(q.setFromAxisAngle(localAxis,angle));b.updateMatrixWorld(true);};
  let blend=0,last=null;
- return (time,moving)=>{const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;blend+=(Number(moving)-blend)*Math.min(1,dt*9);const phase=time*8;for(const [side,sign] of [['L',1],['R',-1]]){const swing=Math.sin(phase)*sign;rotate(side+' Thigh',.35*swing*blend);rotate(side+' Calf',.42*Math.max(0,-swing)*blend);rotate(side+' UpperArm',-.20*swing*blend);rotate(side+' Forearm',.07*Math.sin(phase+sign)*blend);}};
+ return (time,moving)=>{const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;blend+=(Number(moving)-blend)*Math.min(1,dt*9);const phase=time*8;for(const [side,sign] of [['L',1],['R',-1]]){const swing=Math.sin(phase)*sign;rotate(side+' Thigh',.25*swing*blend);rotate(side+' Calf',.30*Math.max(0,-swing)*blend);rotate(side+' UpperArm',-.15*swing*blend);rotate(side+' Forearm',.07*Math.sin(phase+sign)*blend);}};
 }
 export function realPerson(seed,options={},asset=library?.person){
  if(options.hero)asset=library?.hero||asset;
