@@ -158,7 +158,7 @@ function dialog(speaker,title,text,choices,returnTarget=null){
   b.onclick=()=>{setOverlay(returnTarget);fn?.();};
   $('dialogChoices').append(b);
  }
- setOverlay('dialogPanel',returnTarget);if(speaker==='RENCONTRE'||speaker==='COURSE DE TAXI')ambience.speak(text);
+ setOverlay('dialogPanel',returnTarget);if(speaker==='RENCONTRE'||speaker==='COURSE DE TAXI'||speaker==='JUNIOR'||hubs.some(h=>h.person===speaker))ambience.speak(text);
 }
 
 function updateLifeHud(){if(!$('lifeHud'))return;const l=state.life,p=PROFILES[l.profile],progress=dayProgress(l);$('lifeProfile').textContent=p.name;$('lifeClock').textContent='J'+l.day+' · '+timeLabel(l);$('lifeEnergy').textContent=Math.round(l.energy);$('lifeFood').textContent=Math.round(l.satiety);$('lifeHygiene').textContent=Math.round(l.hygiene);$('lifeMood').textContent=Math.round(l.mood);const next=p.tasks.find(t=>!l.done.includes(t));$('lifeGoal').textContent=next?`${progress.done}/${progress.total} · ${TASK_LABELS[next]}`:'Objectifs du jour atteints. À toi de choisir la suite !';}
@@ -703,14 +703,12 @@ addEventListener('visibilitychange',()=>ambience.update(playing&&!overlay&&!docu
 
 $('modelChoice').dataset.saved=state.modelId||'auto';$('profileChoice').value=state.profileId;$('appearanceChoice').value=state.appearance??'auto';$('startCamera').value=viewMode;
 function profilePreview(){const p=PROFILES[$('profileChoice').value]||PROFILES.default;$('profileSummary').textContent=p.goal+' · Parcours prototype, activités simplifiées.';}
-const cards=$('characterCards');const roles=[['default','Explorateur','Découvrir la ville'],['lyceen','Lycéen','École et famille'],['etudiant','Étudiant','Études et autonomie'],['actif','Jeune actif','Travail et projets'],['chauffeur','Chauffeur','Routes et rencontres'],['commercant','Commerçant','Une activité à développer']];
-function syncCards(){for(const b of cards?.children||[])b.setAttribute('aria-pressed',String(b.dataset.profile===$('profileChoice').value));profilePreview();studio?.refresh();}
-for(const [id,title,sub] of roles){const b=document.createElement('button');b.type='button';b.dataset.profile=id;const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=sub;b.append(strong,small);b.onclick=()=>{$('profileChoice').value=id;syncCards();};cards?.append(b);}$('profileChoice').onchange=syncCards;syncCards();
+$('profileChoice').value=state.profileId;
 function toggleView(){viewMode=viewMode==='third'?'first':'third';state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;toast(viewMode==='third'?'Vue à la troisième personne':'Vue à la première personne');save();}
 $('cameraToggle').onclick=()=>{toggleView();setOverlay(null);};$('lifeJournal').onclick=showLifeJournal;
 $('play').onclick=async()=>{
  if(starting||playing)return;
- starting=true;$('play').disabled=true;
+ starting=true;$('play').disabled=true;ambience.start().catch(()=>{});
  const target=$('welcomeSector').value;
  if(target!==sectorId){state=loadSectorState(state,target);sectorId=target;const url=new URL(location.href);url.searchParams.set('sector',target);history.replaceState(null,'',url);}
  state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;
@@ -721,7 +719,7 @@ $('play').onclick=async()=>{
  const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
- if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
+ if(!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];const dest=hubs.filter(h=>h.id!==first.id).sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Bienvenue au quartier !','Salut ! Moi, c’est Junior. Tu viens d’arriver ? J’ai un petit colis à faire déposer au quartier. Tu veux me donner un coup de main ? Je te montre le chemin et tu gagnes 500 francs.',[['Accepter la première mission',()=>{state.introSeen=true;state.active={from:first.id,to:dest.id,reward:500,title:'Le premier service de Junior'};save();showHints();toast('Rejoins le repère vert et interagis avec le destinataire.');}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
  updateLocalContext(true);
 };
 $('menuButton').onclick=()=>{if(ready&&playing)setOverlay(overlay==='pausePanel'?null:'pausePanel');};
