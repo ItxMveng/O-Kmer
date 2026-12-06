@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from '../dist/market-game.js';
+test('market game scores correct and incorrect change without changing the prior state',()=>{let g=newMarketGame();assert.equal(serveMarketCustomer(g,999),null);const first=serveMarketCustomer(g,50);assert.equal(g.index,0);assert.equal(first.correct,1);g=serveMarketCustomer(first,250);assert.equal(g.lastCorrect,false);g=serveMarketCustomer(g,400);assert.equal(g.correct,2);assert.equal(g.revenue,1050);assert.equal(serveMarketCustomer(g,400),null);});
+test('completed market game pays once per sector and day',()=>{let s={money:2000,respect:0},g=newMarketGame();assert.equal(finishMarket(s,'essos',1,g),null);for(const r of MARKET_ROUNDS)g=serveMarketCustomer(g,r.payment-r.total);assert.deepEqual(finishMarket(s,'essos',1,g),{reward:450,correct:3,revenue:1700});assert.equal(s.money,2450);assert.equal(s.respect,2);s=JSON.parse(JSON.stringify(s));assert.equal(finishMarket(s,'essos',1,g),null);assert.ok(finishMarket(s,'essos',2,g));assert.equal(s.money,2900);});
