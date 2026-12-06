@@ -697,6 +697,7 @@ function applyDaylight(){
 }
 
 $('daytime').onchange=e=>{dayMode=e.target.value;if(dayMode==='cycle')syncLifeTime();else dayHour={morning:8,afternoon:14,evening:18.5}[dayMode];applyDaylight();};
+$('musicVolume').oninput=e=>ambience.setMusicVolume(Number(e.target.value)/100);
 $('soundVolume').oninput=e=>{ambience.setVolume(Number(e.target.value)/100);$('audioStatus').textContent=Number(e.target.value)?'Ambiance activée · effets synthétisés':'Son coupé';ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible.';});};
 $('diagToggle').onchange=e=>{state.diagHud=!!e.target.checked;syncDiagUI();save();};
 addEventListener('visibilitychange',()=>ambience.update(playing&&!overlay&&!document.hidden,ambienceMode(),100));
