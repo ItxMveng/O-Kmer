@@ -1,0 +1,48 @@
+name: Import next priority districts
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-next-districts.yml']
+permissions:
+  contents: write
+concurrency:
+  group: import-next-districts
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Import and publish districts sequentially
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          failed=0
+          import_sector() {
+            local id="$1" label="$2" lat="$3" lon="$4"
+            if ! node tools/city-import.mjs --sector "$id" "$label" "$lat" "$lon"; then
+              echo "::error::Import failed for $id"
+              failed=1
+              return 0
+            fi
+            node --experimental-default-type=module --test tests/*.test.mjs
+            git add "dist/data/sectors/$id/"{yaounde-world.json,landscape.json,elevation-srtm30m.json,landmarks-catalog.json,import-report.json,origin.json} dist/data/sectors/index.json
+            if ! git diff --cached --quiet; then
+              git commit -m "V13: publish geographic sector $id"
+              git pull --rebase origin main
+              git push origin HEAD:main
+            fi
+          }
+          import_sector etoudi 'Étoudi — Marché' 3.91489 11.52526
+          import_sector melen 'Melen' 3.86459 11.49640
+          import_sector mvog-ada 'Mvog-Ada — Petit Marché' 3.86715 11.52606
+          exit "$failed"
