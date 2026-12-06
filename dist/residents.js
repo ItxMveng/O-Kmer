@@ -8,8 +8,8 @@ import * as T from 'three';
 import {clone} from './vendor/utils/SkeletonUtils.js';
 // Imported detailed meshes replace all primitive placeholder people and cars.
 export async function addResidents(scene,world,hubs,spawn,streetLife,destinations=[]){
- const firstNames=['Alain','Estelle','Junior','Nadine','Fabrice','Sandrine','Brice','Mireille','Patrick','Aïcha','Serge','Carine','Emmanuel','Grâce','Yannick','Linda'];
- const nameAt=i=>firstNames[Math.abs(i)%firstNames.length];
+ const namesByRole={woman:['Estelle','Nadine','Sandrine','Mireille','Aïcha','Carine','Grâce','Linda'],man:['Alain','Junior','Fabrice','Brice','Patrick','Serge','Emmanuel','Yannick'],child:['Camille','Alex','Dominique','Sacha']};
+ const residentName=(role,i)=>namesByRole[role][Math.abs(i)%namesByRole[role].length];
  const people=[],cars=[],motorcycles=[];
  const assets=realAssets()||await loadRealAssets();const {person:personAsset}=assets;
  const prepare=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material){m.material.envMapIntensity=.3;}}});
@@ -53,16 +53,16 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  // Small cast while broader locally appropriate character assets are still being prepared.
  // Personnages : pivot corrigé au niveau des pieds, hauteur sur surface marchable
  for(let i=0;i<roads.length&&people.length<100;i++){const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len,offset=(r.width/2+.4)*(i%2?1:-1),a=[r.a[0]+dx*.2+nx*offset,r.a[1]+dz*.2+nz*offset],b=[r.a[0]+dx*.8+nx*offset,r.a[1]+dz*.8+nz*offset];if(Array.from({length:9},(_,k)=>[a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8]).some(p=>!clear(...p,.4)||world.roadSurfaceAt(...p)))continue;
- const procedural=realPerson(i+13,{},personAsset);
+ const role=['man','woman','child'][i%3],procedural=realPerson(i+13,{role},personAsset);
  const model=procedural.g;prepare(model);
  const g=new T.Group();g.add(model);normalizeContact(g);scene.add(g);
  g.position.set(a[0],world.surfaceY(...a),a[1]);
- const mixer=procedural?null:new T.AnimationMixer(model),walk=mixer?.clipAction(personAsset.animations.find(a=>a.name==='Walk')),idle=mixer?.clipAction(personAsset.animations.find(a=>a.name==='Idle'));walk?.play();mixer?.setTime(i*.63);people.push({id:'resident-'+i,name:nameAt(i),g,mixer,walk,idle,procedural,phase:i*.63,mode:'walk',a,b,len:len*.6,travel:0,dir:1,pause:0});}
+ const mixer=procedural?null:new T.AnimationMixer(model),walk=mixer?.clipAction(personAsset.animations.find(a=>a.name==='Walk')),idle=mixer?.clipAction(personAsset.animations.find(a=>a.name==='Idle'));walk?.play();mixer?.setTime(i*.63);people.push({id:'resident-'+i,name:residentName(role,Math.floor(i/3)),role,g,mixer,walk,idle,procedural,phase:i*.63,mode:'walk',a,b,len:len*.6,travel:0,dir:1,pause:0});}
  // Staff remain at their commercial activity rather than pacing in front of it.
  for(const [i,site] of (streetLife?.sites||[]).entries()){
   const x=site.x-Math.sin(site.angle)*1.15,z=site.z-Math.cos(site.angle)*1.15;
   if(world.blocked(x,z,.3)||world.roadSurfaceAt(x,z))continue;
-  const procedural=realPerson(i+200,{role:i%2?'woman':'man',stationary:true},personAsset),g=new T.Group();g.add(procedural.g);normalizeContact(g);g.position.set(x,world.surfaceY(x,z),z);g.rotation.y=site.angle;scene.add(g);people.push({id:'vendor-'+i,name:nameAt(i+7),g,procedural,phase:i*.5,stationary:true,shopType:site.type,mode:'idle'});
+  const procedural=realPerson(i+200,{role:i%2?'woman':'man',stationary:true},personAsset),g=new T.Group();g.add(procedural.g);normalizeContact(g);g.position.set(x,world.surfaceY(x,z),z);g.rotation.y=site.angle;scene.add(g);people.push({id:'vendor-'+i,name:residentName(i%2?'woman':'man',Math.floor(i/2)),role:i%2?'woman':'man',g,procedural,phase:i*.5,stationary:true,shopType:site.type,mode:'idle'});
  }
  const parked=[...cars,...motorcycles];
  const walkers=people.filter(p=>!p.stationary),walkGraph=makeWalkGraph(walkers,(x,z)=>!world.blocked(x,z,.35)&&!world.roadSurfaceAt(x,z)&&!streetLife?.blocked(x,z,.35));
