@@ -7,6 +7,23 @@ export async function loadRealAssets(){const loader=new GLTFLoader();const [pers
 export function realAssets(){return library;}
 function normalize(model,height,axis='y',rotation=0){const root=new T.Group();root.add(model);model.rotation.y+=rotation;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),s=height/Math.max(.001,size[axis]);model.scale.multiplyScalar(s);root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),c=b.getCenter(new T.Vector3());model.position.sub(new T.Vector3(c.x,b.min.y,c.z));root.updateMatrixWorld(true);return root;}
 function tint(model,color,map=null){const mats=new Map();model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const convert=m=>{if(!mats.has(m)){const n=m.clone();if(color)n.color.multiply(new T.Color(color));if(map)n.map=map;mats.set(m,n);}return mats.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});}
+// Conservative masks for the original 1024px Rocketbox body atlases.
+// Only interior clothing pixels are recolored; skin, hands, shoes and accessories remain intact.
+const clothingCache=new WeakMap();
+const bodyMasks={
+ m007_body:(x,y,r,g,b)=>y<.79&&b>r*1.04&&g>r*.96,
+ cm012_body:(x,y,r,g,b)=>((x>.33&&x<.67&&y>.05&&y<.82)||((x<.29||x>.71)&&y>.43&&y<.56))&&r>g*1.35&&g>b*1.12&&r>85,
+ m102_body:(x,y,r,g,b)=>y<.80&&b>r*1.6&&b>g*1.13&&b>45,
+ m016_body:(x,y,r,g,b)=>y<.78&&Math.max(r,g,b)<105&&Math.max(r,g,b)-Math.min(r,g,b)<18&&Math.max(r,g,b)>18
+};
+function clothingTexture(map,name,style){
+ const mask=bodyMasks[name],color={blue:[80,125,185],cream:[186,170,135],green:[77,123,82],red:[155,65,57],violet:[120,85,155],grey:[92,98,105]}[style];
+ if(!mask||!color||!map?.image||typeof document==='undefined')return null;
+ let cached=clothingCache.get(map);if(!cached){cached=new Map();clothingCache.set(map,cached);}if(cached.has(style))return cached.get(style);
+ try{const img=map.image,w=img.width,h=img.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(!mask(x/w,y/h,r,g,b))continue;const l=(.2126*r+.7152*g+.0722*b)/100;for(let k=0;k<3;k++)d[i+k]=Math.min(255,Math.round(.22*d[i+k]+.78*color[k]*l));}
+ ctx.putImageData(pixels,0,0);const tex=map.clone();tex.image=canvas;tex.needsUpdate=true;cached.set(style,tex);return tex;}catch{return null;}
+}
 // Rocketbox assets have Bip01/Bip02 bones but no embedded clips.
 export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&e.proceduralWalk===true);}
 function rocketboxWalk(model){
@@ -30,7 +47,7 @@ export function realPerson(seed,options={},asset=library?.person){
  tint(model,null,extra?null:library?.textures['person-'+style]);
  // Preserve skin, face and baked details. Only separately identified garment materials can be tinted.
  let garmentCount=0;const palette={blue:'#739bd5',cream:'#e9d8b7',green:'#80a87a',red:'#ca7777',violet:'#a68abf',grey:'#858990'};
- if(extra){const seen=new Set();model.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);if(!/(shirt|trouser|pants|jacket|clothing|garment|uniform|dress|skirt|vest|jeans)/i.test(m.name||''))continue;if(/skin|face|head|body|atlas/i.test(m.name||''))continue;garmentCount++;if(options.style&&palette[style])m.color.multiply(new T.Color(palette[style]));}});}
+ if(extra){const seen=new Set();model.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);if(bodyMasks[m.name]){garmentCount++;if(options.style){const tex=clothingTexture(m.map,m.name,style);if(tex)m.map=tex;}continue;}if(!/(shirt|trouser|pants|jacket|clothing|garment|uniform|dress|skirt|vest|jeans)/i.test(m.name||''))continue;if(/skin|face|head|body|atlas/i.test(m.name||''))continue;garmentCount++;if(options.style&&palette[style])m.color.multiply(new T.Color(palette[style]));}});}
 
  const g=normalize(model,extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025,'y',extra?.yaw||0);
  const procedural=extra?.proceduralWalk?rocketboxWalk(model):null;
