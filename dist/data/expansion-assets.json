@@ -120,7 +120,8 @@
     "source": "https://github.com/microsoft/Microsoft-Rocketbox",
     "height": 1.75,
     "stationaryOnly": true,
-    "reviewOnly": false
+    "reviewOnly": false,
+    "proceduralWalk": true
   },
   {
     "id": "Construction_Male_03",
@@ -131,7 +132,8 @@
     "source": "https://github.com/microsoft/Microsoft-Rocketbox",
     "height": 1.78,
     "stationaryOnly": true,
-    "reviewOnly": false
+    "reviewOnly": false,
+    "proceduralWalk": true
   },
   {
     "id": "Business_Male_05",
@@ -142,7 +144,8 @@
     "source": "https://github.com/microsoft/Microsoft-Rocketbox",
     "height": 1.78,
     "stationaryOnly": true,
-    "reviewOnly": false
+    "reviewOnly": false,
+    "proceduralWalk": true
   },
   {
     "id": "Male_Child_02",
@@ -153,7 +156,8 @@
     "source": "https://github.com/microsoft/Microsoft-Rocketbox",
     "height": 1.3,
     "stationaryOnly": true,
-    "reviewOnly": false
+    "reviewOnly": false,
+    "proceduralWalk": true
   },
   {
     "id": "Dog_GermanShepard_01",
