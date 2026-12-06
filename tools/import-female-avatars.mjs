@@ -1,3 +1,4 @@
+import {canonicalBoneName} from '../dist/avatar-rig.js';
 import fs from 'node:fs/promises';
 const url='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/ananya.glb';
 const notice='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/LICENSE.md';
@@ -7,7 +8,7 @@ const [raw,credit,mit]=await Promise.all([download(url),download(notice),downloa
 if(!/Female_Adult_07/i.test(credit.toString())||!/MIT/i.test(credit.toString())||!/Permission is hereby granted/i.test(mit.toString()))throw Error('Missing license evidence');
 if(raw.length<20||raw.toString('ascii',0,4)!=='glTF'||raw.readUInt32LE(4)!==2||raw.readUInt32LE(8)!==raw.length)throw Error('Invalid GLB');
 const m=JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12)));
-const bones=new Set((m.skins||[]).flatMap(s=>s.joints.map(i=>m.nodes[i].name?.replace(/^Bip0[12][ _]*/,'').replace(/_/g,' '))));
+const bones=new Set((m.skins||[]).flatMap(s=>s.joints.map(i=>canonicalBoneName(m.nodes[i].name))));
 const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
 if(!required.every(n=>bones.has(n)))throw Error('Incompatible skeleton: '+[...bones].join(', '));
 if((m.extensionsRequired||[]).some(e=>!['EXT_meshopt_compression','KHR_mesh_quantization','EXT_texture_webp','KHR_materials_unlit','KHR_texture_transform'].includes(e)))throw Error('Unsupported required extension');
