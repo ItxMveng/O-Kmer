@@ -1,0 +1,20 @@
+import fs from 'node:fs/promises';
+const url='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/ananya.glb';
+const notice='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/LICENSE.md';
+const license='https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/LICENSE';
+async function download(url){const r=await fetch(url,{signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error('HTTP '+r.status+' '+url);return Buffer.from(await r.arrayBuffer());}
+const [raw,credit,mit]=await Promise.all([download(url),download(notice),download(license)]);
+if(!/Female_Adult_07/i.test(credit.toString())||!/MIT/i.test(credit.toString())||!/Permission is hereby granted/i.test(mit.toString()))throw Error('Missing license evidence');
+if(raw.length<20||raw.toString('ascii',0,4)!=='glTF'||raw.readUInt32LE(4)!==2||raw.readUInt32LE(8)!==raw.length)throw Error('Invalid GLB');
+const m=JSON.parse(raw.toString('utf8',20,20+raw.readUInt32LE(12)));
+const bones=new Set((m.skins||[]).flatMap(s=>s.joints.map(i=>m.nodes[i].name?.replace(/^Bip0[12][ _]*/,'').replace(/_/g,' '))));
+const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
+if(!required.every(n=>bones.has(n)))throw Error('Incompatible skeleton: '+[...bones].join(', '));
+if((m.extensionsRequired||[]).some(e=>!['EXT_meshopt_compression','KHR_mesh_quantization','EXT_texture_webp','KHR_materials_unlit','KHR_texture_transform'].includes(e)))throw Error('Unsupported required extension');
+const file='assets/expansion/Female_Adult_07.glb';
+await fs.mkdir('dist/assets/expansion',{recursive:true});
+await fs.writeFile('dist/'+file,raw);
+await fs.writeFile('dist/assets/expansion/Rocketbox-female-LICENSE.txt',mit.toString()+'\nConversion attribution:\n'+credit.toString());
+const path='dist/data/expansion-assets.json',entries=JSON.parse(await fs.readFile(path,'utf8'));
+await fs.writeFile(path,JSON.stringify([...entries.filter(e=>e.id!=='Female_Adult_07'),{id:'Female_Adult_07',role:'woman',file,license:'MIT',author:'Microsoft; GLB conversion by 927tanmay',source:url,height:1.65,stationaryOnly:true,proceduralWalk:true}],null,2));
+console.log('Female avatar imported:',raw.length,'bytes');
