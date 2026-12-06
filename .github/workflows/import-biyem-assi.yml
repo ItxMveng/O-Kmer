@@ -1,0 +1,32 @@
+name: Import Biyem-Assi
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-biyem-assi.yml']
+permissions:
+  contents: write
+concurrency:
+  group: import-biyem-assi
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and validate geographic data
+        run: |
+          node tools/city-import.mjs --priority
+          node --test tests/*.test.mjs
+      - name: Publish validated sector
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/data/sectors/biyem-assi/yaounde-world.json dist/data/sectors/biyem-assi/landscape.json dist/data/sectors/biyem-assi/elevation-srtm30m.json dist/data/sectors/biyem-assi/landmarks-catalog.json dist/data/sectors/biyem-assi/import-report.json dist/data/sectors/biyem-assi/origin.json dist/data/sectors/index.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'V13: import real Biyem-Assi geographic data'
+          git push origin HEAD:main
