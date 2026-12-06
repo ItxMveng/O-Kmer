@@ -1,0 +1,8 @@
+// Fictional characters and original jokes; no imitation of real performers.
+export const COMEDY_CAST=[
+ {id:'mado',name:'Mado',role:'woman',title:'La reine du marché',setup:'Mon frère, les tomates ont augmenté. Même les tomates veulent maintenant habiter au quartier chic !',choices:[['On négocie le prix ?', 'Ah ! Avec toi, même la calculatrice va demander un congé.'],['Je vais planter mes tomates.', 'Très bien ! Préviens-moi quand ton premier champ pousse sur le balcon.']]},
+ {id:'armand',name:'Armand',role:'man',title:'Le philosophe du taxi',setup:'Le client me dit de rouler doucement, puis il me demande pourquoi il est en retard. Je dois conduire ou voyager dans le temps ?',choices:[['Il faut choisir !','Voilà ! Le temps, lui, ne prend pas de taxi.'],['Tu as inventé la machine à remonter le temps ?', 'Pas encore. Mais mon compteur, lui, avance très bien.']]},
+ {id:'patrick',name:'Patrick',role:'man',title:'Le commentateur du quartier',setup:'Le match commence à seize heures. À quinze heures, tout le quartier est déjà sélectionneur national !',choices:[['Et toi, tu es entraîneur ?', 'Moi ? Je suis spécialiste du banc, surtout quand il y a de la place.'],['On organise un match entre voisins ?', 'D’accord, mais celui qui perd offre de l’eau à toute l’équipe !']]}
+];
+export function comedyFor(name){return COMEDY_CAST.find(c=>c.name===name)||null;}
+export function rewardComedy(state,sector,id,day){if(!COMEDY_CAST.some(c=>c.id===id)||!Number.isInteger(day)||day<1)return false;state.comedySeen??={};const key=sector+':'+id;if(state.comedySeen[key]===day)return false;state.comedySeen[key]=day;state.respect+=1;return true;}
