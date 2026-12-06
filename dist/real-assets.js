@@ -30,7 +30,7 @@ function clothingTexture(map,name,style){
 export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&(e.proceduralWalk===true||(!e.stationaryOnly&&['man','woman','child'].includes(e.role)&&['Idle','Walk'].every(n=>e.asset.animations.some(a=>a.name===n)))));}
 // Pose in avatar space: relax arms using actual shoulder-to-elbow vectors,
  // then add a small reciprocal gait. Never assume a particular bone's local axis.
-function rocketboxWalk(model){
+export function rocketboxWalk(model){
  const bones=new Map();model.traverse(b=>{if(b.isBone)bones.set(canonicalBoneName(b.name),b);});
  const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
  if(!required.every(n=>bones.has(n)))return null;
