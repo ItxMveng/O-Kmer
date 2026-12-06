@@ -1,3 +1,4 @@
+import {canonicalBoneName} from './avatar-rig.js';
 import {loadExpansion,selectAsset} from './asset-pack.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
@@ -30,7 +31,7 @@ export function playableModels(){return (library?.expansion||[]).filter(e=>e.ass
 // Pose in avatar space: relax arms using actual shoulder-to-elbow vectors,
  // then add a small reciprocal gait. Never assume a particular bone's local axis.
 function rocketboxWalk(model){
- const bones=new Map();model.traverse(b=>{if(b.isBone)bones.set(b.name.replace(/^Bip0[12][ _]*/,'').replace(/_/g,' '),b);});
+ const bones=new Map();model.traverse(b=>{if(b.isBone)bones.set(canonicalBoneName(b.name),b);});
  const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
  if(!required.every(n=>bones.has(n)))return null;
  const rest=new Map([...bones.values()].map(b=>[b,b.quaternion.clone()]));
