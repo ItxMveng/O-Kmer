@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planWalk,reachCheckpoint,rewardWalk} from '../dist/neighborhood-walk.js';
+test('walk requires three separated valid checkpoints',()=>{const p=planWalk({x:0,z:0},[{x:35,z:0},{x:70,z:0},{x:105,z:0},{x:34,z:0},{x:Infinity,z:0}],q=>q.x!==34);assert.deepEqual(p,[{x:35,z:0},{x:70,z:0},{x:105,z:0}]);assert.equal(planWalk({x:0,z:0},[],()=>true),null);});
+test('checkpoint order and proximity are enforced',()=>{const run={points:[{x:35,z:0},{x:70,z:0},{x:105,z:0}],index:0};assert.equal(reachCheckpoint(run,70,0),false);assert.equal(reachCheckpoint(run,32,0),false);assert.equal(reachCheckpoint(run,35,0),true);assert.equal(reachCheckpoint(run,35,0),false);assert.equal(reachCheckpoint(run,70,0),true);assert.equal(reachCheckpoint(run,105,0),true);assert.equal(reachCheckpoint(run,105,0),false);});
+test('walk rewards only completed challenges once per sector per day',()=>{let s={money:2000,respect:0},run={points:[{},{},{}],index:2};assert.equal(rewardWalk(s,'essos',1,run),false);run.index=3;assert.equal(rewardWalk(s,'essos',1,run),true);s=JSON.parse(JSON.stringify(s));assert.equal(rewardWalk(s,'essos',1,run),false);assert.equal(s.money,2300);assert.equal(s.respect,2);assert.equal(rewardWalk(s,'essos',2,run),true);});
