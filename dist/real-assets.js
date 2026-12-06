@@ -26,7 +26,7 @@ function clothingTexture(map,name,style){
  ctx.putImageData(pixels,0,0);const tex=map.clone();tex.image=canvas;tex.needsUpdate=true;cached.set(style,tex);return tex;}catch{return null;}
 }
 // Rocketbox assets have Bip01/Bip02 bones but no embedded clips.
-export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&e.proceduralWalk===true);}
+export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&(e.proceduralWalk===true||(!e.stationaryOnly&&['man','woman','child'].includes(e.role)&&['Idle','Walk'].every(n=>e.asset.animations.some(a=>a.name===n)))));}
 // Pose in avatar space: relax arms using actual shoulder-to-elbow vectors,
  // then add a small reciprocal gait. Never assume a particular bone's local axis.
 function rocketboxWalk(model){
