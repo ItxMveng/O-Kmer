@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {COMEDY_CAST,comedyFor,rewardComedy} from '../dist/neighborhood-humor.js';
+test('each original comedy character has distinct interactive responses',()=>{assert.equal(COMEDY_CAST.length,3);assert.equal(new Set(COMEDY_CAST.map(c=>c.id)).size,3);for(const c of COMEDY_CAST){assert.equal(comedyFor(c.name),c);assert.ok(c.setup.length>30);assert.ok(c.choices.length>=2);assert.equal(new Set(c.choices.map(x=>x[1])).size,c.choices.length);}assert.equal(comedyFor('unknown'),null);});
+test('comedy reward is limited per character, sector and day and persists in saves',()=>{let state={respect:0};assert.ok(rewardComedy(state,'melen','mado',1));assert.equal(state.respect,1);state=JSON.parse(JSON.stringify(state));assert.equal(rewardComedy(state,'melen','mado',1),false);assert.equal(state.respect,1);assert.ok(rewardComedy(state,'melen','mado',2));assert.ok(rewardComedy(state,'essos','mado',2));assert.ok(rewardComedy(state,'melen','patrick',2));assert.equal(rewardComedy(state,'melen','fake',2),false);assert.equal(rewardComedy(state,'melen','mado',-1),false);assert.equal(state.respect,4);});
