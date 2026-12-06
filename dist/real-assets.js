@@ -50,6 +50,7 @@ export function realPerson(seed,options={},asset=library?.person){
  if(extra){const seen=new Set();model.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);if(bodyMasks[m.name]){garmentCount++;if(options.style){const tex=clothingTexture(m.map,m.name,style);if(tex)m.map=tex;}continue;}if(!/(shirt|trouser|pants|jacket|clothing|garment|uniform|dress|skirt|vest|jeans)/i.test(m.name||''))continue;if(/skin|face|head|body|atlas/i.test(m.name||''))continue;garmentCount++;if(options.style&&palette[style])m.color.multiply(new T.Color(palette[style]));}});}
 
  const g=normalize(model,extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025,'y',extra?.yaw||0);
+ g.userData.avatarHeight=extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025;
  const procedural=extra?.proceduralWalk?rocketboxWalk(model):null;
  const mixer=new T.AnimationMixer(model),action=n=>{const clip=asset.animations.find(a=>a.name===n);return clip?mixer.clipAction(clip):null;},idle=action('Idle'),walk=action('Walk');let current=idle||walk,last=null;current?.play();
  return {g,modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving){if(procedural){procedural(time,moving);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
