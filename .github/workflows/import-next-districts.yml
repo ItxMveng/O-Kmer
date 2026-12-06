@@ -12,7 +12,7 @@ concurrency:
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,4 +52,11 @@ jobs:
           import_sector odza 'Odza — Petit Marché' 3.80152 11.53393
           import_sector mvan 'Mvan — secteur Carrefour' 3.8257395 11.5168739
           import_sector efoulan 'Efoulan — Hôpital de district' 3.83425 11.50628
+          import_sector essos 'Essos — Marché' 3.86988 11.54240
+          import_sector avenue-kennedy 'Avenue Kennedy' 3.8645232 11.5202922
+          import_sector ngoa-ekele 'Ngoa Ekele — Château' 3.85712 11.50389
+          import_sector nsimeyong 'Nsimeyong — Shell' 3.83990 11.49596
+          import_sector damas 'Damas — Rond-point' 3.81829 11.48953
+          import_sector rond-point-express 'Rond-point Express' 3.83613 11.48424
+          import_sector poste-centrale 'Poste centrale' 3.86068 11.52054
           exit "$failed"
