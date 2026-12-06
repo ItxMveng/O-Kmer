@@ -212,22 +212,33 @@ function hud(){
  $('missionBody').textContent=m?`Rejoins ${hubs[m.to]?.name||'le point indiqué'} pour terminer le service.`:(waypoint?'Suis le repère vert sur la carte.':`${state.completed} service${state.completed>1?'s':''} rendu${state.completed>1?'s':''} · ${state.visited.length} lieux découverts.`);
 }
 
+const STORY_CHAPTERS=[
+ {title:'Un nouveau départ',offer:'Tu viens de prendre tes marques ? Va discuter avec les habitants. Demande à ton interlocuteur comment trouver une activité dans le quartier.',question:'Tu cherches du travail ou tu veux d’abord connaître les gens ?',choices:[['Découvrir les habitants',300,3],['Chercher une activité',500,1]]},
+ {title:'La débrouillardise',offer:'Une commerçante cherche quelqu’un pour l’aider à organiser sa journée. Va la rencontrer et propose une solution.',question:'On a beaucoup de clients. Comment voudrais-tu nous aider ?',choices:[['Organiser la file et accueillir les clients',650,2],['Proposer de tenir les comptes',800,1]]},
+ {title:'La vie du marché',offer:'Les prix ont augmenté. Les commerçants cherchent des solutions pour garder leurs clients. Va écouter leurs préoccupations.',question:'Que proposes-tu pour faciliter les achats des familles ?',choices:[['Proposer des portions adaptées aux budgets',600,3],['Négocier un achat groupé',850,1]]},
+ {title:'Le quartier s’organise',offer:'Les voisins veulent organiser une journée de nettoyage. Va discuter avec le comité du quartier.',question:'Comment mobiliser les habitants ?',choices:[['Organiser des équipes de volontaires',300,5],['Proposer une collecte pour le matériel',450,3]]},
+ {title:'Une soirée au quartier',offer:'Les habitants préparent une soirée conviviale. Il faut décider comment organiser les activités.',question:'Quel programme proposes-tu ?',choices:[['Animations musicales et danse',600,3],['Jeux et activités pour les familles',500,4]]},
+ {title:'Construire son avenir',offer:'Tu connais maintenant plusieurs habitants. Va discuter d’une nouvelle activité pour gagner ta vie.',question:'Quelle initiative aimerais-tu développer ?',choices:[['Un service de proximité pour les habitants',1000,3],['Une activité commerciale indépendante',1300,1]]}
+];
+function offerStory(hub){
+ const index=Number.isInteger(state.storyChapter)?Math.max(0,state.storyChapter):0;
+ if(index>=STORY_CHAPTERS.length){dialog(hub.person,'La vie continue','Tu as fait du chemin depuis ton arrivée. Continue à découvrir les commerces et à rencontrer les habitants.',[['Continuer']]);return;}
+ const chapter=STORY_CHAPTERS[index],dest=hubs.filter(h=>h.id!==hub.id).sort((a,b)=>Math.hypot(a.x-hub.x,a.z-hub.z)-Math.hypot(b.x-hub.x,b.z-hub.z))[0];if(!dest)return;
+ dialog(hub.person,chapter.title,chapter.offer+' Rencontre '+dest.person+'.',[['Commencer',()=>{state.active={from:hub.id,to:dest.id,reward:0,title:chapter.title,story:index};save();toast('Objectif indiqué sur la carte.');}],['Plus tard']]);
+}
 function interact(){
- if(!playing||overlay)return;if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}if(nearLife){lifeInteract(nearLife);return;}if(!near)return;
+ if(!playing||overlay)return;if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}
+ if(nearLife&&!(near&&state.active?.to===near.id)){lifeInteract(nearLife);return;}if(!near)return;
  const hub=near;
  if(state.active){
   if(state.active.to===hub.id){
-   const reward=state.active.reward;
-   dialog(hub.person,'Service rendu.',`La livraison est arrivée. Tu peux prendre ta rémunération ou en laisser une partie pour la caisse du quartier.`,[[`Prendre ${reward.toLocaleString('fr-FR')} FCFA`,()=>complete(reward,1)],['Laisser 300 FCFA à la caisse · respect +2',()=>complete(Math.max(0,reward-300),2)]]);
-  }else{
-   dialog(hub.person,'Une chose après l’autre.',`Ta destination est ${hubs[state.active.to].name}. Reviens ensuite si tu veux un nouveau service.`,[['Continuer'],['Annuler le service',()=>{state.active=null;save();toast('Service annulé, sans récompense.');}]]);
-  }
+   const chapter=STORY_CHAPTERS[state.active.story];
+   if(chapter){dialog(hub.person,chapter.title,chapter.question,chapter.choices.map(([label,reward,respect])=>[label,()=>{state.storyChapter=state.active.story+1;complete(reward,respect);toast('Chapitre terminé · parle à un habitant pour poursuivre.');}]));}
+   else{const reward=state.active.reward;dialog(hub.person,'Service terminé','Merci pour ton aide. Nous apprécions ton engagement dans le quartier.',[[`Prendre ${reward.toLocaleString('fr-FR')} FCFA`,()=>complete(reward,1)],['Renoncer à la rémunération',()=>complete(0,2)]]);}
+  }else dialog(hub.person,'On se retrouve après',`Ton objectif actuel est de rencontrer ${hubs[state.active.to]?.person||'le prochain habitant'}.`,[['Continuer'],['Abandonner cette mission',()=>{state.active=null;save();}]]);
   return;
  }
- if(hubs.length<2){toast('Pas encore assez de points de service dans ce secteur.');return;}
- const next=(hub.id+1+state.completed%(hubs.length-1))%hubs.length,dest=hubs[next],distance=Math.hypot(dest.x-hub.x,dest.z-hub.z),reward=Math.round((500+distance*2)/100)*100;
- const jobs=['Une commande à déposer','Un colis pour le voisinage','Les fournitures du foyer','Une course au marché'];
- dialog(hub.person,jobs[state.completed%jobs.length],`Il y a un paquet à déposer à ${dest.name}. Le déplacement est payé ${reward.toLocaleString('fr-FR')} francs. Tu prends la course ou tu continues ton tour ?`,[['Prendre la course',()=>{state.active={from:hub.id,to:next,reward,title:jobs[state.completed%jobs.length]};save();toast('Destination indiquée en vert sur la carte.');}],['Je continue mon tour.']]);
+ offerStory(hub);
 }
 
 function complete(reward,respect){
@@ -720,7 +731,7 @@ $('play').onclick=async()=>{
  const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
- if(!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];const dest=hubs.filter(h=>h.id!==first.id).sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Bienvenue au quartier !','Salut ! Moi, c’est Junior. Tu viens d’arriver ? J’ai un petit colis à faire déposer au quartier. Tu veux me donner un coup de main ? Je te montre le chemin et tu gagnes 500 francs.',[['Accepter la première mission',()=>{state.introSeen=true;state.active={from:first.id,to:dest.id,reward:500,title:'Le premier service de Junior'};save();showHints();toast('Rejoins le repère vert et interagis avec le destinataire.');}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
+ if(!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
  updateLocalContext(true);
 };
 $('menuButton').onclick=()=>{if(ready&&playing)setOverlay(overlay==='pausePanel'?null:'pausePanel');};
