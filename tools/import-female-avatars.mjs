@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 const url='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/ananya.glb';
 const notice='https://raw.githubusercontent.com/927tanmay/react-ai-voice-avatar/main/assets/avatars/LICENSE.md';
-const license='https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/LICENSE';
+const license='https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/master/LICENSE.md';
 async function download(url){const r=await fetch(url,{signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error('HTTP '+r.status+' '+url);return Buffer.from(await r.arrayBuffer());}
 const [raw,credit,mit]=await Promise.all([download(url),download(notice),download(license)]);
 if(!/Female_Adult_07/i.test(credit.toString())||!/MIT/i.test(credit.toString())||!/Permission is hereby granted/i.test(mit.toString()))throw Error('Missing license evidence');
