@@ -220,6 +220,21 @@ const STORY_CHAPTERS=[
  {title:'Une soirée au quartier',offer:'Les habitants préparent une soirée conviviale. Il faut décider comment organiser les activités.',question:'Quel programme proposes-tu ?',choices:[['Animations musicales et danse',600,3],['Jeux et activités pour les familles',500,4]]},
  {title:'Construire son avenir',offer:'Tu connais maintenant plusieurs habitants. Va discuter d’une nouvelle activité pour gagner ta vie.',question:'Quelle initiative aimerais-tu développer ?',choices:[['Un service de proximité pour les habitants',1000,3],['Une activité commerciale indépendante',1300,1]]}
 ];
+// Each chapter requires a short playable decision challenge before its final choice.
+const STORY_CHALLENGES=[
+ {prompt:'Nadine t’indique deux possibilités. Le marché est ouvert maintenant, mais les boutiques ferment bientôt. Où aller pour rencontrer le plus de commerçants ?',answers:['Au marché','Attendre la fermeture des boutiques'],correct:0,feedback:'Le marché est le meilleur endroit pour commencer à créer ton réseau.'},
+ {prompt:'Une cliente achète des tomates à 350 FCFA et du plantain à 250 FCFA. Elle te donne 1 000 FCFA. Combien dois-tu lui rendre ?',answers:['300 FCFA','400 FCFA','500 FCFA'],correct:1,feedback:'Bien joué : 1 000 − 600 = 400 FCFA.'},
+ {prompt:'Tu as 1 000 FCFA. Trois lots coûtent 350 FCFA chacun. Le vendeur propose les trois à 900 FCFA. Quelle offre respecte ton budget ?',answers:['Trois lots au prix normal','Les trois lots à 900 FCFA'],correct:1,feedback:'L’achat groupé te laisse 100 FCFA.'},
+ {prompt:'Une rue est encombrée de déchets. Quel est le premier geste utile ?',answers:['Les pousser dans le caniveau','Organiser un point de collecte et prévenir les voisins'],correct:1,feedback:'Une collecte organisée protège le quartier et ses caniveaux.'},
+ {prompt:'Tu disposes de 1 500 FCFA pour la fête. La sonorisation coûte 900 FCFA et les jeux 500 FCFA. Peux-tu financer les deux ?',answers:['Oui, il restera 100 FCFA','Non, il manque 100 FCFA'],correct:0,feedback:'Le programme coûte 1 400 FCFA.'},
+ {prompt:'Ton activité rapporte 2 000 FCFA. Les dépenses sont de 1 200 FCFA. Quel est ton bénéfice ?',answers:['800 FCFA','1 200 FCFA','2 000 FCFA'],correct:0,feedback:'Tu disposes de 800 FCFA avant les autres dépenses éventuelles.'}
+];
+function resolveStory(hub,chapter){
+ const active=state.active,challenge=STORY_CHALLENGES[active.story];
+ const finalChoice=()=>dialog(hub.person,chapter.title,chapter.question,chapter.choices.map(([label,reward,respect])=>[label,()=>{if(state.active!==active)return;state.storyChapter=active.story+1;complete(reward,respect);toast('Chapitre terminé · parle à un habitant pour poursuivre.');}]));
+ if(!challenge||active.challengeDone){finalChoice();return;}
+ dialog(hub.person,'À toi de jouer',challenge.prompt,challenge.answers.map((answer,i)=>[answer,()=>{if(state.active!==active)return;if(i!==challenge.correct){dialog(hub.person,'Essaie encore','Regarde bien les informations avant de choisir.',[['Réessayer',()=>resolveStory(hub,chapter)],['Plus tard']]);return;}active.challengeDone=true;save();dialog(hub.person,'Bien joué !',challenge.feedback,[['Continuer',finalChoice]]);}]));
+}
 function offerStory(hub){
  const index=Number.isInteger(state.storyChapter)?Math.max(0,state.storyChapter):0;
  if(index>=STORY_CHAPTERS.length){dialog(hub.person,'La vie continue','Tu as fait du chemin depuis ton arrivée. Continue à découvrir les commerces et à rencontrer les habitants.',[['Continuer']]);return;}
@@ -233,7 +248,7 @@ function interact(){
  if(state.active){
   if(state.active.to===hub.id){
    const chapter=STORY_CHAPTERS[state.active.story];
-   if(chapter){dialog(hub.person,chapter.title,chapter.question,chapter.choices.map(([label,reward,respect])=>[label,()=>{state.storyChapter=state.active.story+1;complete(reward,respect);toast('Chapitre terminé · parle à un habitant pour poursuivre.');}]));}
+   if(chapter){resolveStory(hub,chapter);}
    else{const reward=state.active.reward;dialog(hub.person,'Service terminé','Merci pour ton aide. Nous apprécions ton engagement dans le quartier.',[[`Prendre ${reward.toLocaleString('fr-FR')} FCFA`,()=>complete(reward,1)],['Renoncer à la rémunération',()=>complete(0,2)]]);}
   }else dialog(hub.person,'On se retrouve après',`Ton objectif actuel est de rencontrer ${hubs[state.active.to]?.person||'le prochain habitant'}.`,[['Continuer'],['Abandonner cette mission',()=>{state.active=null;save();}]]);
   return;
