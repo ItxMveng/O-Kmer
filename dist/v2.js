@@ -1,3 +1,4 @@
+import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
 import {loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
 import {createInterior} from './interiors.js';
@@ -235,11 +236,12 @@ function resolveStory(hub,chapter){
  if(!challenge||active.challengeDone){finalChoice();return;}
  dialog(hub.person,'À toi de jouer',challenge.prompt,challenge.answers.map((answer,i)=>[answer,()=>{if(state.active!==active)return;if(i!==challenge.correct){dialog(hub.person,'Essaie encore','Regarde bien les informations avant de choisir.',[['Réessayer',()=>resolveStory(hub,chapter)],['Plus tard']]);return;}active.challengeDone=true;save();dialog(hub.person,'Bien joué !',challenge.feedback,[['Continuer',finalChoice]]);}]));
 }
+function showComedy(hub){const comic=comedyFor(hub.person);if(!comic)return;dialog(hub.person,comic.title,comic.setup,comic.choices.map(([choice,reply])=>[choice,()=>{const fresh=rewardComedy(state,sectorId,comic.id,state.life.day);if(fresh){state.life.mood=Math.min(100,state.life.mood+5);save();}dialog(hub.person,comic.title,reply+(fresh?' · Moral +5, respect +1':''),[['Continuer']]);}]));}
 function offerStory(hub){
  const index=Number.isInteger(state.storyChapter)?Math.max(0,state.storyChapter):0;
- if(index>=STORY_CHAPTERS.length){dialog(hub.person,'La vie continue','Tu as fait du chemin depuis ton arrivée. Continue à découvrir les commerces et à rencontrer les habitants.',[['Continuer']]);return;}
- const chapter=STORY_CHAPTERS[index],dest=hubs.filter(h=>h.id!==hub.id).sort((a,b)=>Math.hypot(a.x-hub.x,a.z-hub.z)-Math.hypot(b.x-hub.x,b.z-hub.z))[0];if(!dest)return;
- dialog(hub.person,chapter.title,chapter.offer+' Rencontre '+dest.person+'.',[['Commencer',()=>{state.active={from:hub.id,to:dest.id,reward:0,title:chapter.title,story:index};save();toast('Objectif indiqué sur la carte.');}],['Plus tard']]);
+ if(index>=STORY_CHAPTERS.length){dialog(hub.person,'La vie continue','Tu as fait du chemin depuis ton arrivée. Continue à découvrir les commerces et à rencontrer les habitants.',[...(comedyFor(hub.person)?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),['Continuer']]);return;}
+ const comic=comedyFor(hub.person);const chapter=STORY_CHAPTERS[index],dest=hubs.filter(h=>h.id!==hub.id).sort((a,b)=>Math.hypot(a.x-hub.x,a.z-hub.z)-Math.hypot(b.x-hub.x,b.z-hub.z))[0];if(!dest)return;
+ dialog(hub.person,chapter.title,chapter.offer+' Rencontre '+dest.person+'.',[['Commencer',()=>{state.active={from:hub.id,to:dest.id,reward:0,title:chapter.title,story:index};save();toast('Objectif indiqué sur la carte.');}],...(comic?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),['Plus tard']]);
 }
 function interact(){
  if(!playing||overlay)return;if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}
@@ -608,7 +610,7 @@ function updateNear(){
   const d=Math.hypot(h.x-position.x,h.z-position.z);
   if(d<5)near=h;
   if(d<20&&!state.visited.includes(h.id)){state.visited.push(h.id);save();toast(`Lieu découvert : ${h.name}`);}
-  h.label.visible=!!state.active&&state.active.to===h.id&&d<25;if(h.contact){h.contact.g.visible=d<100;if(h.contact.g.visible)h.contact.animate(moveClock,false);}
+  h.label.visible=!!state.active&&state.active.to===h.id&&d<25;if(h.contact){h.contact.g.visible=d<100;if(h.contact.g.visible)h.contact.animate(moveClock,false,d<5?'talk':'idle');}
   h.mesh.material.color.set(state.active?.to===h.id?'#92df9a':'#e4c473');
  }
  nearLife=null;let best=5.1;for(const s of lifeSites){if(s.kind==='garage'&&state.profileId!=='chauffeur')continue;if(s.kind==='school'&&state.profileId!=='lyceen'||s.kind==='institute'&&state.profileId!=='etudiant')continue;const d=Math.hypot(s.x-position.x,s.z-position.z);if(d<best){best=d;nearLife=s;}}
@@ -616,7 +618,7 @@ function updateNear(){
  for(const v of (residents?.cars||[])){const d=v.position.distanceTo(position);if(v.visible&&!v.userData.parkedOnly&&d<3.6&&d<best){best=d;nearLife={kind:'vehicle',vehicle:v,name:'Monter dans le véhicule'};}}
  if(near&&nearLife?.kind!=='garage'&&Math.hypot(near.x-position.x,near.z-position.z)<best)nearLife=null;
  $('interaction').hidden=(!near&&!nearLife&&!driving)||!!overlay;
- $('interaction').textContent=driving?(state.profileId==='chauffeur'?'E / A · Service taxi (à l’arrêt)':'E / A · Descendre (à l’arrêt)'):nearLife?`E / A · ${nearLife.name}`:near?`E / A · ${state.active?.to===near.id?'Terminer le service':near.name}`:'';
+ $('interaction').textContent=driving?(state.profileId==='chauffeur'?'E / A · Service taxi (à l’arrêt)':'E / A · Descendre (à l’arrêt)'):nearLife?`E / A · ${nearLife.name}`:near?`E / A · ${state.active?.to===near.id?(Number.isInteger(state.active.story)?'Poursuivre le chapitre':'Terminer le service'):near.name}`:'';
 
  if(state.active){
   const h=hubs[state.active.to];if(!h)return;
