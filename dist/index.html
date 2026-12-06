@@ -87,13 +87,13 @@
     <div class="studioShell"><div class="welcomeCopy">
       <span class="eyebrow">QUARTIER LIBRE · YAOUNDÉ</span>
       <h1>QUARTIER<br><em>LIBRE.</em></h1>
-      <p>Choisis ton histoire, ton personnage et ton quartier.</p>
-      <div id="characterCards" class="characterCards" aria-label="Choisir un parcours"></div>
+      <p>Choisis ton personnage, sa tenue et ton quartier.</p>
+      
       <div class="profileSetup">
-        <label for="profileChoice" class="visuallyHidden">Mon parcours</label>
-        <select id="profileChoice" class="visuallyHidden"><option value="default">Exploration libre</option><option value="lyceen">Lycéen</option><option value="etudiant">Étudiant</option><option value="actif">Jeune actif</option><option value="chauffeur">Chauffeur de taxi</option><option value="commercant">Commerçant</option></select>
-        <p id="profileSummary" class="fine"></p>
-        <label for="modelChoice">Personnage</label><select id="modelChoice"><option value="original">Habitant original</option><option disabled>Nyangono du Sud — modèle à créer</option><option disabled>Grand Barack — modèle à créer</option></select><label for="appearanceChoice">Apparence du personnage</label>
+        
+        <select id="profileChoice" hidden><option value="default">Exploration libre</option><option value="lyceen">Lycéen</option><option value="etudiant">Étudiant</option><option value="actif">Jeune actif</option><option value="chauffeur">Chauffeur de taxi</option><option value="commercant">Commerçant</option></select>
+        <p id="profileSummary" hidden></p>
+        <label for="modelChoice">Personnage</label><select id="modelChoice"><option value="original">Habitant original</option></select><label for="appearanceChoice">Apparence du personnage</label>
         <select id="appearanceChoice"><option value="auto">Selon le parcours</option><option value="2">Tenue bleue</option><option value="7">Tenue beige</option><option value="11">Tenue verte</option><option value="8">Tenue rouge</option><option value="19">Tenue violette</option><option value="20">Tenue sombre</option></select>
         <label for="startCamera">Vue</label><select id="startCamera"><option value="third">Troisième personne</option><option value="first">Première personne</option></select>
       </div>
@@ -132,7 +132,7 @@
       <label>Volume de l’ambiance
         <input id="soundVolume" type="range" min="0" max="100" value="55" aria-label="Volume de l’ambiance">
       </label>
-      <p class="fine" id="audioStatus">Ambiance activée · effets synthétisés</p>
+      <label>Musique instrumentale<input id="musicVolume" type="range" min="0" max="100" value="25"></label><p class="fine" id="audioStatus">Ambiance activée · effets synthétisés</p>
       <label class="toggleRow">Diagnostic en jeu (FPS, vitesse)
         <input id="diagToggle" type="checkbox" aria-label="Afficher le diagnostic en jeu">
       </label>
