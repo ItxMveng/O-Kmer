@@ -29,6 +29,10 @@ jobs:
           failed=0
           import_sector() {
             local id="$1" label="$2" lat="$3" lon="$4"
+            if node -e 'const c=require("./dist/data/sectors/index.json");process.exit(c.sectors.some(s=>s.id===process.argv[1])?0:1)' "$id"; then
+              echo "Already installed: $id"
+              return 0
+            fi
             if ! node tools/city-import.mjs --sector "$id" "$label" "$lat" "$lon"; then
               echo "::error::Import failed for $id"
               failed=1
@@ -45,4 +49,7 @@ jobs:
           import_sector etoudi 'Étoudi — Marché' 3.91489 11.52526
           import_sector melen 'Melen' 3.86459 11.49640
           import_sector mvog-ada 'Mvog-Ada — Petit Marché' 3.86715 11.52606
+          import_sector odza 'Odza — Petit Marché' 3.80152 11.53393
+          import_sector mvan 'Mvan — secteur Carrefour' 3.8257395 11.5168739
+          import_sector efoulan 'Efoulan — Hôpital de district' 3.83425 11.50628
           exit "$failed"
