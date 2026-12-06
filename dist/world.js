@@ -1,3 +1,4 @@
+import {landmarkStyle} from './landmark-style.js';
 import {fitLandmark} from './asset-pack.js';
 import * as T from 'three';
 import {terrainPieces,roadStrip,createSurfaceIndex,foundationForFootprint,partitionSurfaces} from './surface-geometry.js';
@@ -105,20 +106,21 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   }
   const custom=options.landmarks?.find(e=>String(e.osmId)===String(b.id));
   if(custom){const model=fitLandmark(custom,building);if(model){chunkFor(cx,cz).group.add(model);continue;}}
+  const landmark=landmarkStyle(b.tags);building.visualStatus=landmark?'procedural-typology':'procedural';
   const palette=b.tags.shop||b.tags.amenity?[0,2,5,11,12,13,15,17]:[0,1,2,3,4,6,7,8,9,10,14,16];
-  const wallMat=(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
-  const roofMat=materials.roofs?.[Math.abs(Number(b.id)||index)%materials.roofs.length]||materials.roof;
+  const wallMat=landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
+  const roofMat=materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
   for(let i=0;i<p.length-1;i++){
    const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
    const style=Math.abs(Number(b.id)||index)%7;
-   const count=Math.max(1,Math.floor(len/(style===1?4.3:style===2?2.8:3.3)));
+   const count=Math.max(1,Math.floor(len/(landmark?.spacing??(style===1?4.3:style===2?2.8:3.3))));
    for(let n=0;n<count;n++){
     const t=(n+.5)/count,x=a[0]+(end[0]-a[0])*t,z=a[1]+(end[1]-a[1])*t;
     for(let floor=0;floor<Math.max(1,Math.floor(h/3));floor++){
-     const door=floor===0&&i===doorSide&&n===Math.floor(count/2),wh=door?2.3:[1.15,1.3,.85,1.05,1.4,1.15,.95][style],ww=door?1.2:[1.3,1.05,1.55,1.15,1.5,1.35,.9][style],wy=baseY+(door?1.15:1.85+floor*3);
+     const door=floor===0&&i===doorSide&&n===Math.floor(count/2),wh=door?2.3:Math.min(h-.3,landmark?.windowHeight??[1.15,1.3,.85,1.05,1.4,1.15,.95][style]),ww=door?1.2:Math.min(len-.3,landmark?.windowWidth??[1.3,1.05,1.55,1.15,1.5,1.35,.9][style]),wy=baseY+(door?1.15:1.85+floor*3);
      // The back faces of embedded window boxes were invisible but consumed most vertices.
      // Render outward-facing frame/glass panels and keep the physical sill.
      panel(ww+.18,wh+.18,x,wy,z,materials.frame,angle,nx0,nz0,out,.035);
@@ -152,7 +154,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   add(roof,roofMat,cx,cz);
   // Hipped/pitched roof approximation only on near-rectangular low buildings.
   const corners=p.slice(0,-1),style=Math.abs(Number(b.id)||index)%5;
-  if(!b.reconstructed&&corners.length===4&&h<5&&style!==0){
+  if(!landmark?.flat&&!b.reconstructed&&corners.length===4&&h<5&&style!==0){
    const [a,b0,c,d]=corners,edge=(u,v)=>Math.hypot(u[0]-v[0],u[1]-v[1]),l=edge(a,b0),w=edge(b0,c),dot=(b0[0]-a[0])*(c[0]-b0[0])+(b0[1]-a[1])*(c[1]-b0[1]);
    if(l>2&&w>2&&Math.abs(dot)/(l*w)<.18&&Math.abs(edge(c,d)-l)<l*.18&&Math.abs(edge(d,a)-w)<w*.18){
     const q=l>=w?[a,b0,c,d]:[b0,c,d,a],y=baseY+h+.13,up=Math.min(1.6,Math.min(l,w)*.24),mid=(u,v)=>[(u[0]+v[0])/2,y+up,(u[1]+v[1])/2],A=q.map(v=>[v[0],y,v[1]]),r0=mid(q[0],q[3]),r1=mid(q[1],q[2]);
