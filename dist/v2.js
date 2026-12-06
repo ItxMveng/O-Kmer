@@ -77,7 +77,7 @@ function save(){
 function resetGameProgress(){
  leaveInterior();
  try{localStorage.removeItem(SAVE_KEY);}catch{}
- driving=null;driveSpeed=0;const appearance=state.appearance;state=createDefaultState(state.profileId||'default');state.appearance=appearance;state.life=newLife(state.profileId);state.lifeProfiles={};state.viewMode=viewMode;walkToday=0;
+ driving=null;driveSpeed=0;const appearance=state.appearance,modelId=state.modelId;state=createDefaultState(state.profileId||'default');state.appearance=appearance;state.modelId=modelId;state.life=newLife(state.profileId);state.lifeProfiles={};state.viewMode=viewMode;walkToday=0;
  state.tutorialSeen=true;
  waypoint=null;
  near=null;
@@ -162,7 +162,7 @@ function dialog(speaker,title,text,choices,returnTarget=null){
 }
 
 function updateLifeHud(){if(!$('lifeHud'))return;const l=state.life,p=PROFILES[l.profile],progress=dayProgress(l);$('lifeProfile').textContent=p.name;$('lifeClock').textContent='J'+l.day+' · '+timeLabel(l);$('lifeEnergy').textContent=Math.round(l.energy);$('lifeFood').textContent=Math.round(l.satiety);$('lifeHygiene').textContent=Math.round(l.hygiene);$('lifeMood').textContent=Math.round(l.mood);const next=p.tasks.find(t=>!l.done.includes(t));$('lifeGoal').textContent=next?`${progress.done}/${progress.total} · ${TASK_LABELS[next]}`:'Objectifs du jour atteints. À toi de choisir la suite !';}
-function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:true,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
+function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
 let avatarFacing=0;
 function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*Math.min(1,dt*10);avatarRoot.visible=playing&&viewMode==='third'&&!driving;avatar.animate(moveClock,!!moved);moveClock+=dt;}
 function updateView(moved,dt){const gy=position.y;updateAvatar(moved,dt);camera.rotation.set(pitch,yaw,0,'YXZ');if(viewMode==='first'&&!driving){camera.position.set(position.x,gy+1.72+(moved?Math.sin(walkTime*2)*.018:0),position.z);return;}
@@ -399,7 +399,7 @@ function setupSectorUI(paths){
  $('welcomeSectorTitle').textContent=currentSector.name;
  $('sectorSource').textContent=`Données du secteur : ${currentSector.name} · ${data.retrievedDate||'date non renseignée'} · ${data.roads.length} voies et ${data.buildings.length} emprises OSM.`;
  $('sectorDataDownload').href=paths.world;
- const switchSector=id=>{const target=$(id).value;if(target===sectorId||!cityCatalog.some(p=>p.id===target))return;if(driving||interior||career(state.life).ride){toast('Termine ou annule la course et sors du bâtiment ou du véhicule avant de changer de secteur.');return;}if(ready){if(id==='welcomeSector')state.appearance=$('appearanceChoice').value;save();}const url=new URL(location.href);url.searchParams.set('sector',target);location.href=url.href;};
+ const switchSector=id=>{const target=$(id).value;if(target===sectorId||!cityCatalog.some(p=>p.id===target))return;if(driving||interior||career(state.life).ride){toast('Termine ou annule la course et sors du bâtiment ou du véhicule avant de changer de secteur.');return;}if(ready){if(id==='welcomeSector'){state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;}save();}const url=new URL(location.href);url.searchParams.set('sector',target);location.href=url.href;};
  $('welcomeTravel').onclick=()=>switchSector('welcomeSector');$('pauseTravel').onclick=()=>switchSector('pauseSector');
 }
 
@@ -687,7 +687,7 @@ $('soundVolume').oninput=e=>{ambience.setVolume(Number(e.target.value)/100);$('a
 $('diagToggle').onchange=e=>{state.diagHud=!!e.target.checked;syncDiagUI();save();};
 addEventListener('visibilitychange',()=>ambience.update(playing&&!overlay&&!document.hidden,ambienceMode(),100));
 
-$('profileChoice').value=state.profileId;$('appearanceChoice').value=state.appearance??'auto';$('startCamera').value=viewMode;
+$('modelChoice').dataset.saved=state.modelId||'auto';$('profileChoice').value=state.profileId;$('appearanceChoice').value=state.appearance??'auto';$('startCamera').value=viewMode;
 function profilePreview(){const p=PROFILES[$('profileChoice').value]||PROFILES.default;$('profileSummary').textContent=p.goal+' · Parcours prototype, activités simplifiées.';}
 const cards=$('characterCards');const roles=[['default','Explorateur','Découvrir la ville'],['lyceen','Lycéen','École et famille'],['etudiant','Étudiant','Études et autonomie'],['actif','Jeune actif','Travail et projets'],['chauffeur','Chauffeur','Routes et rencontres'],['commercant','Commerçant','Une activité à développer']];
 function syncCards(){for(const b of cards?.children||[])b.setAttribute('aria-pressed',String(b.dataset.profile===$('profileChoice').value));profilePreview();studio?.refresh();}
@@ -697,7 +697,7 @@ $('cameraToggle').onclick=()=>{toggleView();setOverlay(null);};$('lifeJournal').
 $('play').onclick=()=>{
  if($('welcomeSector').value!==sectorId){$('welcomeTravel').click();return;}
  const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
- const appearance=$('appearanceChoice').value;state.appearance=appearance;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
+ const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
  if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
