@@ -1,0 +1,21 @@
+name: Validate V13
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['dist/**', 'tools/**', 'tests/**', '.github/workflows/validate-v13.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: |
+          for f in dist/*.js tools/*.mjs; do node --experimental-default-type=module --check "$f" || exit 1; done
+      - name: Regression suite
+        run: node --experimental-default-type=module --test tests/*.test.mjs
