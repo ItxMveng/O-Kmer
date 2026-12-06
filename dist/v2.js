@@ -206,10 +206,10 @@ function hud(){
  $('mission').hidden=!state.active&&!waypoint;
  $('balance').textContent=state.money.toLocaleString('fr-FR')+' FCFA';
  $('respect').textContent='Respect · '+state.respect;
- const m=state.active;
- $('missionType').textContent=m?'SERVICE EN COURS':'REPÈRE SUR LA CARTE';
+ const m=state.active,isStory=Number.isInteger(m?.story);
+ $('missionType').textContent=m?(isStory?'CHAPITRE EN COURS':'SERVICE EN COURS'):'REPÈRE SUR LA CARTE';
  $('missionTitle').textContent=m?m.title:(waypoint?.name||'La ville est à toi.');
- $('missionBody').textContent=m?`Rejoins ${hubs[m.to]?.name||'le point indiqué'} pour terminer le service.`:(waypoint?'Suis le repère vert sur la carte.':`${state.completed} service${state.completed>1?'s':''} rendu${state.completed>1?'s':''} · ${state.visited.length} lieux découverts.`);
+ $('missionBody').textContent=m?`Rejoins ${hubs[m.to]?.name||'le point indiqué'} pour ${isStory?'poursuivre ton aventure':'terminer le service'}.`:(waypoint?'Suis le repère vert sur la carte.':`${state.completed} service${state.completed>1?'s':''} rendu${state.completed>1?'s':''} · ${state.visited.length} lieux découverts.`);
 }
 
 const STORY_CHAPTERS=[
