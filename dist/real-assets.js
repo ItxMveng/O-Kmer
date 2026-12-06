@@ -23,7 +23,7 @@ function clothingTexture(map,name,style){
  let cached=clothingCache.get(map);if(!cached){cached=new Map();clothingCache.set(map,cached);}if(cached.has(style))return cached.get(style);
  try{const img=map.image,w=img.width,h=img.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(!mask(x/w,y/h,r,g,b))continue;const l=(.2126*r+.7152*g+.0722*b)/100;for(let k=0;k<3;k++)d[i+k]=Math.min(255,Math.round(.22*d[i+k]+.78*color[k]*l));}
- ctx.putImageData(pixels,0,0);const tex=map.clone();tex.image=canvas;tex.needsUpdate=true;cached.set(style,tex);return tex;}catch{return null;}
+ ctx.putImageData(pixels,0,0);const tex=map.clone();tex.source=new T.Source(canvas);tex.needsUpdate=true;cached.set(style,tex);return tex;}catch{return null;}
 }
 // Rocketbox assets have Bip01/Bip02 bones but no embedded clips.
 export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&(e.proceduralWalk===true||(!e.stationaryOnly&&['man','woman','child'].includes(e.role)&&['Idle','Walk'].every(n=>e.asset.animations.some(a=>a.name===n)))));}
