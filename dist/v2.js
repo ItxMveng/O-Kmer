@@ -1,5 +1,5 @@
 import {mountStudio} from './character-studio.js';
-import {loadRealAssets,realAssets,realPerson} from './real-assets.js';
+import {loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
 import {createInterior} from './interiors.js';
 import {career,schoolExercise,finishLesson,offerFare,driveFuel,finishFare,vehicleService,workShift,saveForHome,withdrawHome,buyFurniture,packGood,consumeGood,socialVisit} from './life-v6.js';
 import {shopOpen} from './urban-routines.js';
@@ -24,7 +24,7 @@ let refDebug=null;
 const $=id=>document.getElementById(id),coarse=matchMedia('(pointer:coarse)').matches;
 const SAVE_KEY='quartier-libre-v2';
 const requestedSector=new URLSearchParams(location.search).get('sector');
-const sectorId=validSectorId(requestedSector)?requestedSector:DEFAULT_SECTOR.id;
+let sectorId=validSectorId(requestedSector)?requestedSector:DEFAULT_SECTOR.id;
 let currentSector=DEFAULT_SECTOR,cityCatalog=[DEFAULT_SECTOR],neighborhoods=[];
 const localSectorAt=(x,z,previous)=>sectorId===DEFAULT_SECTOR.id?sectorAt(x,z,previous):nearestNeighborhood(x,z,neighborhoods,currentSector.name);
 const referenceName=()=>sectorId===DEFAULT_SECTOR.id?'Zone de référence — Blvd OCAM':'Point de référence — '+currentSector.name;
@@ -403,6 +403,20 @@ function setupSectorUI(paths){
  $('welcomeTravel').onclick=()=>switchSector('welcomeSector');$('pauseTravel').onclick=()=>switchSector('pauseSector');
 }
 
+let starting=false;
+async function welcomeInit(){
+ try{
+  progress('Chargement du studio de personnages…',15);
+  const [catalog]=await Promise.all([fetch('data/sectors/index.json').then(r=>r.ok?r.json():null).catch(()=>null),loadPreviewAssets()]);
+  cityCatalog=sectorCatalog(catalog);if(!cityCatalog.some(p=>p.id===sectorId))sectorId=DEFAULT_SECTOR.id;
+  for(const spec of cityCatalog){const o=document.createElement('option');o.value=spec.id;o.textContent=spec.name;$('welcomeSector').append(o);}
+  $('welcomeSector').value=sectorId;$('welcomeSectorTitle').textContent=cityCatalog.find(p=>p.id===sectorId).name;
+  $('welcomeTravel').hidden=true;$('welcomeSectorLabel').textContent='Le quartier sera chargé après validation.';
+  $('welcomeSector').onchange=()=>{$('welcomeSectorTitle').textContent=cityCatalog.find(p=>p.id===$('welcomeSector').value)?.name||'';};
+  $('loading').hidden=true;setOverlay('welcome');
+  studio=mountStudio({canvas:$('studioCanvas'),appearance:$('appearanceChoice'),profile:$('profileChoice'),modelChoice:$('modelChoice'),seedFor:id=>(PROFILES[id]||PROFILES.default).appearance});
+ }catch(error){console.error(error);$('loadText').textContent='Studio indisponible : '+error.message;$('retry').hidden=false;}
+}
 async function init(){
  try{
   renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
@@ -508,11 +522,11 @@ async function init(){
   refreshAvatar();
   dayMode='cycle';$('daytime').value='cycle';syncLifeTime();
   applyDaylight();world.update(position.x,position.z,range);hud();ready=true;
-  progress('Prêt.',100);$('loading').hidden=true;setOverlay('welcome');drawStudioMap();studio=mountStudio({canvas:$('studioCanvas'),appearance:$('appearanceChoice'),profile:$('profileChoice'),modelChoice:$('modelChoice'),seedFor:id=>(PROFILES[id]||PROFILES.default).appearance});requestAnimationFrame(frame);
+  progress('Prêt.',100);$('loading').hidden=true;drawStudioMap();requestAnimationFrame(frame);return true;
  }catch(error){
   console.error(error);
   $('loadText').textContent='Chargement impossible : '+(error?.message||'vérifie WebGL et les fichiers du secteur')+'. Pour revenir à Mvog-Mbi, ouvre la page sans le paramètre sector.';
-  $('retry').hidden=false;
+  $('retry').hidden=false;return false;
  }
 }
 
@@ -694,8 +708,15 @@ function syncCards(){for(const b of cards?.children||[])b.setAttribute('aria-pre
 for(const [id,title,sub] of roles){const b=document.createElement('button');b.type='button';b.dataset.profile=id;const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=sub;b.append(strong,small);b.onclick=()=>{$('profileChoice').value=id;syncCards();};cards?.append(b);}$('profileChoice').onchange=syncCards;syncCards();
 function toggleView(){viewMode=viewMode==='third'?'first':'third';state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;toast(viewMode==='third'?'Vue à la troisième personne':'Vue à la première personne');save();}
 $('cameraToggle').onclick=()=>{toggleView();setOverlay(null);};$('lifeJournal').onclick=showLifeJournal;
-$('play').onclick=()=>{
- if($('welcomeSector').value!==sectorId){$('welcomeTravel').click();return;}
+$('play').onclick=async()=>{
+ if(starting||playing)return;
+ starting=true;$('play').disabled=true;
+ const target=$('welcomeSector').value;
+ if(target!==sectorId){state=loadSectorState(state,target);sectorId=target;const url=new URL(location.href);url.searchParams.set('sector',target);history.replaceState(null,'',url);}
+ state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;
+ $('welcome').hidden=true;$('loading').hidden=false;
+ if(!await init()){starting=false;$('play').disabled=false;return;}
+ starting=false;
  const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
  const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
@@ -747,6 +768,6 @@ addEventListener('blur',()=>{drag=null;stickId=null;$('stickKnob').style.transfo
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer?.setSize(innerWidth,innerHeight);});
 addEventListener('pagehide',()=>{if(ready)save();});
 
-init();
+welcomeInit();
 
 function drawStudioMap(){const c=$('studioMap'),ctx=c?.getContext('2d');if(!ctx||!data?.roads)return;ctx.fillStyle='#21382f';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#90a99a';ctx.lineWidth=.85;const extent=650,scale=Math.min(c.width,c.height)/(extent*2);for(const r of data.roads){ctx.beginPath();r.points.forEach(([x,z],i)=>{const a=c.width/2+x*scale,b=c.height/2+z*scale;i?ctx.lineTo(a,b):ctx.moveTo(a,b);});ctx.stroke();}ctx.fillStyle='#e7c675';ctx.beginPath();ctx.arc(c.width/2+spawn.x*scale,c.height/2+spawn.z*scale,3,0,Math.PI*2);ctx.fill();}
