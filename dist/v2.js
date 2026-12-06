@@ -1,3 +1,4 @@
+import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
 import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './market-game.js';
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
@@ -77,7 +78,7 @@ function save(){
 }
 
 function resetGameProgress(){
- leaveInterior();
+ clearNeighborhoodWalk();leaveInterior();
  try{localStorage.removeItem(SAVE_KEY);}catch{}
  driving=null;driveSpeed=0;const appearance=state.appearance,modelId=state.modelId;state=createDefaultState(state.profileId||'default');state.appearance=appearance;state.modelId=modelId;state.life=newLife(state.profileId);state.lifeProfiles={};state.viewMode=viewMode;walkToday=0;
  state.tutorialSeen=true;
@@ -239,14 +240,19 @@ function resolveStory(hub,chapter){
 }
 function showComedy(hub){const comic=comedyFor(hub.person);if(!comic)return;dialog(hub.person,comic.title,comic.setup,comic.choices.map(([choice,reply])=>[choice,()=>{const fresh=rewardComedy(state,sectorId,comic.id,state.life.day);if(fresh){state.life.mood=Math.min(100,state.life.mood+5);save();}dialog(hub.person,comic.title,reply+(fresh?' · Moral +5, respect +1':''),[['Continuer']]);}]));}
 function startMarket(hub){if(state.marketDays?.[sectorId]===state.life.day){dialog(hub.person,'Stand du marché','Tu as déjà travaillé au stand aujourd’hui. Reviens demain.',[['Continuer']]);return;}let game=newMarketGame();const day=state.life.day;function next(){const round=MARKET_ROUNDS[game.index];if(!round){const result=finishMarket(state,sectorId,day,game);if(result)save();dialog(hub.person,'Bilan du stand',result?result.correct+'/3 clients servis correctement · ventes '+result.revenue+' FCFA · rémunération '+result.reward+' FCFA.':'Activité déjà comptabilisée.',[['Continuer']]);return;}dialog(hub.person,'Client '+(game.index+1)+'/3',round.customer+' demande '+round.order+'. Prix total : '+round.total+' FCFA. Paiement : '+round.payment+' FCFA. Quelle monnaie rendre ?',round.options.map(change=>[change+' FCFA',()=>{game=serveMarketCustomer(game,change);dialog(hub.person,game.lastCorrect?'Client satisfait':'Erreur de caisse','Monnaie exacte : '+(round.payment-round.total)+' FCFA.',[['Client suivant',next]]);}]).concat([['Quitter le stand']]));}dialog(hub.person,'Tenir le stand','Sers trois clients. Tu gagnes 150 FCFA par transaction correcte, une fois par jour dans ce quartier.',[['Commencer',next],['Plus tard']]);}
+let neighborhoodRun=null,walkMarker=null,walkNear=false;
+function clearNeighborhoodWalk(){if(walkMarker){scene.remove(walkMarker);walkMarker.geometry.dispose();walkMarker.material.dispose();}walkMarker=null;neighborhoodRun=null;walkNear=false;}
+function showWalkCheckpoint(){if(walkMarker){scene.remove(walkMarker);walkMarker.geometry.dispose();walkMarker.material.dispose();}const p=neighborhoodRun.points[neighborhoodRun.index];if(!p){walkMarker=null;return;}walkMarker=new T.Mesh(new T.TorusGeometry(1.1,.08,8,32),new T.MeshBasicMaterial({color:'#86e5b3'}));walkMarker.rotation.x=-Math.PI/2;walkMarker.position.set(p.x,world.surfaceY(p.x,p.z)+.1,p.z);scene.add(walkMarker);waypoint={name:'Parcours du quartier '+(neighborhoodRun.index+1)+'/3',point:[p.x,p.z]};hud();}
+function startNeighborhoodWalk(hub){if(neighborhoodRun){dialog(hub.person,'Parcours en cours','Termine le parcours indiqué sur la carte.',[['Continuer'],['Annuler le parcours',()=>{clearNeighborhoodWalk();waypoint=null;hud();}]]);return;}if(state.walkRewardDays?.[sectorId]===state.life.day){dialog(hub.person,'Parcours du quartier','Tu as déjà terminé le parcours aujourd’hui.',[['Continuer']]);return;}const candidates=[];for(const r of world.roadSegments){const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);if(len<5)continue;for(const t of [.25,.5,.75])for(const side of [-1,1]){const off=r.width/2+.65;candidates.push({x:r.a[0]+dx*t-dz/len*off*side,z:r.a[1]+dz*t+dx/len*off*side});}}const points=planWalk(hub,candidates,p=>Math.abs(p.x)<620&&Math.abs(p.z)<620&&!world.blocked(p.x,p.z,.65)&&!world.roadSurfaceAt(p.x,p.z)&&!streetLife?.blocked(p.x,p.z,.65)&&!residents?.blocked(p.x,p.z));if(!points){dialog(hub.person,'Parcours indisponible','Je n’ai pas trouvé trois points sûrs dans ce secteur.',[['Continuer']]);return;}dialog(hub.person,'Parcours du quartier','Rejoins les trois repères verts à pied. Appuie sur E / A à chaque étape. Récompense : 300 FCFA et 2 points de respect.',[['Démarrer',()=>{neighborhoodRun={points,index:0,day:state.life.day};showWalkCheckpoint();}],['Plus tard']]);}
+function walkInteraction(){if(!neighborhoodRun||!reachCheckpoint(neighborhoodRun,position.x,position.z))return; if(neighborhoodRun.index===3){const rewarded=rewardWalk(state,sectorId,neighborhoodRun.day,neighborhoodRun);clearNeighborhoodWalk();waypoint=null;save();toast(rewarded?'Parcours terminé · +300 FCFA · respect +2':'Parcours terminé');}else{showWalkCheckpoint();toast('Étape validée · rejoins le prochain repère.');}}
 function offerStory(hub){
  const index=Number.isInteger(state.storyChapter)?Math.max(0,state.storyChapter):0;
- if(index>=STORY_CHAPTERS.length){dialog(hub.person,'La vie continue','Tu as fait du chemin depuis ton arrivée. Continue à découvrir les commerces et à rencontrer les habitants.',[...(comedyFor(hub.person)?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),...(hub.person==='Mado'?[['Tenir le stand du marché',()=>startMarket(hub)]]:[]),['Continuer']]);return;}
+ if(index>=STORY_CHAPTERS.length){dialog(hub.person,'La vie continue','Tu as fait du chemin depuis ton arrivée. Continue à découvrir les commerces et à rencontrer les habitants.',[...(comedyFor(hub.person)?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),...(hub.person==='Mado'?[['Tenir le stand du marché',()=>startMarket(hub)]]:[]),...(hub.person==='Patrick'?[['Faire le parcours du quartier',()=>startNeighborhoodWalk(hub)]]:[]),['Continuer']]);return;}
  const comic=comedyFor(hub.person);const chapter=STORY_CHAPTERS[index],dest=hubs.filter(h=>h.id!==hub.id).sort((a,b)=>Math.hypot(a.x-hub.x,a.z-hub.z)-Math.hypot(b.x-hub.x,b.z-hub.z))[0];if(!dest)return;
- dialog(hub.person,chapter.title,chapter.offer+' Rencontre '+dest.person+'.',[['Commencer',()=>{state.active={from:hub.id,to:dest.id,reward:0,title:chapter.title,story:index};save();toast('Objectif indiqué sur la carte.');}],...(comic?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),...(hub.person==='Mado'?[['Tenir le stand du marché',()=>startMarket(hub)]]:[]),['Plus tard']]);
+ dialog(hub.person,chapter.title,chapter.offer+' Rencontre '+dest.person+'.',[['Commencer',()=>{state.active={from:hub.id,to:dest.id,reward:0,title:chapter.title,story:index};save();toast('Objectif indiqué sur la carte.');}],...(comic?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),...(hub.person==='Mado'?[['Tenir le stand du marché',()=>startMarket(hub)]]:[]),...(hub.person==='Patrick'?[['Faire le parcours du quartier',()=>startNeighborhoodWalk(hub)]]:[]),['Plus tard']]);
 }
 function interact(){
- if(!playing||overlay)return;if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}
+ if(!playing||overlay)return;if(!driving&&walkNear&&neighborhoodRun){walkInteraction();return;}if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}
  if(nearLife&&!(near&&state.active?.to===near.id)){lifeInteract(nearLife);return;}if(!near)return;
  const hub=near;
  if(state.active){
@@ -619,8 +625,9 @@ function updateNear(){
  for(const [i,p] of (residents?.people||[]).entries()){if(!p.g.visible||p.stationary)continue;const d=p.g.position.distanceTo(position);if(d<2.0&&d<best){best=d;nearLife={kind:'person',id:p.id||'person-'+i,name:'Parler à '+p.name,personName:p.name,activity:p.activity};}}
  for(const v of (residents?.cars||[])){const d=v.position.distanceTo(position);if(v.visible&&!v.userData.parkedOnly&&d<3.6&&d<best){best=d;nearLife={kind:'vehicle',vehicle:v,name:'Monter dans le véhicule'};}}
  if(near&&nearLife?.kind!=='garage'&&Math.hypot(near.x-position.x,near.z-position.z)<best)nearLife=null;
- $('interaction').hidden=(!near&&!nearLife&&!driving)||!!overlay;
- $('interaction').textContent=driving?(state.profileId==='chauffeur'?'E / A · Service taxi (à l’arrêt)':'E / A · Descendre (à l’arrêt)'):nearLife?`E / A · ${nearLife.name}`:near?`E / A · ${state.active?.to===near.id?(Number.isInteger(state.active.story)?'Poursuivre le chapitre':'Terminer le service'):near.name}`:'';
+ const checkpoint=neighborhoodRun?.points[neighborhoodRun.index];walkNear=!!checkpoint&&!driving&&Math.hypot(checkpoint.x-position.x,checkpoint.z-position.z)<=2.5;
+ $('interaction').hidden=(!near&&!nearLife&&!driving&&!walkNear)||!!overlay;
+ $('interaction').textContent=walkNear?'E / A · Valider le point de passage':driving?(state.profileId==='chauffeur'?'E / A · Service taxi (à l’arrêt)':'E / A · Descendre (à l’arrêt)'):nearLife?`E / A · ${nearLife.name}`:near?`E / A · ${state.active?.to===near.id?(Number.isInteger(state.active.story)?'Poursuivre le chapitre':'Terminer le service'):near.name}`:'';
 
  if(state.active){
   const h=hubs[state.active.to];if(!h)return;
