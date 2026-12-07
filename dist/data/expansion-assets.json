@@ -90,16 +90,6 @@
     "parkedOnly": true
   },
   {
-    "id": "toyota-corolla-wagon",
-    "role": "car",
-    "file": "assets/expansion/toyota-corolla-wagon.glb",
-    "license": "CC-BY-4.0",
-    "author": "Nieve5677 (https://sketchfab.com/niev)",
-    "source": "https://sketchfab.com/3d-models/toyota-corolla-wagon-34cca6333f774501b23b78aab1dbae24",
-    "length": 4.4,
-    "reviewOnly": true
-  },
-  {
     "id": "realistic-young-black-man",
     "role": "man",
     "file": "assets/expansion/realistic-young-black-man.glb",
