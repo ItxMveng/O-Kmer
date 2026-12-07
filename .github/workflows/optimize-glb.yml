@@ -1,0 +1,57 @@
+name: Optimize large GLB assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths: ['.github/workflows/optimize-glb.yml']
+permissions:
+  contents: write
+concurrency:
+  group: glb-optimization
+  cancel-in-progress: false
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Optimize embedded images and deduplicate GLB data
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/optimizer" --no-audit --no-fund @gltf-transform/cli@4.2.1
+          cli="$RUNNER_TEMP/optimizer/node_modules/.bin/gltf-transform"
+          for f in dist/assets/person-hero.glb dist/assets/expansion/2008_toyota_corolla_photoscan.glb dist/assets/expansion/toyota_corolla_ke80.glb dist/assets/expansion/Female_Adult_07.glb; do
+            [ -f "$f" ] || continue
+            before=$(stat -c%s "$f")
+            tmp=$(mktemp -d)
+            if "$cli" resize "$f" "$tmp/resized.glb" --width 1024 --height 1024 && "$cli" dedup "$tmp/resized.glb" "$tmp/result.glb"; then
+              after=$(stat -c%s "$tmp/result.glb")
+              if [ "$after" -lt "$((before * 90 / 100))" ]; then
+                cp "$tmp/result.glb" "$f"
+                echo "$f: $before -> $after bytes"
+              else
+                echo "Retain original $f: insufficient gain ($before -> $after)"
+              fi
+            else
+              echo "Retain original $f: conversion failed"
+            fi
+            rm -rf "$tmp"
+          done
+      - name: Validate actual meshes and animation
+        run: |
+          node --experimental-default-type=module --test tests/*.test.mjs
+          node tools/prepare-deploy.mjs
+      - name: Commit only validated changes
+        run: |
+          git add dist/assets
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'V13: optimize embedded GLB textures and deduplicate data'
+          git push origin HEAD:develop
