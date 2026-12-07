@@ -1,4 +1,4 @@
-import {withinPosteGarden} from './poste-garden.js';
+import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
 import {POSTE_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
 import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
@@ -563,7 +563,8 @@ async function init(){
   const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const gardenEnabled=artEnabled&&photoParams.get('verdure')!=='avant';
-  const notGenericPlanting=(x,z)=>gardenEnabled&&withinPosteGarden(x,z,1.3);
+  const gardenAreas=gardenEnabled?posteGardenAreas(landscapeData.areas):[];
+  const notGenericPlanting=(x,z)=>gardenEnabled&&(gardenAreas.length?inMappedGarden(x,z,gardenAreas):withinPosteGarden(x,z,1.3));
   if(artEnabled)Object.assign(materials,{
    camtelBrick:new T.MeshStandardMaterial({color:'#8d6054',roughness:.83,side:T.DoubleSide}),
    camtelGrid:new T.MeshStandardMaterial({color:'#d2c7b9',roughness:.74}),
@@ -642,7 +643,7 @@ async function init(){
   document.querySelector('#scene').dataset.additionalGreenery=String(tropicalGroves.count);
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
   if(artEnabled){
-   posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
+   posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
    $('scene').dataset.posteArt=String(posteArt.count);
    if(posteArt.planting){
     const planting=posteArt.planting;

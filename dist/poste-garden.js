@@ -1,6 +1,40 @@
 import * as T from 'three';
 
 export const GARDEN_CENTER=Object.freeze([-4,-85]);
+const GARDEN_IDS=new Set(['221836650','221835255','221833341']);
+export const posteGardenAreas=areas=>(areas||[]).filter(a=>GARDEN_IDS.has(String(a.id))&&a.points?.length>=4);
+function openPolygon(points){
+ return points[0]?.[0]===points.at(-1)?.[0]&&points[0]?.[1]===points.at(-1)?.[1]?points.slice(0,-1):points;
+}
+function polygonHas(x,z,points){
+ let inside=false;
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [a,b]=points[i],[c,d]=points[j];
+  if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
+ }
+ return inside;
+}
+function inset([x,z],[cx,cz],shift){
+ const d=Math.hypot(cx-x,cz-z)||1;
+ return [x+(cx-x)*Math.min(.4,shift/d),z+(cz-z)*Math.min(.4,shift/d)];
+}
+export function inMappedGarden(x,z,areas){
+ return areas.some(a=>polygonHas(x,z,a.points));
+}
+export function addMappedLawn(group,world,areas){
+ const mat=new T.MeshStandardMaterial({color:'#63713d',roughness:1,side:T.DoubleSide});
+ let beds=0;
+ for(const a of areas){
+  const ring=openPolygon(a.points);
+  const vectors=ring.map(([x,z])=>new T.Vector2(x,z));
+  const tris=T.ShapeUtils.triangulateShape(vectors,[]).map(t=>t.map(i=>ring[i]));
+  const geometry=world.drapedGeometry(tris,.11);
+  if(!geometry)continue;
+  const mesh=new T.Mesh(geometry,mat);
+  mesh.receiveShadow=true;group.add(mesh);beds++;
+ }
+ return beds;
+}
 const BANKS=Object.freeze([[.05,1.08],[1.30,2.52],[2.77,3.83],[4.11,5.08],[5.29,6.12]]);
 const PALM_POCKETS=Object.freeze([[22,-77],[-19,-72],[-9,-106],[13,-105]]);
 const COLOR=new T.Color(),matrix=new T.Matrix4(),scale=new T.Vector3();
@@ -10,18 +44,30 @@ export function withinPosteGarden(x,z,padding=0){
 }
 const near=(x,z,p,gap)=>Math.hypot(x-p.x,z-p.z)<gap;
 const circle=(x,z,r)=>[[x,z],...Array.from({length:8},(_,i)=>[x+Math.cos(i*Math.PI/4)*r,z+Math.sin(i*Math.PI/4)*r])];
-export function planPosteGarden(world,protectedSites=[]){
- const clear=(x,z,r)=>circle(x,z,r).every(([px,pz])=>withinPosteGarden(px,pz,2)&&
+export function planPosteGarden(world,protectedSites=[],areas=[]){
+ const clear=(x,z,r)=>circle(x,z,r).every(([px,pz])=>(areas.length?inMappedGarden(px,pz,areas):withinPosteGarden(px,pz,2))&&
   !world.roadSurfaceAt(px,pz)&&!world.surfaceAt?.(px,pz)?.sidewalk&&!world.blocked(px,pz,.18))&&
   !protectedSites.some(p=>near(x,z,p,r+2));
  const palms=[];
- for(const [i,[tx,tz]] of PALM_POCKETS.entries()){
+ const pockets=areas.length?[[37,-94],[21,-117],[8,-109],[74.6,-90.5]]:PALM_POCKETS;
+ for(const [i,[tx,tz]] of pockets.entries()){
   const choices=[[tx,tz],...[1.5,3.0,5].flatMap(d=>Array.from({length:8},(_,j)=>[tx+d*Math.cos(j*Math.PI/4),tz+d*Math.sin(j*Math.PI/4)]))];
   const found=choices.find(([x,z])=>clear(x,z,.85)&&!palms.some(p=>near(x,z,p,8)));
   if(found)palms.push({x:found[0],z:found[1],size:i===0?1.38:.77+.12*i,seed:i});
  }
  const shrubs=[];
- for(const [b,[a,e]] of BANKS.entries()){
+ if(areas.length)for(const [k,a] of areas.entries()){
+  const ring=openPolygon(a.points),center=[0,1].map(n=>ring.reduce((s,p)=>s+p[n],0)/ring.length);
+  let seed=k*1000;
+  for(const [i,u] of ring.entries()){
+   const v=ring[(i+1)%ring.length],n=Math.max(1,Math.floor(Math.hypot(v[0]-u[0],v[1]-u[1])/1.65));
+   for(let j=0;j<n;j++){
+    const t=j/n,[x,z]=inset([u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t],center,2.1);
+    seed++;
+    if(seed%17!==0&&clear(x,z,.70)&&!palms.some(p=>near(x,z,p,2.2))&&!shrubs.some(p=>near(x,z,p,1.30)))shrubs.push({x,z,seed});
+   }
+  }
+ }else for(const [b,[a,e]] of BANKS.entries()){
   const n=Math.ceil((e-a)*29/1.48);
   for(let i=0;i<=n;i++){
    const j=b*89+i,angle=a+(e-a)*i/n;
@@ -33,7 +79,7 @@ export function planPosteGarden(world,protectedSites=[]){
  const tufts=[];
  for(let i=0;i<36;i++){
   const a=i*2.39996,r=.26+.68*noise(i,5);
-  const x=GARDEN_CENTER[0]+23*r*Math.cos(a),z=GARDEN_CENTER[1]+27*r*Math.sin(a);
+  const x=(areas.length?22:GARDEN_CENTER[0])+23*r*Math.cos(a),z=(areas.length?-103:GARDEN_CENTER[1])+27*r*Math.sin(a);
   if(clear(x,z,.42)&&!palms.some(p=>near(x,z,p,1.65))&&!shrubs.some(p=>near(x,z,p,1.2)))tufts.push({x,z,seed:i});
  }
  return {palms,shrubs,tufts};
@@ -77,8 +123,9 @@ function makePalm(root,p,world){
   const o=new T.Mesh(g,new T.MeshStandardMaterial({color:['#3e5b29','#597434','#6c8139'][i],side:T.DoubleSide,roughness:.91}));o.castShadow=true;crown.add(o);
  }
 }
-export function addPosteGarden(group,world,protectedSites){
- const plan=planPosteGarden(world,protectedSites);
+export function addPosteGarden(group,world,protectedSites,areas=[]){
+ const plan=planPosteGarden(world,protectedSites,areas);
+ if(areas.length)addMappedLawn(group,world,areas);
  paintInstances(group,new T.IcosahedronGeometry(1,1),plan.shrubs,['#45572f','#526235','#5d703a','#666e3a'],world,
   i=>[.73+noise(i)*.21,.38+noise(i,2)*.28,.63+noise(i,4)*.15],.04);
  paintInstances(group,new T.IcosahedronGeometry(1,0),plan.tufts,['#526138','#6d753b','#758347','#54643c'],world,

@@ -44,5 +44,5 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 ## Verdure du terre-plein
 
 - Le terre-plein a maintenant un palmier principal plus lisible, trois palmiers secondaires prévus, des haies basses par tronçons et de petites touffes. La photo de janvier 2026 sert de référence pour la silhouette et la densité, pas d'inventaire botanique exact.
-- Les plantations de remplacement sont limitées à l'îlot. Leurs emplacements évitent la chaussée, les trottoirs et les points jouables. Les plantations génériques sont retirées uniquement dans ce périmètre pour ne pas se superposer.
+- Les plantations de remplacement utilisent les trois contours de jardins déjà cartographiés autour du rond-point (OSM 221836650, 221835255 et 221833341). Leurs emplacements évitent la chaussée, les trottoirs et les points jouables. Les plantations génériques sont retirées uniquement dans ce périmètre pour ne pas se superposer.
 - Comparaison : `/?sector=poste-centrale&vue=photo&verdure=avant` rétablit l'ancien terre-plein dans le même cadrage, tout en conservant les nouvelles façades et le trafic.

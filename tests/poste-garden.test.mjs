@@ -32,3 +32,16 @@ test('shrubs and tufts are batched instead of creating one mesh per plant',()=>{
  assert.deepEqual(batches.map(b=>b.count),[plan.shrubs.length,plan.tufts.length]);
  assert.equal(plan.palms[0].size,1.38);
 });
+
+test('mapped contours take priority over the fallback ellipse',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {posteGardenAreas,inMappedGarden}=await import('../dist/poste-garden.js');
+ const data=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/landscape.json',import.meta.url)));
+ const areas=posteGardenAreas(data.areas);
+ const world={roadSurfaceAt:()=>false,blocked:()=>false,groundY:()=>0};
+ const plan=planPosteGarden(world,[],areas);
+ assert.equal(areas.length,3);
+ assert.ok(plan.shrubs.length>=50&&plan.palms.length>=3);
+ assert.ok(plan.palms[0].x>29);
+ for(const p of [...plan.palms,...plan.shrubs,...plan.tufts])assert.ok(inMappedGarden(p.x,p.z,areas));
+});
