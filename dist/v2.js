@@ -1,3 +1,5 @@
+import {createPosteElevation} from './poste-relief.js';
+import {addPosteContext} from './poste-context.js';
 import {addPosteDetails} from './poste-details.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
@@ -56,7 +58,7 @@ try{
 }catch{}
 
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
-let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null;
+let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null;
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const posteFrame=photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
@@ -520,7 +522,16 @@ async function init(){
   landscapeData=await (await fetch(paths.landscape)).json();
   const elevationResponse=await fetch(paths.elevation);
   if(!elevationResponse.ok)throw Error('Données d’altitude indisponibles');
-  elevation=createElevationSampler(await elevationResponse.json());
+  const rawAltitude=await elevationResponse.json();
+  const contextEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste&&photoParams.get('relief')!=='avant';
+  elevation=contextEnabled?createPosteElevation(rawAltitude):createElevationSampler(rawAltitude);
+  if(contextEnabled){
+   const source=createElevationSampler(rawAltitude);
+   $('scene').dataset.posteGrade=JSON.stringify({
+    before:source.groundY(51,-73)-source.groundY(51,-108),
+    after:elevation.groundY(51,-73)-elevation.groundY(51,-108)
+   });
+  }
   setupSectorUI(paths);
 
   progress('Chargement des matériaux photographiques…',25);
@@ -578,9 +589,13 @@ async function init(){
    caaGround:new T.MeshStandardMaterial({color:'#273238',roughness:.77}),
    frontageWall:new T.MeshStandardMaterial({color:'#a89976',roughness:.88,side:T.DoubleSide}),
    frontageFrame:new T.MeshStandardMaterial({color:'#e4ddc6',roughness:.78}),
-   frontageRollup:new T.MeshStandardMaterial({color:'#596268',roughness:.80})
+   frontageRollup:new T.MeshStandardMaterial({color:'#596268',roughness:.80}),
+   rightConcrete:new T.MeshStandardMaterial({color:'#b3a995',roughness:.84,side:T.DoubleSide}),
+   rightGlass:new T.MeshStandardMaterial({color:'#434d45',roughness:.41}),
+   rightBand:new T.MeshStandardMaterial({color:'#b7a16b',roughness:.82}),
+   rightCrown:new T.MeshStandardMaterial({color:'#6e6c58',roughness:.87})
   });
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -643,6 +658,11 @@ async function init(){
   }
   tropicalGroves=addTropicalGroves(scene,world,landscapeData.areas,[...hubs,spawn,position,...protectedSites,...(posteStands?.spots||[]),...(streetLife.sites||[])],materials.grass,visualAssets,landscapeData.trees);
   document.querySelector('#scene').dataset.additionalGreenery=String(tropicalGroves.count);
+  if(contextEnabled){
+   posteContext=addPosteContext(scene,world,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])]);
+   const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||posteContext.blocked(x,z,r);
+   $('scene').dataset.posteContext=JSON.stringify({kiosks:posteContext.kiosks.length,trees:posteContext.trees.length,dashes:posteContext.dashes});
+  }
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
   if(artEnabled){
    posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,organic:detailEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
@@ -656,8 +676,8 @@ async function init(){
    }
   }
   if(detailEnabled){
-   posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[])]);
-   $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
+   posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[]),...(posteContext?.kiosks||[])],contextEnabled);
+   $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,blue:posteDetails.blue,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
   }
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(window.__quartierDebug)window.__quartierDebug.posteTraffic=residents.traffic;

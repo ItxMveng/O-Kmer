@@ -8,7 +8,8 @@ const PROFILES=Object.freeze({
  [POSTE_BUILDINGS.caa]:{kind:'caa',height:34.5,wall:'caaStone',roof:'caaStone'},
  [POSTE_BUILDINGS.frontage]:{kind:'frontage',height:13.6,wall:'frontageWall',roof:'frontageFrame'}
 });
-export const posteFacade=(id,enabled=true)=>enabled?PROFILES[String(id)]??null:null;
+const RIGHT_BLOCK={kind:'right-block',height:20.8,wall:'rightConcrete',roof:'rightCrown'};
+export const posteFacade=(id,enabled=true,context=false)=>enabled?(context&&String(id)==='192838372'?RIGHT_BLOCK:PROFILES[String(id)]??null):null;
 
 export function facadeModules(kind,length,height){
  if(length<2)return [];
@@ -26,6 +27,14 @@ export function facadeModules(kind,length,height){
   }
   panel(length-.08,1.18,length/2,height-.64,'caaStone',.12);
   panel(length-.08,.42,length/2,4.14,'caaMullion',.105);
+ }else if(kind==='right-block'){
+  for(let f=0;f<6;f++){
+   const y=2.1+f*3.1;
+   panel(length-.15,1.08,length/2,y,'rightGlass',.11);
+   panel(length-.19,.49,length/2,y+1.06,'rightBand',.17);
+   for(let i=1;i<count;i++)panel(.13,1.14,i*cell,y,'rightConcrete',.15);
+  }
+  panel(length-.08,1.09,length/2,height-.59,'rightCrown',.12);
  }else if(kind==='frontage'){
   for(let i=0;i<count;i++){
    const x=(i+.5)*cell;

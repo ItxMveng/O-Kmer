@@ -1,3 +1,4 @@
+import {BLUE_BILLBOARD} from './poste-context.js';
 import * as T from 'three';
 import {pilotRoadside,POSTE_PILOT} from './poste-pilot.js';
 
@@ -23,16 +24,17 @@ export function posteHorizonHeight(b,x,z){
  const floors=2+Math.abs(n)%3+(rangeX*rangeZ>480&&n%4===0?1:0);
  return 2.92*floors+.52;
 }
-export function addPosteDetails(scene,world,protectedSites=[]){
+export function addPosteDetails(scene,world,protectedSites=[],blue=false){
  const group=new T.Group();scene.add(group);
  const body=new T.MeshStandardMaterial({color:'#3b403d',roughness:.88});
  const edge=new T.MeshStandardMaterial({color:'#222b28',roughness:.69});
  const metal=new T.MeshStandardMaterial({color:'#696d62',roughness:.8});
  const cube=new T.BoxGeometry(1,1,1);
  function box(root,x,y,z,w,h,d,m=body){const q=new T.Mesh(cube,m);q.position.set(x,y,z);q.scale.set(w,h,d);root.add(q);return q;}
- const placements=[],lights=[];
+ const placements=[],lights=[];let blueVisible=false;
  const away=(x,z,r=1.8)=>!protectedSites.some(p=>Math.hypot(p.x-x,p.z-z)<r);
- for(const [i,s] of copy.entries()){
+ for(const [i,previous] of copy.entries()){
+  const s=i===0&&blue?BLUE_BILLBOARD:previous;
   // The posts must stand on a clear verge; elevated sign faces may overhang.
   const p=pilotRoadside(world,[s.x,s.z],{blocked:(x,z)=>!away(x,z,3)||placements.some(q=>Math.hypot(q.x-x,q.z-z)<8),maxDistance:23});
   if(!p)continue;
@@ -55,11 +57,18 @@ export function addPosteDetails(scene,world,protectedSites=[]){
   }
   ctx.strokeStyle=s.ink;ctx.lineWidth=3;ctx.strokeRect(17,17,734,222);
   ctx.fillStyle=s.ink;ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font='bold 86px sans-serif';ctx.fillText(s.name,i===0?498:384,103,i===0?494:685);
-  ctx.font='bold 28px sans-serif';ctx.fillText(s.line,i===0?498:384,177,i===0?494:685);
+  if(i===0&&blue){
+   ctx.font='italic bold 75px sans-serif';ctx.fillText(s.name,500,91,460);
+   ctx.font='italic bold 93px sans-serif';ctx.fillText(s.line,500,177,485);
+   ctx.fillStyle='#ffcb51';ctx.beginPath();ctx.arc(181,113,36,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#172c52';ctx.beginPath();ctx.arc(193,103,34,0,Math.PI*2);ctx.fill();
+  }else{
+   ctx.font='bold 86px sans-serif';ctx.fillText(s.name,i===0?498:384,103,i===0?494:685);
+   ctx.font='bold 28px sans-serif';ctx.fillText(s.line,i===0?498:384,177,i===0?494:685);
+  }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
   const face=new T.Mesh(new T.PlaneGeometry(s.w,s.h),new T.MeshStandardMaterial({map:tex,roughness:.92}));
-  face.position.y=s.y;face.position.z=.044;root.add(face);placements.push(p);
+  face.position.y=s.y;face.position.z=.044;root.add(face);placements.push(p);if(i===0&&blue)blueVisible=true;
  }
  const lensGeo=new T.CircleGeometry(.17,16);
  for(const [i,target] of signals.entries()){
@@ -80,7 +89,7 @@ export function addPosteDetails(scene,world,protectedSites=[]){
   }
   lights.push({i,lenses});placements.push(p);
  }
- return {billboards:placements.length-lights.length,lights:lights.length,update(t){
+ return {billboards:placements.length-lights.length,blue:blueVisible,lights:lights.length,update(t){
   for(const {i,lenses} of lights){
    const active=detailSignalPhase(t,i%2===1);
    lenses.forEach((m,k)=>{m.emissiveIntensity=k===active?1.72:0;m.color.set(k===active?['#fc452e','#fcb72c','#49dc76'][k]:['#411b17','#453217','#173b2b'][k]);});

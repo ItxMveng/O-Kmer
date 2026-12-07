@@ -53,3 +53,10 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - Le fond conserve les emprises OSM. Les hauteurs des bâtiments anonymes non renseignées sont estimées uniquement dans l'arrière-plan du pilote. Les dimensions et profils des bâtiments identifiés ne sont pas modifiés dans cette passe.
 - Des panneaux aux graphismes fictifs et des feux à cycle visuel donnent des repères supplémentaires. Les feux sont décoratifs et ne pilotent pas encore les véhicules.
 - `/?sector=poste-centrale&vue=photo&details=avant` rétablit les anciennes haies et retire les nouveaux détails, sans changer l'angle ni la lumière des captures.
+
+## Relief de rue, panneau Blue et espaces intermédiaires
+
+- La montée est un ajustement artistique local posé sur les données SRTM. La chaussée, les trottoirs, les bâtiments et les objets sont calculés sur la même grille raffinée. Les marquages suivent la surface réellement empruntée par les véhicules.
+- Le grand panneau porte « UN POINT C’EST BLUE », le slogan de [Blue, la marque mobile de Camtel](https://blue.camtel.cm/). Le dessin publicitaire est original, compatible avec la scène, et ne reprend pas une image officielle de la campagne.
+- Les petits volumes devant les immeubles sont des kiosques stylisés. Un volume cartographié à droite est rendu distinct par ses bandes horizontales, sans lui attribuer une identité non vérifiée. Le côté gauche reçoit des houppiers supplémentaires sur le relief existant.
+- `/?sector=poste-centrale&vue=photo&relief=avant` rétablit l'ancien profil de terrain et les anciens détails intermédiaires au même point de vue.
