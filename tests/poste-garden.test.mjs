@@ -1,0 +1,34 @@
+import {register} from 'node:module';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+register('./three-vendor-loader.mjs',import.meta.url);
+const {planPosteGarden,withinPosteGarden,addPosteGarden}=await import('../dist/poste-garden.js');
+const T=await import('three');
+
+test('greenery is limited to the island, protects walkways, and uses seeded placement',()=>{
+ const world={
+  roadSurfaceAt:(x,z)=>x>24,
+  surfaceAt:(x,z)=>({sidewalk:z>-60}),
+  blocked:(x,z)=>x<-29
+ };
+ const safeSites=[{x:22,z:-77}];
+ const plan=planPosteGarden(world,safeSites);
+ assert.deepEqual(plan,planPosteGarden(world,safeSites));
+ assert.ok(plan.palms.length>=3&&plan.shrubs.length>=50&&plan.tufts.length>=20);
+ for(const p of [...plan.palms,...plan.shrubs,...plan.tufts]){
+  assert.ok(withinPosteGarden(p.x,p.z,2));
+  assert.equal(world.roadSurfaceAt(p.x,p.z),false);
+  assert.equal(world.surfaceAt(p.x,p.z).sidewalk,false);
+  assert.ok(Math.hypot(p.x-22,p.z+77)>2);
+ }
+ assert.equal(withinPosteGarden(50,-85),false);
+});
+test('shrubs and tufts are batched instead of creating one mesh per plant',()=>{
+ const group=new T.Group();
+ const world={roadSurfaceAt:()=>false,blocked:()=>false,groundY:()=>0};
+ const plan=addPosteGarden(group,world,[]);
+ const batches=group.children.filter(c=>c.isInstancedMesh);
+ assert.equal(batches.length,2);
+ assert.deepEqual(batches.map(b=>b.count),[plan.shrubs.length,plan.tufts.length]);
+ assert.equal(plan.palms[0].size,1.38);
+});

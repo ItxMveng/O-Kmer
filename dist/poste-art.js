@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {pilotRoadside} from './poste-pilot.js';
+import {addPosteGarden} from './poste-garden.js';
 
 export const POSTE_VIEW = Object.freeze({x:65,z:-102,eye:1.75,targetX:-132,targetZ:-126,rise:15,fov:47});
 export const POSTE_STREET_VIEW = Object.freeze({x:74,z:-113,eye:1.78,targetX:-120,targetZ:-164,rise:7,fov:44});
@@ -23,7 +24,7 @@ export function islandTriangles(inner,outer=[]) {
     return [[p,outer[i],outer[j]],[p,outer[j],inner[j]]];
   });
 }
-export function addPosteArt(scene,world,makePerson) {
+export function addPosteArt(scene,world,makePerson,{garden=true,protectedSites=[]}={}) {
   const group=new T.Group();
   scene.add(group);
   const materials=new Map();
@@ -38,9 +39,9 @@ export function addPosteArt(scene,world,makePerson) {
     if(geometry){const mesh=new T.Mesh(geometry,mat(color));mesh.receiveShadow=true;group.add(mesh);}
   }
   const grass=oval(28,32), red=oval(29,33), edge=oval(30.2,34.2);
-  layer(islandTriangles(grass),POSTE_ART.lawn,.09);
-  layer(islandTriangles(grass,red),POSTE_ART.redPaver,.11);
-  layer(islandTriangles(red,edge),POSTE_ART.curb,.12);
+  layer(islandTriangles(grass),garden?'#65723d':POSTE_ART.lawn,garden?.19:.09);
+  layer(islandTriangles(grass,red),POSTE_ART.redPaver,garden?.20:.11);
+  layer(islandTriangles(red,edge),POSTE_ART.curb,garden?.205:.12);
   const cylinder=new T.CylinderGeometry(.20,.30,1,9);
   function palm(x,z,i){
     if(world.roadSurfaceAt(x,z)||world.blocked(x,z,.5))return;
@@ -63,7 +64,8 @@ export function addPosteArt(scene,world,makePerson) {
     const leaves=new T.BufferGeometry();leaves.setAttribute('position',new T.Float32BufferAttribute(verts,3));leaves.computeVertexNormals();
     const crown=new T.Mesh(leaves,mat(i===1?'#465b2a':'#536b31'));crown.castShadow=true;root.add(crown);
   }
-  POSTE_ART.palm.forEach(([x,z],i)=>palm(x,z,i));
+  const planting=garden?addPosteGarden(group,world,protectedSites):null;
+  if(!garden)POSTE_ART.palm.forEach(([x,z],i)=>palm(x,z,i));
   const people=[],used=[];
   POSTE_ART.stoppingPoints.forEach(([x,z],i)=>{
     for(let j=0;j<3;j++){
@@ -80,5 +82,5 @@ export function addPosteArt(scene,world,makePerson) {
       group.add(p.g);people.push(p);used.push([px,pz]);
     }
   });
-  return {count:people.length,update(t){people.forEach((p,i)=>p.animate(t+i*.17,false,i%3===0?'talk':'idle'));}};
+  return {planting,count:people.length,update(t){people.forEach((p,i)=>p.animate(t+i*.17,false,i%3===0?'talk':'idle'));}};
 }

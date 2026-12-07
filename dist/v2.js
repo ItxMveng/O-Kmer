@@ -1,3 +1,4 @@
+import {withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
 import {POSTE_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
 import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
@@ -397,14 +398,14 @@ async function addProps(sharedAssets={}){
  });
 }
 
-async function addTrees(){
+async function addTrees(excluded=()=>false){
  try{
   const asset=realAssets()?.tree||await new GLTFLoader().loadAsync('assets/tree-lod.glb');
   const base=asset.scene.clone(true);const bounds=new T.Box3().setFromObject(base),size=bounds.getSize(new T.Vector3()),scale=9/size.y;
   base.scale.setScalar(scale);base.position.y=-bounds.min.y*scale;
   const normalized=new T.Group();normalized.add(base);
   normalized.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;for(const mat of (Array.isArray(m.material)?m.material:[m.material]))if(mat?.transparent){mat.transparent=false;mat.alphaTest=.13;if(mat.name?.includes('leaves'))mat.color.set('#d6e0bb');mat.depthWrite=true;mat.needsUpdate=true;}}});
-  const candidates=landscapeData.trees.filter(([x,z])=>{const r=world.nearestRoad(x,z);return !world.blocked(x,z,.6)&&(!r||segmentDistance(x,z,r.a,r.b)>r.width/2+1.2)&&Math.hypot(x-position.x,z-position.z)>2;});
+  const candidates=landscapeData.trees.filter(([x,z])=>{const r=world.nearestRoad(x,z);return !excluded(x,z)&&!world.blocked(x,z,.6)&&(!r||segmentDistance(x,z,r.a,r.b)>r.width/2+1.2)&&Math.hypot(x-position.x,z-position.z)>2;});
   const groups=new Map();for(const p of candidates){const key=Math.floor(p[0]/80)+','+Math.floor(p[1]/80);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
   normalized.updateMatrixWorld(true);const treeMeshes=[];
   normalized.traverse(m=>{if(m.isMesh)treeMeshes.push({geometry:m.geometry.clone().applyMatrix4(m.matrixWorld),material:m.material});});
@@ -561,6 +562,8 @@ async function init(){
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
   const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
+  const gardenEnabled=artEnabled&&photoParams.get('verdure')!=='avant';
+  const notGenericPlanting=(x,z)=>gardenEnabled&&withinPosteGarden(x,z,1.3);
   if(artEnabled)Object.assign(materials,{
    camtelBrick:new T.MeshStandardMaterial({color:'#8d6054',roughness:.83,side:T.DoubleSide}),
    camtelGrid:new T.MeshStandardMaterial({color:'#d2c7b9',roughness:.74}),
@@ -611,8 +614,8 @@ async function init(){
   const sharedShrub=visualAssets.shrub;ambience.setRecordings(visualAssets.expansion);
   const credits=document.createElement('div');for(const e of visualAssets.expansion){const p=document.createElement('p');p.textContent=e.id+' — '+e.author+' · '+e.license+' · '+e.source;credits.append(p);}if(credits.children.length)$('sourcesPanel').append(credits);
   await addProps({shrub:sharedShrub});
-  await addTrees();
-  groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub);
+  await addTrees(notGenericPlanting);
+  groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places);
   document.querySelector('#scene')?.setAttribute('data-poles',String(streetLife.poles||0));
   document.querySelector('#scene')?.setAttribute('data-electric-cables',String((streetLife.electricEdges||[]).length*3));
@@ -638,7 +641,16 @@ async function init(){
   tropicalGroves=addTropicalGroves(scene,world,landscapeData.areas,[...hubs,spawn,position,...protectedSites,...(posteStands?.spots||[]),...(streetLife.sites||[])],materials.grass,visualAssets,landscapeData.trees);
   document.querySelector('#scene').dataset.additionalGreenery=String(tropicalGroves.count);
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
-  if(artEnabled){posteArt=addPosteArt(scene,world,realPerson);$('scene').dataset.posteArt=String(posteArt.count);}
+  if(artEnabled){
+   posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
+   $('scene').dataset.posteArt=String(posteArt.count);
+   if(posteArt.planting){
+    const planting=posteArt.planting;
+    $('scene').dataset.posteGarden=JSON.stringify(Object.fromEntries(Object.entries(planting).map(([k,v])=>[k,v.length])));
+    const previous=world.blocked;
+    world.blocked=(x,z,r=.35)=>previous(x,z,r)||planting.palms.some(p=>Math.hypot(p.x-x,p.z-z)<r+.28*p.size);
+   }
+  }
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(window.__quartierDebug)window.__quartierDebug.posteTraffic=residents.traffic;
   refreshAvatar();

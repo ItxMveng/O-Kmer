@@ -40,3 +40,9 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - La CAA se distingue par le cadre clair, le vitrage bleu vertical et une coiffe vitrée sur la partie arrondie du bâtiment. L'[appel d'offres de la CAA](https://pridesoft.armp.cm/_lib/file/doc/0903/2025/02/04/CAA/DAO%2000038%20CAA.pdf#page=80) confirme le bâtiment en L près de Camtel; la [photo du siège publiée par Tomate](https://www.tomate.com/realisations/228) montre le rythme des baies.
 - Les emprises restent celles de la carte. Les hauteurs des nouveaux volumes et les modules de façade sont des estimations artistiques. Aucune photo n'est collée comme texture.
 - `/?sector=poste-centrale&vue=photo&facades=avant` conserve le même cadre, la même lumière et les paramètres de trafic du pilote mais rétablit les façades précédentes. Les véhicules et les personnages continuent de bouger, donc leurs positions ponctuelles peuvent différer entre deux captures.
+
+## Verdure du terre-plein
+
+- Le terre-plein a maintenant un palmier principal plus lisible, trois palmiers secondaires prévus, des haies basses par tronçons et de petites touffes. La photo de janvier 2026 sert de référence pour la silhouette et la densité, pas d'inventaire botanique exact.
+- Les plantations de remplacement sont limitées à l'îlot. Leurs emplacements évitent la chaussée, les trottoirs et les points jouables. Les plantations génériques sont retirées uniquement dans ce périmètre pour ne pas se superposer.
+- Comparaison : `/?sector=poste-centrale&vue=photo&verdure=avant` rétablit l'ancien terre-plein dans le même cadrage, tout en conservant les nouvelles façades et le trafic.
