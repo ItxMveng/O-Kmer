@@ -1,0 +1,64 @@
+name: Optimize textures on develop
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths: ['.github/workflows/optimize-textures.yml']
+permissions:
+  contents: write
+concurrency:
+  group: texture-optimization
+  cancel-in-progress: false
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Optimize standalone material textures
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          from io import BytesIO
+          total_before=total_after=0
+          for p in sorted(Path('dist/assets').glob('*.jpg')):
+              if not p.stem.endswith(('-Diffuse','-nor_gl','-rough')): continue
+              original=p.read_bytes()
+              if len(original)<150_000: continue
+              with Image.open(BytesIO(original)) as img:
+                  if max(img.size)<=1024: continue
+                  img=img.convert('RGB')
+                  img.thumbnail((1024,1024),Image.Resampling.LANCZOS)
+                  buf=BytesIO()
+                  img.save(buf,format='JPEG',quality=92 if p.stem.endswith('-nor_gl') else 88,subsampling=0,optimize=True)
+                  data=buf.getvalue()
+                  with Image.open(BytesIO(data)) as check: check.verify()
+                  if len(data)>=len(original)*0.90: continue
+                  p.write_bytes(data)
+                  total_before+=len(original)
+                  total_after+=len(data)
+                  print(f'{p}: {len(original)} -> {len(data)} bytes; {img.size}')
+          print(f'Texture bytes saved: {total_before-total_after}')
+          PY
+      - name: Validate optimized resources
+        run: |
+          node --experimental-default-type=module --test tests/*.test.mjs
+          node tools/prepare-deploy.mjs
+      - name: Publish only validated texture changes to develop
+        run: |
+          git add dist/assets
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'V13: reduce oversized material textures to 1024 pixels'
+          git push origin HEAD:develop
