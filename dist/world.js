@@ -1,3 +1,4 @@
+import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
 import {fitLandmark} from './asset-pack.js';
 import * as T from 'three';
@@ -90,7 +91,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const foundation=foundationForFootprint(terrain.min,terrain.max);
   const baseY=foundation.baseY;
   b.terrain=terrain;b.baseY=baseY;
-  const h=Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const design=posteFacade(b.id,options.posteFacades===true);
+  const h=design?.height??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -108,13 +110,22 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   if(custom){const model=fitLandmark(custom,building);if(model){chunkFor(cx,cz).group.add(model);continue;}}
   const landmark=landmarkStyle(b.tags);building.visualStatus=landmark?'procedural-typology':'procedural';
   const palette=b.tags.shop||b.tags.amenity?[0,2,5,11,12,13,15,17]:[0,1,2,3,4,6,7,8,9,10,14,16];
-  const wallMat=landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
-  const roofMat=materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
+  if(design)building.visualStatus='poste-'+design.kind+'-facade';
+  const wallMat=design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
+  const roofMat=design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
   for(let i=0;i<p.length-1;i++){
    const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
+   if(design){
+    for(const m of facadeModules(design.kind,len,h)){
+     const t=m.along/len;
+     panel(m.w,m.h,a[0]+(end[0]-a[0])*t,baseY+m.y,a[1]+(end[1]-a[1])*t,materials[m.material],angle,nx0,nz0,out,m.depth);
+    }
+    if(i===doorSide)building.entry={x:(a[0]+end[0])/2,z:(a[1]+end[1])/2,nx:nx0*out,nz:nz0*out,angle};
+    continue;
+   }
    if(options.camtelFacadeId&&b.id===options.camtelFacadeId&&len>=3){
     building.visualStatus='photo-inspired-typology';
     const mx=(a[0]+end[0])/2,mz=(a[1]+end[1])/2;
@@ -172,6 +183,27 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
+  if(design?.kind==='caa'){
+   // The rounded tower at the junction of the wings is present in the mapped footprint.
+   const cap=p.slice(0,8),capHeight=5.1;
+   const tower=new T.Shape(cap.map(([x,z])=>new T.Vector2(x,-z)));
+   const top=new T.ShapeGeometry(tower);
+   top.rotateX(-Math.PI/2);top.translate(0,baseY+h+capHeight,0);add(top,roofMat,cx,cz);
+   for(let j=0;j<cap.length;j++){
+    const a=cap[j],b=cap[(j+1)%cap.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    wall(a,b,baseY+h,capHeight,materials.caaStone);
+    if(len<2)continue;
+    const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]),nx=Math.sin(angle),nz=Math.cos(angle);
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,out=insidePolygon(x+nx*.2,z+nz*.2,cap)?-1:1;
+    panel(len*.73,2.5,x,baseY+h+2.7,z,materials.caaGlass,angle,nx,nz,out,.10);
+   }
+  }else if(design?.kind==='camtel'){
+   const [x,z]=p[0],y=baseY+h;
+   rect(2.4,.58,2.1,x-3,y+.30,z,materials.camtelGrid);
+   rect(.19,5.1,.19,x-3,y+3.1,z,materials.camtelGrid);
+   rect(2.05,.12,.12,x-3,y+4.4,z,materials.camtelGrid);
+   rect(.68,.77,.23,x-3.45,y+4.03,z,materials.camtelGrid);
+  }
   // Hipped/pitched roof approximation only on near-rectangular low buildings.
   const corners=p.slice(0,-1),style=Math.abs(Number(b.id)||index)%5;
   if(!landmark?.flat&&!b.reconstructed&&corners.length===4&&h<5&&style!==0){

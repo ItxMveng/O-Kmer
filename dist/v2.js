@@ -562,11 +562,19 @@ async function init(){
   const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   if(artEnabled)Object.assign(materials,{
-   camtelBrick:new T.MeshStandardMaterial({color:'#8d6054',roughness:.83}),
+   camtelBrick:new T.MeshStandardMaterial({color:'#8d6054',roughness:.83,side:T.DoubleSide}),
    camtelGrid:new T.MeshStandardMaterial({color:'#d2c7b9',roughness:.74}),
-   camtelGlass:new T.MeshStandardMaterial({color:'#34434e',roughness:.32,metalness:.18})
+   camtelGlass:new T.MeshStandardMaterial({color:'#34434e',roughness:.32,metalness:.18}),
+   caaStone:new T.MeshStandardMaterial({color:'#d2cebc',roughness:.78,side:T.DoubleSide}),
+   caaGlass:new T.MeshStandardMaterial({color:'#203f56',roughness:.33,metalness:.19}),
+   caaGlassTint:new T.MeshStandardMaterial({color:'#496e85',roughness:.31,metalness:.19}),
+   caaMullion:new T.MeshStandardMaterial({color:'#a7aca6',roughness:.65}),
+   caaGround:new T.MeshStandardMaterial({color:'#273238',roughness:.77}),
+   frontageWall:new T.MeshStandardMaterial({color:'#a89976',roughness:.88,side:T.DoubleSide}),
+   frontageFrame:new T.MeshStandardMaterial({color:'#e4ddc6',roughness:.78}),
+   frontageRollup:new T.MeshStandardMaterial({color:'#596268',roughness:.80})
   });
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);

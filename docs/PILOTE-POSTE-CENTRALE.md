@@ -33,3 +33,10 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - `/?sector=poste-centrale&vue=rue` : cadrage plus bas, tourné vers les taxis et le trottoir. F8 permet de passer du cadrage au jeu. L'ancien cadrage reste disponible avec `vue=photo`.
 - Les petits étals sont des compositions fictives inspirées des activités de la rue. Ils laissent les voies et le parcours de mission libres. Les personnages postés sur les étals et ceux qui marchent sont intégrés dans la scène de jeu; il ne s'agit pas d'une image ajoutée au rendu.
 - Les arcs de circulation courts du rond-point peuvent désormais recevoir des véhicules. La limite globale des véhicules mobiles est inchangée. À l'heure de pointe, certains véhicules sont simplement plus près du joueur.
+
+## Façades : Camtel, CAA et front bas
+
+- La tour Camtel garde sa trame ocre, ses lignes claires et son antenne en silhouette. Le bâtiment bas voisin reçoit des ouvertures profondes et des brise-soleil; son attribution exacte n'est pas affirmée.
+- La CAA se distingue par le cadre clair, le vitrage bleu vertical et une coiffe vitrée sur la partie arrondie du bâtiment. L'[appel d'offres de la CAA](https://pridesoft.armp.cm/_lib/file/doc/0903/2025/02/04/CAA/DAO%2000038%20CAA.pdf#page=80) confirme le bâtiment en L près de Camtel; la [photo du siège publiée par Tomate](https://www.tomate.com/realisations/228) montre le rythme des baies.
+- Les emprises restent celles de la carte. Les hauteurs des nouveaux volumes et les modules de façade sont des estimations artistiques. Aucune photo n'est collée comme texture.
+- `/?sector=poste-centrale&vue=photo&facades=avant` conserve le même cadre, la même lumière et les paramètres de trafic du pilote mais rétablit les façades précédentes. Les véhicules et les personnages continuent de bouger, donc leurs positions ponctuelles peuvent différer entre deux captures.
