@@ -32,6 +32,19 @@ jobs:
             if git grep -F -q -- "$(basename "$p")" -- 'dist/*.js' 'dist/*.html' 'dist/*.json' tools tests; then echo "KEEP referenced: $p"; continue; fi
             git rm -r -- "$p"
           done
+          # Legacy directories: retain anything referenced by active code or tools.
+          for p in archive/v1 .openai; do
+            [ -d "$p" ] || continue
+            if git grep -I -F -q -- "$p" -- dist tools tests scripts src serve.cjs vercel.json .github ':!.github/workflows/cleanup-develop.yml'; then echo "KEEP referenced directory: $p"; continue; fi
+            if git ls-files "$p" | grep -Ei 'license|licence|notice|copyright|attribution|credits'; then echo "KEEP legal notices in $p"; continue; fi
+            git rm -r -- "$p"
+          done
+          # Remove remaining obsolete reports, retaining technical specifications and legal notices.
+          for p in docs/ROADMAP_V3.md docs/V5_VIE_URBAINE.md docs/EVOLUTION_SIMULATION.md docs/TECHNICAL_EVOLUTION.md docs/sprints/REFERENCE_ZONE_VALIDATION.md; do
+            [ -f "$p" ] || continue
+            if git grep -I -F -q -- "$(basename "$p")" -- dist tools tests scripts src .github ':!.github/workflows/cleanup-develop.yml'; then echo "KEEP referenced: $p"; continue; fi
+            git rm -- "$p"
+          done
           after=$(git ls-files -z | xargs -0 -r stat -c '%s' | awk '{s+=$1} END{print s}')
           echo "Tracked bytes before: $before; after: $after; removed: $((before-after))"
       - name: Validate changes
