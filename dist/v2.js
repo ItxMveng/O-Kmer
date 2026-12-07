@@ -1,4 +1,5 @@
-import {POSTE_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
+import {addPosteStands} from './poste-street.js';
+import {POSTE_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
 import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
 import {createPosteInterior} from './poste-interior.js';
 import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
@@ -53,10 +54,11 @@ try{
 }catch{}
 
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
-let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null;
+let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null;
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
-let postePhoto=photoParams.get('vue')==='photo';
+const posteFrame=photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
+let postePhoto=['photo','rue'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -618,11 +620,19 @@ async function init(){
    if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug.postePilot=postePilot;
   }
   const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[])];
-  tropicalGroves=addTropicalGroves(scene,world,landscapeData.areas,[...hubs,spawn,position,...protectedSites,...(streetLife.sites||[])],materials.grass,visualAssets,landscapeData.trees);
+  if(artEnabled){
+   posteStands=addPosteStands(scene,world,realPerson,[spawn,position,...hubs,...protectedSites],(x,z,r)=>streetLife?.blocked(x,z,r));
+   const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||posteStands.blocked(x,z,r);
+   $('scene').dataset.posteStalls=String(posteStands.spots.length);
+   $('scene').dataset.posteWalkers=String(posteStands.walkers);
+   if(window.__quartierDebug)window.__quartierDebug.posteStands=posteStands.spots;
+  }
+  tropicalGroves=addTropicalGroves(scene,world,landscapeData.areas,[...hubs,spawn,position,...protectedSites,...(posteStands?.spots||[]),...(streetLife.sites||[])],materials.grass,visualAssets,landscapeData.trees);
   document.querySelector('#scene').dataset.additionalGreenery=String(tropicalGroves.count);
-  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:48,z:-98}:null);
+  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
   if(artEnabled){posteArt=addPosteArt(scene,world,realPerson);$('scene').dataset.posteArt=String(posteArt.count);}
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
+  if(window.__quartierDebug)window.__quartierDebug.posteTraffic=residents.traffic;
   refreshAvatar();
   dayMode='cycle';$('daytime').value='cycle';syncLifeTime();
   applyDaylight();world.update(position.x,position.z,range);hud();ready=true;
@@ -762,6 +772,7 @@ function frame(ms){
  const sunHeight=Math.max(9,Math.sin((dayHour-6)/14*Math.PI)*75);
  sun.position.set(position.x+(dayHour<12?-55:55),position.y+sunHeight,position.z+30);
  posteArt?.update(ms/1000);
+ posteStands?.update(dt,ms/1000,!!overlay||!playing||document.hidden);
  landscape?.update(position.x,position.z,range);groundCover?.update(position.x,position.z,range);tropicalGroves?.update(position.x,position.z,range);
  residents?.update(dt,position,range,!!overlay||!playing||document.hidden,state.life.minute);
  const nearestCar=residents?residents.traffic.agents.filter(a=>!a.g.userData.bike&&a.speed>.1).map(a=>a.g).reduce((d,c)=>Math.min(d,c.position.distanceTo(position)),100):100;
@@ -792,8 +803,8 @@ function frame(ms){
  const framing=photoActive();
  document.body.classList.toggle('postePhoto',framing);
  if(framing){
-  const v=POSTE_VIEW;
-  photoCamera.aspect=innerWidth/innerHeight;photoCamera.updateProjectionMatrix();
+  const v=posteFrame;
+  photoCamera.fov=v.fov;photoCamera.aspect=innerWidth/innerHeight;photoCamera.updateProjectionMatrix();
   photoCamera.position.set(v.x,world.surfaceY(v.x,v.z)+v.eye,v.z);
   photoCamera.lookAt(v.targetX,world.groundY(v.targetX,v.targetZ)+v.rise,v.targetZ);
   renderer.render(scene,photoCamera);

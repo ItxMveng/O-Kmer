@@ -27,3 +27,9 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - `/?sector=poste-centrale&vue=photo&style=original` : même cadrage et éclairage, sans la passe visuelle locale ni le renfort de trafic. Ce mode sert à isoler les changements.
 - Les accents visuels sont le terre-plein, les palmiers, les nuances de la circulation de taxis et la trame du bâtiment Camtel. Le trafic est celui du jeu et varie au fil des secondes. Les groupes sont des personnages fictifs et anonymes.
 - Le cadrage est estimé et la 3D reste interprétée. La géométrie des façades et le point précis de prise de vue ne sont pas un relevé photogrammétrique. Priorité suivante : le front bâti juste derrière l'îlot, encore trop générique.
+
+## Rue plus animée
+
+- `/?sector=poste-centrale&vue=rue` : cadrage plus bas, tourné vers les taxis et le trottoir. F8 permet de passer du cadrage au jeu. L'ancien cadrage reste disponible avec `vue=photo`.
+- Les petits étals sont des compositions fictives inspirées des activités de la rue. Ils laissent les voies et le parcours de mission libres. Les personnages postés sur les étals et ceux qui marchent sont intégrés dans la scène de jeu; il ne s'agit pas d'une image ajoutée au rendu.
+- Les arcs de circulation courts du rond-point peuvent désormais recevoir des véhicules. La limite globale des véhicules mobiles est inchangée. À l'heure de pointe, certains véhicules sont simplement plus près du joueur.
