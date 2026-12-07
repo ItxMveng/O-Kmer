@@ -9,7 +9,22 @@ const PROFILES=Object.freeze({
  [POSTE_BUILDINGS.frontage]:{kind:'frontage',height:13.6,wall:'frontageWall',roof:'frontageFrame'}
 });
 const RIGHT_BLOCK={kind:'right-block',height:20.8,wall:'rightConcrete',roof:'rightCrown'};
-export const posteFacade=(id,enabled=true,context=false)=>enabled?(context&&String(id)==='192838372'?RIGHT_BLOCK:PROFILES[String(id)]??null):null;
+export const RIGHT_WING=Object.freeze({
+ farBands:'192838372', steppedBands:'192846111', tower:'410244113',
+ bakery:'222103883', pharmacy:'192843813'
+});
+const RIGHT_PROFILES=Object.freeze({
+ [RIGHT_WING.farBands]:{...RIGHT_BLOCK,height:28.2},
+ [RIGHT_WING.steppedBands]:{kind:'stepped-bands',height:25.8,wall:'wingIvory',roof:'wingGlass'},
+ [RIGHT_WING.tower]:{kind:'rose-tower',height:43.4,wall:'towerIvory',roof:'towerRose'},
+ [RIGHT_WING.bakery]:{kind:'shop-wing',height:8.25,wall:'shopOchre',roof:'rightCrown'},
+ [RIGHT_WING.pharmacy]:{kind:'shop-wing',height:6.60,wall:'frontageFrame',roof:'rightConcrete'}
+});
+export const posteFacade=(id,enabled=true,context=false,right=false)=>{
+ if(!enabled)return null;
+ const key=String(id);
+ return (right?RIGHT_PROFILES[key]:null)??(context&&key===RIGHT_WING.farBands?RIGHT_BLOCK:PROFILES[key]??null);
+};
 
 export function facadeModules(kind,length,height){
  if(length<2)return [];
@@ -28,13 +43,39 @@ export function facadeModules(kind,length,height){
   panel(length-.08,1.18,length/2,height-.64,'caaStone',.12);
   panel(length-.08,.42,length/2,4.14,'caaMullion',.105);
  }else if(kind==='right-block'){
-  for(let f=0;f<6;f++){
+  for(let f=0;f<Math.floor(height/3.1);f++){
    const y=2.1+f*3.1;
    panel(length-.15,1.08,length/2,y,'rightGlass',.11);
    panel(length-.19,.49,length/2,y+1.06,'rightBand',.17);
    for(let i=1;i<count;i++)panel(.13,1.14,i*cell,y,'rightConcrete',.15);
   }
   panel(length-.08,1.09,length/2,height-.59,'rightCrown',.12);
+ }else if(kind==='stepped-bands'){
+  for(let f=0;f<6;f++){
+   const y=2.3+f*3.54;
+   panel(length-.15,1.9,length/2,y,'wingGlass',.10);
+   panel(length-.16,.48,length/2,y+1.24,'wingSand',.18);
+   for(let i=1;i<count;i++)panel(.13,1.95,i*cell,y,'rightGlass',.13);
+  }
+  panel(length-.12,.55,length/2,height-1.08,'wingSand',.145);
+ }else if(kind==='rose-tower'){
+  const floors=14,step=height/floors;
+  for(let f=0;f<floors;f++)for(let i=0;i<count;i++){
+   const x=(i+.5)*cell,y=(f+.48)*step;
+   panel(cell*.46,step*.57,x,y,(f+2*i)%5===0?'caaGlassTint':'towerInset',.075);
+   if(i%3===0)panel(.26,step,x-cell*.32,(f+.5)*step,'towerRose',.11);
+  }
+  for(const x of [.25,length-.25])panel(.45,height-.2,x,height/2,'towerRose',.145);
+  panel(length-.06,.75,length/2,height-.40,'towerRose',.15);
+ }else if(kind==='shop-wing'){
+  for(let i=0;i<count;i++){
+   const x=(i+.5)*cell;
+   panel(cell*.73,2.1,x,1.35,i%3===0?'frontageRollup':'wingGlass',.078);
+   panel(cell*.51,1.1,x,height*.68,'caaGround',.08);
+   panel(.12,1.32,x-cell*.31,height*.68,'frontageFrame',.10);
+  }
+  panel(length-.12,.52,length/2,2.83,'wingSand',.16);
+  panel(length-.12,.28,length/2,height-.21,'frontageFrame',.14);
  }else if(kind==='frontage'){
   for(let i=0;i<count;i++){
    const x=(i+.5)*cell;

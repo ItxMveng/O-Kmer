@@ -3,6 +3,9 @@ import {pilotRoadside} from './poste-pilot.js';
 import {addPosteGarden} from './poste-garden.js';
 
 export const POSTE_VIEW = Object.freeze({x:65,z:-102,eye:1.75,targetX:-132,targetZ:-126,rise:15,fov:47});
+// Pivot from the same ground point. The reference photographs cover the
+// same intersection, but their exact camera positions were not surveyed.
+export const POSTE_RIGHT_VIEW = Object.freeze({...POSTE_VIEW,targetX:-144,targetZ:-249,rise:11,fov:50});
 export const POSTE_STREET_VIEW = Object.freeze({x:74,z:-113,eye:1.78,targetX:-120,targetZ:-164,rise:7,fov:44});
 
 // Photo reference is directional, not a surveyed pose. These details are

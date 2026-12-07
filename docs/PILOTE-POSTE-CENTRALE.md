@@ -60,3 +60,9 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - Le grand panneau porte « UN POINT C’EST BLUE », le slogan de [Blue, la marque mobile de Camtel](https://blue.camtel.cm/). Le dessin publicitaire est original, compatible avec la scène, et ne reprend pas une image officielle de la campagne.
 - Les petits volumes devant les immeubles sont des kiosques stylisés. Un volume cartographié à droite est rendu distinct par ses bandes horizontales, sans lui attribuer une identité non vérifiée. Le côté gauche reçoit des houppiers supplémentaires sur le relief existant.
 - `/?sector=poste-centrale&vue=photo&relief=avant` rétablit l'ancien profil de terrain et les anciens détails intermédiaires au même point de vue.
+
+## Côté droit du carrefour, deux angles
+
+- Références : [rond-point et panneau Blue, janvier 2026](https://commons.wikimedia.org/wiki/File:Poste_Centrale_Yaound%C3%A9_-_9_janvier_2026.jpg), Tchoumegni ; [vue dans l'axe du boulevard, octobre 2017](https://commons.wikimedia.org/wiki/File:Place_Poste_Centrale_Yaound%C3%A9_1.jpg), Frederic PAPY. Elles montrent le même carrefour à des dates et sous des angles différents. La position exacte des photographes n'est pas connue. L'image de 2017 sert à lire les volumes, pas à rétablir les enseignes de l'époque.
+- Le côté droit a cinq traitements sur des emprises OSM existantes : le bloc à bandes au loin, le volume en retrait à rubans vitrés, la tour à encadrements rosés sur l'emprise de Djeuga Appart, et deux fronts commerciaux plus bas. Les détails et hauteurs qui ne sont pas renseignés restent une interprétation.
+- Ouvrir `/?sector=poste-centrale&vue=photo`, puis **F7** pour pivoter vers la droite sans déplacer la caméra. Accès direct : `/?sector=poste-centrale&vue=photo-droite`. **F8** revient au jeu. `&batiments=avant` remet les anciennes façades à droite pour comparaison.

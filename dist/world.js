@@ -92,7 +92,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const foundation=foundationForFootprint(terrain.min,terrain.max);
   const baseY=foundation.baseY;
   b.terrain=terrain;b.baseY=baseY;
-  const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true);
+  const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
   const h=design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
@@ -199,6 +199,12 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]),nx=Math.sin(angle),nz=Math.cos(angle);
     const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,out=insidePolygon(x+nx*.2,z+nz*.2,cap)?-1:1;
     panel(len*.73,2.5,x,baseY+h+2.7,z,materials.caaGlass,angle,nx,nz,out,.10);
+   }
+  }else if(design?.kind==='rose-tower'){
+   const y=baseY+h,x=cx,z=cz;
+   if(insidePolygon(x,z,p)){
+    rect(9,2.1,7,x,y+1.05,z,materials.towerRose);
+    rect(7.7,.32,5.7,x,y+2.18,z,materials.towerIvory);
    }
   }else if(design?.kind==='camtel'){
    const [x,z]=p[0],y=baseY+h;

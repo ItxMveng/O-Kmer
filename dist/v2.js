@@ -3,7 +3,7 @@ import {addPosteContext} from './poste-context.js';
 import {addPosteDetails} from './poste-details.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
-import {POSTE_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
+import {POSTE_VIEW, POSTE_RIGHT_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
 import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
 import {createPosteInterior} from './poste-interior.js';
 import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
@@ -61,8 +61,8 @@ state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=r
 let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null;
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
-const posteFrame=photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','rue'].includes(photoParams.get('vue'));
+let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
+let postePhoto=['photo','photo-droite','rue'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -593,9 +593,16 @@ async function init(){
    rightConcrete:new T.MeshStandardMaterial({color:'#b3a995',roughness:.84,side:T.DoubleSide}),
    rightGlass:new T.MeshStandardMaterial({color:'#434d45',roughness:.41}),
    rightBand:new T.MeshStandardMaterial({color:'#b7a16b',roughness:.82}),
-   rightCrown:new T.MeshStandardMaterial({color:'#6e6c58',roughness:.87})
+   rightCrown:new T.MeshStandardMaterial({color:'#6e6c58',roughness:.87}),
+   wingIvory:new T.MeshStandardMaterial({color:'#d2ceab',roughness:.78,side:T.DoubleSide}),
+   wingGlass:new T.MeshStandardMaterial({color:'#2e5261',roughness:.40,metalness:.12}),
+   wingSand:new T.MeshStandardMaterial({color:'#d1ba79',roughness:.83}),
+   towerIvory:new T.MeshStandardMaterial({color:'#dfd1c7',roughness:.83,side:T.DoubleSide}),
+   towerRose:new T.MeshStandardMaterial({color:'#a04d51',roughness:.76}),
+   towerInset:new T.MeshStandardMaterial({color:'#42484e',roughness:.51}),
+   shopOchre:new T.MeshStandardMaterial({color:'#bd9c6e',roughness:.90,side:T.DoubleSide})
   });
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -916,6 +923,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyV'&&playing&&!overlay&&!e.repeat)toggleView();
  if(e.code==='KeyH'&&playing&&!overlay&&!e.repeat)showHints();
  if(e.code==='KeyM'&&playing&&!e.repeat&&(!overlay||overlay==='fullMap'))setOverlay(overlay==='fullMap'?(overlayReturn==='pausePanel'?'pausePanel':null):'fullMap');
+ if(e.code==='F7'&&playing&&photoActive()&&!overlay&&!e.repeat){e.preventDefault();posteFrame=posteFrame===POSTE_RIGHT_VIEW?POSTE_VIEW:POSTE_RIGHT_VIEW;return;}
  if(e.code==='F8'&&playing&&!overlay&&!interior&&!driving&&!e.repeat&&sectorId===POSTE_PILOT.sector){e.preventDefault();postePhoto=!postePhoto;syncLifeTime();applyDaylight();return;}
  if(e.code==='F9'&&playing&&!e.repeat&&!driving&&!interior){const rz=world?.refZone?.spawnPoint;if(rz){position.set(rz.x,world.surfaceY(rz.x,rz.z),rz.z);toast(referenceName());}}
  if(e.code==='F10'&&!e.repeat&&refDebug){refDebug.visible=!refDebug.visible;toast(refDebug.visible?'Debug zone de référence activé':'Debug désactivé');}
