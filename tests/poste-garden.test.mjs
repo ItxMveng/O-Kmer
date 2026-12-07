@@ -26,7 +26,7 @@ test('greenery is limited to the island, protects walkways, and uses seeded plac
 test('shrubs and tufts are batched instead of creating one mesh per plant',()=>{
  const group=new T.Group();
  const world={roadSurfaceAt:()=>false,blocked:()=>false,groundY:()=>0};
- const plan=addPosteGarden(group,world,[]);
+ const plan=addPosteGarden(group,world,[],[],false);
  const batches=group.children.filter(c=>c.isInstancedMesh);
  assert.equal(batches.length,2);
  assert.deepEqual(batches.map(b=>b.count),[plan.shrubs.length,plan.tufts.length]);

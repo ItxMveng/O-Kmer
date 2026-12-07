@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {growPosteFoliage} from './poste-foliage.js';
 
 export const GARDEN_CENTER=Object.freeze([-4,-85]);
 const GARDEN_IDS=new Set(['221836650','221835255','221833341']);
@@ -82,7 +83,13 @@ export function planPosteGarden(world,protectedSites=[],areas=[]){
   const x=(areas.length?22:GARDEN_CENTER[0])+23*r*Math.cos(a),z=(areas.length?-103:GARDEN_CENTER[1])+27*r*Math.sin(a);
   if(clear(x,z,.42)&&!palms.some(p=>near(x,z,p,1.65))&&!shrubs.some(p=>near(x,z,p,1.2)))tufts.push({x,z,seed:i});
  }
- return {palms,shrubs,tufts};
+ const trees=[];
+ if(areas.length)for(const [i,[tx,tz]] of [[32,-119],[14,-100],[27,-155],[82,-87]].entries()){
+  const choices=[[tx,tz],...[1.5,3,5].flatMap(d=>Array.from({length:8},(_,j)=>[tx+d*Math.cos(j*Math.PI/4),tz+d*Math.sin(j*Math.PI/4)]))];
+  const found=choices.find(([x,z])=>clear(x,z,.85)&&![...palms,...trees].some(p=>near(x,z,p,5.4)));
+  if(found)trees.push({x:found[0],z:found[1],size:5.7+(i%3)*.65});
+ }
+ return {palms,shrubs,tufts,trees};
 }
 
 function paintInstances(group,geometry,list,palette,world,sizes,yOffset=0){
@@ -123,13 +130,16 @@ function makePalm(root,p,world){
   const o=new T.Mesh(g,new T.MeshStandardMaterial({color:['#3e5b29','#597434','#6c8139'][i],side:T.DoubleSide,roughness:.91}));o.castShadow=true;crown.add(o);
  }
 }
-export function addPosteGarden(group,world,protectedSites,areas=[]){
+export function addPosteGarden(group,world,protectedSites,areas=[],organic=true){
  const plan=planPosteGarden(world,protectedSites,areas);
  if(areas.length)addMappedLawn(group,world,areas);
+ if(organic)growPosteFoliage(group,world,plan);
+ else{
  paintInstances(group,new T.IcosahedronGeometry(1,1),plan.shrubs,['#45572f','#526235','#5d703a','#666e3a'],world,
   i=>[.73+noise(i)*.21,.38+noise(i,2)*.28,.63+noise(i,4)*.15],.04);
  paintInstances(group,new T.IcosahedronGeometry(1,0),plan.tufts,['#526138','#6d753b','#758347','#54643c'],world,
   i=>[.33+noise(i)*.15,.17+noise(i,2)*.2,.30+noise(i,4)*.17],.04);
+ }
  plan.palms.forEach(p=>makePalm(group,p,world));
  return plan;
 }

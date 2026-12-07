@@ -46,3 +46,10 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - Le terre-plein a maintenant un palmier principal plus lisible, trois palmiers secondaires prévus, des haies basses par tronçons et de petites touffes. La photo de janvier 2026 sert de référence pour la silhouette et la densité, pas d'inventaire botanique exact.
 - Les plantations de remplacement utilisent les trois contours de jardins déjà cartographiés autour du rond-point (OSM 221836650, 221835255 et 221833341). Leurs emplacements évitent la chaussée, les trottoirs et les points jouables. Les plantations génériques sont retirées uniquement dans ce périmètre pour ne pas se superposer.
 - Comparaison : `/?sector=poste-centrale&vue=photo&verdure=avant` rétablit l'ancien terre-plein dans le même cadrage, tout en conservant les nouvelles façades et le trafic.
+
+## Feuillage détaillé et profondeur de la rue
+
+- Les bordures végétales sont maillées à partir de feuilles individuelles, regroupées par lots. Les houppiers feuillus suivent des branches qui s'étalent en hauteur. On ne rend plus les haies sous forme d'ellipsoïdes.
+- Le fond conserve les emprises OSM. Les hauteurs des bâtiments anonymes non renseignées sont estimées uniquement dans l'arrière-plan du pilote. Les dimensions et profils des bâtiments identifiés ne sont pas modifiés dans cette passe.
+- Des panneaux aux graphismes fictifs et des feux à cycle visuel donnent des repères supplémentaires. Les feux sont décoratifs et ne pilotent pas encore les véhicules.
+- `/?sector=poste-centrale&vue=photo&details=avant` rétablit les anciennes haies et retire les nouveaux détails, sans changer l'angle ni la lumière des captures.

@@ -1,0 +1,89 @@
+import * as T from 'three';
+import {pilotRoadside,POSTE_PILOT} from './poste-pilot.js';
+
+const copy=[
+ {x:-72,z:-105,w:27,h:6,y:6.1,name:'YAOUNDÉ',line:'LA VILLE À VIVRE',color:'#28485e',ink:'#eee1ad',angle:1.75},
+ {x:-69,z:-126,w:9,h:4.7,y:5.2,name:'MOBILITÉ',line:'TOUS EN ROUTE',color:'#42613b',ink:'#e9d454',angle:1.74},
+ {x:23,z:-149,w:5.8,h:3.1,y:4.8,name:'À TABLE',line:'SAVEURS DU QUARTIER',color:'#974f30',ink:'#f7e6be',angle:1.94}
+];
+const signals=[[-53,-66],[45,-74],[48,-126],[-5,-140]];
+export function detailSignalPhase(t,opposed=false){
+ const step=((t%27)+27+(opposed?13:0))%27;
+ return step<10?2:step<12?1:0;
+}
+export function posteHorizonHeight(b,x,z){
+ if(!b||b.tags?.name||b.tags?.height||b.tags?.['building:levels']||
+    ['roof','hut','shed','garage','garages','kiosk'].includes(b.tags?.building)||
+    x< -570||x> -208||z< -300||z>155)return null;
+ const n=Number(b.id);
+ if(!Number.isFinite(n))return null;
+ const rangeX=Math.max(...b.points.map(p=>p[0]))-Math.min(...b.points.map(p=>p[0]));
+ const rangeZ=Math.max(...b.points.map(p=>p[1]))-Math.min(...b.points.map(p=>p[1]));
+ if(rangeX*rangeZ<74)return null;
+ const floors=2+Math.abs(n)%3+(rangeX*rangeZ>480&&n%4===0?1:0);
+ return 2.92*floors+.52;
+}
+export function addPosteDetails(scene,world,protectedSites=[]){
+ const group=new T.Group();scene.add(group);
+ const body=new T.MeshStandardMaterial({color:'#3b403d',roughness:.88});
+ const edge=new T.MeshStandardMaterial({color:'#222b28',roughness:.69});
+ const metal=new T.MeshStandardMaterial({color:'#696d62',roughness:.8});
+ const cube=new T.BoxGeometry(1,1,1);
+ function box(root,x,y,z,w,h,d,m=body){const q=new T.Mesh(cube,m);q.position.set(x,y,z);q.scale.set(w,h,d);root.add(q);return q;}
+ const placements=[],lights=[];
+ const away=(x,z,r=1.8)=>!protectedSites.some(p=>Math.hypot(p.x-x,p.z-z)<r);
+ for(const [i,s] of copy.entries()){
+  // The posts must stand on a clear verge; elevated sign faces may overhang.
+  const p=pilotRoadside(world,[s.x,s.z],{blocked:(x,z)=>!away(x,z,3)||placements.some(q=>Math.hypot(q.x-x,q.z-z)<8),maxDistance:23});
+  if(!p)continue;
+  const root=new T.Group();root.position.set(p.x,world.surfaceY(p.x,p.z),p.z);root.rotation.y=s.angle;group.add(root);
+  for(const a of [-.3,.3]){
+   const localX=s.w*a, px=p.x+localX*Math.cos(s.angle),pz=p.z-localX*Math.sin(s.angle);
+   // Do not install a second support in a lane or building.
+   if(!world.roadSurfaceAt(px,pz)&&!world.blocked(px,pz,.2)&&away(px,pz,2))box(root,localX,s.y*.36,-.22,.21,s.y*.72,.20,metal);
+  }
+  box(root,0,s.y*.40,-.28,.22,s.y*.8,.26);
+  box(root,0,s.y,-.086,s.w+.3,s.h+.3,.23,edge);
+  const c=document.createElement('canvas');c.width=768;c.height=256;
+  const ctx=c.getContext('2d');ctx.fillStyle=s.color;ctx.fillRect(0,0,768,256);
+  if(i===0){
+   ctx.fillStyle='#566c75';ctx.beginPath();ctx.moveTo(0,256);ctx.lineTo(0,0);ctx.lineTo(416,0);ctx.lineTo(259,256);ctx.fill();
+   for(let j=0;j<6;j++){
+    ctx.fillStyle=['#7b8b8b','#677876','#88918a'][j%3];
+    ctx.beginPath();ctx.moveTo(10+j*47,256);ctx.lineTo(49+j*54,163-j*9);ctx.lineTo(132+j*41,256);ctx.fill();
+   }
+  }
+  ctx.strokeStyle=s.ink;ctx.lineWidth=3;ctx.strokeRect(17,17,734,222);
+  ctx.fillStyle=s.ink;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='bold 86px sans-serif';ctx.fillText(s.name,i===0?498:384,103,i===0?494:685);
+  ctx.font='bold 28px sans-serif';ctx.fillText(s.line,i===0?498:384,177,i===0?494:685);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  const face=new T.Mesh(new T.PlaneGeometry(s.w,s.h),new T.MeshStandardMaterial({map:tex,roughness:.92}));
+  face.position.y=s.y;face.position.z=.044;root.add(face);placements.push(p);
+ }
+ const lensGeo=new T.CircleGeometry(.17,16);
+ for(const [i,target] of signals.entries()){
+  const p=pilotRoadside(world,target,{roadId:POSTE_PILOT.roundabout,blocked:(x,z)=>!away(x,z,2.4)||
+    placements.some(q=>Math.hypot(x-q.x,z-q.z)<3),maxDistance:18});
+  if(!p)continue;
+  const root=new T.Group();root.position.set(p.x,world.surfaceY(p.x,p.z),p.z);
+  root.rotation.y=Math.atan2(65-p.x,-102-p.z);
+  group.add(root);
+  box(root,0,1.77,0,.14,3.54,.15,metal);
+  box(root,.20,3.52,0,.60,.10,.10,body);
+  box(root,.43,3.54,0,.52,1.36,.42,edge);
+  const lenses=[];
+  for(const [j,color] of ['#fb3f28','#ffaa2b','#48e989'].entries()){
+   const m=new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0,roughness:.58});
+   const q=new T.Mesh(lensGeo,m);q.position.set(.43,3.97-j*.42,.219);root.add(q);lenses.push(m);
+   box(root,.43,4.14-j*.42,.25,.36,.065,.30,edge);
+  }
+  lights.push({i,lenses});placements.push(p);
+ }
+ return {billboards:placements.length-lights.length,lights:lights.length,update(t){
+  for(const {i,lenses} of lights){
+   const active=detailSignalPhase(t,i%2===1);
+   lenses.forEach((m,k)=>{m.emissiveIntensity=k===active?1.72:0;m.color.set(k===active?['#fc452e','#fcb72c','#49dc76'][k]:['#411b17','#453217','#173b2b'][k]);});
+  }
+ }};
+}

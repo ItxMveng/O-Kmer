@@ -1,3 +1,4 @@
+import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
 import {fitLandmark} from './asset-pack.js';
@@ -92,7 +93,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const baseY=foundation.baseY;
   b.terrain=terrain;b.baseY=baseY;
   const design=posteFacade(b.id,options.posteFacades===true);
-  const h=design?.height??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
+  const h=design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -111,6 +113,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const landmark=landmarkStyle(b.tags);building.visualStatus=landmark?'procedural-typology':'procedural';
   const palette=b.tags.shop||b.tags.amenity?[0,2,5,11,12,13,15,17]:[0,1,2,3,4,6,7,8,9,10,14,16];
   if(design)building.visualStatus='poste-'+design.kind+'-facade';
+  else if(horizon)building.visualStatus='poste-horizon-estimate';
   const wallMat=design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
   const roofMat=design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
   for(let i=0;i<p.length-1;i++){

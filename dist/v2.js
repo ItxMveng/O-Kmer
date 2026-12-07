@@ -1,3 +1,4 @@
+import {addPosteDetails} from './poste-details.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
 import {POSTE_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
@@ -55,7 +56,7 @@ try{
 }catch{}
 
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
-let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null;
+let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null;
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const posteFrame=photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
@@ -563,6 +564,7 @@ async function init(){
   const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const gardenEnabled=artEnabled&&photoParams.get('verdure')!=='avant';
+  const detailEnabled=artEnabled&&photoParams.get('details')!=='avant';
   const gardenAreas=gardenEnabled?posteGardenAreas(landscapeData.areas):[];
   const notGenericPlanting=(x,z)=>gardenEnabled&&(gardenAreas.length?inMappedGarden(x,z,gardenAreas):withinPosteGarden(x,z,1.3));
   if(artEnabled)Object.assign(materials,{
@@ -578,7 +580,7 @@ async function init(){
    frontageFrame:new T.MeshStandardMaterial({color:'#e4ddc6',roughness:.78}),
    frontageRollup:new T.MeshStandardMaterial({color:'#596268',roughness:.80})
   });
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -643,14 +645,19 @@ async function init(){
   document.querySelector('#scene').dataset.additionalGreenery=String(tropicalGroves.count);
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
   if(artEnabled){
-   posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
+   posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,organic:detailEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
    $('scene').dataset.posteArt=String(posteArt.count);
    if(posteArt.planting){
     const planting=posteArt.planting;
-    $('scene').dataset.posteGarden=JSON.stringify(Object.fromEntries(Object.entries(planting).map(([k,v])=>[k,v.length])));
+    $('scene').dataset.posteGarden=JSON.stringify(Object.fromEntries(Object.entries(planting).map(([k,v])=>[k,k==='trees'&&!detailEnabled?0:v.length])));
     const previous=world.blocked;
-    world.blocked=(x,z,r=.35)=>previous(x,z,r)||planting.palms.some(p=>Math.hypot(p.x-x,p.z-z)<r+.28*p.size);
+    world.blocked=(x,z,r=.35)=>previous(x,z,r)||planting.palms.some(p=>Math.hypot(p.x-x,p.z-z)<r+.28*p.size)||
+     detailEnabled&&planting.trees.some(p=>Math.hypot(p.x-x,p.z-z)<r+.32);
    }
+  }
+  if(detailEnabled){
+   posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[])]);
+   $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
   }
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(window.__quartierDebug)window.__quartierDebug.posteTraffic=residents.traffic;
@@ -793,6 +800,7 @@ function frame(ms){
  const sunHeight=Math.max(9,Math.sin((dayHour-6)/14*Math.PI)*75);
  sun.position.set(position.x+(dayHour<12?-55:55),position.y+sunHeight,position.z+30);
  posteArt?.update(ms/1000);
+ posteDetails?.update(ms/1000);
  posteStands?.update(dt,ms/1000,!!overlay||!playing||document.hidden);
  landscape?.update(position.x,position.z,range);groundCover?.update(position.x,position.z,range);tropicalGroves?.update(position.x,position.z,range);
  residents?.update(dt,position,range,!!overlay||!playing||document.hidden,state.life.minute);
@@ -801,7 +809,7 @@ function frame(ms){
  const nearestGrill=streetLife?.sites.filter(s=>s.type==='grill'||s.type==='plantain').reduce((d,s)=>Math.min(d,Math.hypot(s.x-position.x,s.z-position.z)),100)??100;
  ambience.update(playing&&!overlay&&!document.hidden,ambienceMode(),nearestCar,nearestBike,nearestGrill,residents?.people.filter(p=>p.g.visible&&p.g.position.distanceTo(position)<22).length||0);ambience.animalSounds(residents?.fauna.animals,position,ambienceMode());
  sun.target.position.set(position.x,position.y,position.z);
- world.update(position.x,position.z,range);streetLife?.update(position.x,position.z,range);
+ world.update(position.x,position.z,posteDetails&&photoActive()?Math.max(range,520):range);streetLife?.update(position.x,position.z,range);
  if(postePilot)for(const step of ['shop','taxi'])postePilot[step].marker.visible=postePilot.step===step;
  for(const obj of props)obj.visible=obj.position.distanceTo(position)<(obj.userData.treeChunk?Math.min(range,190):range);
 

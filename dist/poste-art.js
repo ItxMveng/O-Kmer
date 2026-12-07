@@ -24,7 +24,7 @@ export function islandTriangles(inner,outer=[]) {
     return [[p,outer[i],outer[j]],[p,outer[j],inner[j]]];
   });
 }
-export function addPosteArt(scene,world,makePerson,{garden=true,protectedSites=[],gardenAreas=[]}={}) {
+export function addPosteArt(scene,world,makePerson,{garden=true,protectedSites=[],gardenAreas=[],organic=true}={}) {
   const group=new T.Group();
   scene.add(group);
   const materials=new Map();
@@ -66,7 +66,7 @@ export function addPosteArt(scene,world,makePerson,{garden=true,protectedSites=[
     const leaves=new T.BufferGeometry();leaves.setAttribute('position',new T.Float32BufferAttribute(verts,3));leaves.computeVertexNormals();
     const crown=new T.Mesh(leaves,mat(i===1?'#465b2a':'#536b31'));crown.castShadow=true;root.add(crown);
   }
-  const planting=garden?addPosteGarden(group,world,protectedSites,gardenAreas):null;
+  const planting=garden?addPosteGarden(group,world,protectedSites,gardenAreas,organic):null;
   if(!garden)POSTE_ART.palm.forEach(([x,z],i)=>palm(x,z,i));
   const people=[],used=[];
   POSTE_ART.stoppingPoints.forEach(([x,z],i)=>{
