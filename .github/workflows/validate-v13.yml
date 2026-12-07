@@ -19,3 +19,11 @@ jobs:
           for f in dist/*.js tools/*.mjs; do node --experimental-default-type=module --check "$f" || exit 1; done
       - name: Regression suite
         run: node --experimental-default-type=module --test tests/*.test.mjs
+
+      - name: Audit production deployment size
+        run: node tools/prepare-deploy.mjs
+      - name: Audit tracked repository files
+        run: |
+          git ls-tree -rl HEAD | sort -k4,4nr | head -40
+          echo 'Tracked Markdown files (excluding legal notices):'
+          git ls-files '*.md' '*.markdown' | grep -Eiv 'license|licence|notice|copyright|attribution|credits' || true
