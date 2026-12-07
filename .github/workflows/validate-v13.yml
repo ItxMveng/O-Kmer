@@ -2,8 +2,8 @@ name: Validate V13
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['dist/**', 'tools/**', 'tests/**', '.github/workflows/validate-v13.yml']
+    branches: [main, develop]
+    paths: ['dist/**', 'tools/**', 'tests/**', 'vercel.json', '.github/workflows/validate-v13.yml']
 permissions:
   contents: read
 jobs:
