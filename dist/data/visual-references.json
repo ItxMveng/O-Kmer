@@ -1,5 +1,5 @@
 {
-  "reviewedAt": "2026-12-04",
+  "reviewedAt": "2026-12-07",
   "references": [
     {
       "url": "https://www.google.com/maps/place/La+force+du+poulet/@3.8499601,11.5213156,17z/",
@@ -65,6 +65,44 @@
         "Activité commerciale sur le trottoir, parasols et marchandises"
       ],
       "limitations": "Référence documentaire, pas une reconstruction du bâtiment exact."
+    },
+    {
+      "name": "Rond-point Express",
+      "url": "https://commons.wikimedia.org/wiki/File:Rond_point_express_21.jpg",
+      "author": "Gtankam",
+      "photoDate": "2018-03-16",
+      "sectors": [
+        "rond-point-express",
+        "biyem-assi"
+      ],
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "limitations": "Vue du carrefour, direction montée Maison Blanche, Jouvence et Acacias."
+    },
+    {
+      "name": "Poste centrale — environnement CNPS",
+      "url": "https://commons.wikimedia.org/wiki/File:Image_de_la_poste_centrale_de_Yaound%C3%A9.jpg",
+      "author": "ADA MBITA",
+      "photoDate": "2020-11-11",
+      "sectors": [
+        "poste-centrale"
+      ],
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "limitations": "Vue du lieu-dit et de l’immeuble CNPS, pas une photographie certifiée de la façade du bureau postal."
+    },
+    {
+      "name": "Musée national",
+      "url": "https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_national.jpg",
+      "author": "Frederic PAPY",
+      "photoDate": "2014-11-07",
+      "sectors": [
+        "poste-centrale",
+        "avenue-kennedy"
+      ],
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "limitations": "Vue de l’ancien palais présidentiel."
     }
   ],
   "reconstruction": "Les couleurs génériques, cours, balcons et accessoires sont des reconstitutions. Les empreintes restent celles d’OpenStreetMap."
