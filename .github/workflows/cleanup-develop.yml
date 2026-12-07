@@ -1,0 +1,48 @@
+name: Clean development branch
+on:
+  workflow_dispatch:
+  push:
+    branches: [develop]
+    paths: ['.github/workflows/cleanup-develop.yml']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Remove obsolete documentation and superseded vegetation sources
+        shell: bash
+        run: |
+          before=$(git ls-files -z | xargs -0 -r stat -c '%s' | awk '{s+=$1} END{print s}')
+          for p in CONCEPTION-V2.md CORRECTIONS_QL.md QUARTIER_LIBRE_V{6,7,8,9,10,11,12}_GUIDE.md docs/jalon-1A/*.md docs/reprise-projet/*.md docs/sprints/sprint-01/*.md; do
+            [ -f "$p" ] || continue
+            if git grep -F -q -- "$(basename "$p")" -- dist tools tests .github ':!.github/workflows/cleanup-develop.yml'; then echo "KEEP referenced: $p"; continue; fi
+            git rm -- "$p"
+          done
+          # Never remove a source model until references in runtime and test tooling have been checked.
+          for p in dist/assets/tree.glb dist/assets/shrub_01; do
+            [ -e "$p" ] || continue
+            if git grep -F -q -- "$(basename "$p")" -- 'dist/*.js' 'dist/*.html' 'dist/*.json' tools tests; then echo "KEEP referenced: $p"; continue; fi
+            git rm -r -- "$p"
+          done
+          after=$(git ls-files -z | xargs -0 -r stat -c '%s' | awk '{s+=$1} END{print s}')
+          echo "Tracked bytes before: $before; after: $after; removed: $((before-after))"
+      - name: Validate changes
+        run: |
+          for f in dist/*.js tools/*.mjs; do node --experimental-default-type=module --check "$f" || exit 1; done
+          node --experimental-default-type=module --test tests/*.test.mjs
+          node tools/prepare-deploy.mjs
+      - name: Commit only validated cleanup
+        run: |
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'V13: remove obsolete documentation and unreferenced vegetation assets'
+          git push origin HEAD:develop
