@@ -440,6 +440,7 @@ function setupSectorUI(paths){
  $('welcomeSectorTitle').textContent=currentSector.name;
  $('sectorSource').textContent=`Données du secteur : ${currentSector.name} · ${data.retrievedDate||'date non renseignée'} · ${data.roads.length} voies et ${data.buildings.length} emprises OSM.`;
  $('sectorDataDownload').href=paths.world;
+ const photos=$('sectorPhotoRefs');if(photos){photos.replaceChildren();fetch('data/visual-references.json').then(r=>r.ok?r.json():null).then(c=>{const refs=(c?.references||[]).filter(r=>r.sectors?.includes(sectorId)&&r.license==='CC BY-SA 4.0');for(const r of refs){const p=document.createElement('p'),a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=r.name;p.append(a,document.createTextNode(' — '+r.author+' · '+r.photoDate+' · '+r.license+'. '+r.limitations));photos.append(p);}}).catch(()=>{});}
  const switchSector=id=>{const target=$(id).value;if(target===sectorId||!cityCatalog.some(p=>p.id===target))return;if(driving||interior||career(state.life).ride){toast('Termine ou annule la course et sors du bâtiment ou du véhicule avant de changer de secteur.');return;}if(ready){if(id==='welcomeSector'){state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;}save();}const url=new URL(location.href);url.searchParams.set('sector',target);location.href=url.href;};
  $('welcomeTravel').onclick=()=>switchSector('welcomeSector');$('pauseTravel').onclick=()=>switchSector('pauseSector');
 }
