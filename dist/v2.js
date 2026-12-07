@@ -514,7 +514,7 @@ async function init(){
   const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
   // Imported districts retain mapped footprints; do not invent houses on unsurveyed ground.
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
-  const visualAssets=await loadRealAssets();
+  const visualAssets=await loadRealAssets({sector:sectorId});
   world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
