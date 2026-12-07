@@ -1,1 +1,12 @@
-{"framework":null,"buildCommand":"node tools/prepare-deploy.mjs","outputDirectory":"public-build","installCommand":"node --version"}
+{
+  "framework": null,
+  "buildCommand": "node tools/prepare-deploy.mjs",
+  "outputDirectory": "public-build",
+  "installCommand": "node --version",
+  "git": {
+    "deploymentEnabled": {
+      "*": false,
+      "main": true
+    }
+  }
+}
