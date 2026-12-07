@@ -1,3 +1,4 @@
+import {POSTE_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
 import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
 import {createPosteInterior} from './poste-interior.js';
 import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
@@ -52,7 +53,12 @@ try{
 }catch{}
 
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
-let interior=null, interiorReturn=null, postePilot=null, posteNear=false;
+let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null;
+const photoParams=new URLSearchParams(location.search);
+const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
+let postePhoto=photoParams.get('vue')==='photo';
+const originalPoste=photoParams.get('style')==='original';
+const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
 let dayHour=14,dayMode='afternoon',lastDay=-1;
@@ -176,7 +182,7 @@ function updateView(moved,dt){const gy=position.y;updateAvatar(moved,dt);camera.
  camera.position.copy(target).addScaledVector(back,distance);camera.position.y=Math.max(camera.position.y,world.surfaceY(camera.position.x,camera.position.z)+.40);camera.lookAt(target);
  if(distance<.8&&avatarRoot)avatarRoot.visible=false;
 }
-function syncLifeTime(){if(dayMode==='cycle'){dayHour=state.life.minute/60;}}
+function syncLifeTime(){if(dayMode==='cycle'){dayHour=postePhoto&&sectorId===POSTE_PILOT.sector?10:state.life.minute/60;}}
 function lifeCommit(message){syncLifeTime();if(Math.abs(dayHour-lastDay)>.03)applyDaylight();save();if(message)toast(message);}
 function locateSite(site){if(!site)return;waypoint={name:site.name,point:[site.x,site.z]};hud();toast('Destination indiquée sur la carte.');}
 function createLifeSites(){lifeSites=[];const school=world.buildings.find(b=>b.tags.name==='Collège Madeleine')||world.buildings.find(b=>b.tags.amenity==='school'),institute=world.buildings.find(b=>b.tags.name==='Insitut Siantou Supérieur')||world.buildings.find(b=>['university','college'].includes(b.tags.amenity));
@@ -552,7 +558,13 @@ async function init(){
   // Imported districts retain mapped footprints; do not invent houses on unsurveyed ground.
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
   const visualAssets=await loadRealAssets({sector:sectorId});
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
+  if(artEnabled)Object.assign(materials,{
+   camtelBrick:new T.MeshStandardMaterial({color:'#8d6054',roughness:.83}),
+   camtelGrid:new T.MeshStandardMaterial({color:'#d2c7b9',roughness:.74}),
+   camtelGlass:new T.MeshStandardMaterial({color:'#34434e',roughness:.32,metalness:.18})
+  });
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -608,7 +620,8 @@ async function init(){
   const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[])];
   tropicalGroves=addTropicalGroves(scene,world,landscapeData.areas,[...hubs,spawn,position,...protectedSites,...(streetLife.sites||[])],materials.grass,visualAssets,landscapeData.trees);
   document.querySelector('#scene').dataset.additionalGreenery=String(tropicalGroves.count);
-  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites);
+  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:48,z:-98}:null);
+  if(artEnabled){posteArt=addPosteArt(scene,world,realPerson);$('scene').dataset.posteArt=String(posteArt.count);}
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   refreshAvatar();
   dayMode='cycle';$('daytime').value='cycle';syncLifeTime();
@@ -720,7 +733,7 @@ function frame(ms){
   }
  }else if(playing){
   if(actions.pausePressed)setOverlay('pausePanel');
-  else{
+  else if(!photoActive()){
    if(!driving)yaw-=actions.lookX*dt*2.2;pitch=Math.max(-1.25,Math.min(1.2,pitch-actions.lookY*dt*1.6));
    if(!driving&&input.keys.has('ArrowLeft'))yaw+=dt*1.5;if(!driving&&input.keys.has('ArrowRight'))yaw-=dt*1.5;
    if(interior){updateInterior(actions,dt);}else if(driving){updateDriving(actions,dt);updateView(0,dt);updateNear();if(actions.interactPressed)interact();}else{
@@ -748,6 +761,7 @@ function frame(ms){
  if(Math.abs(dayHour-lastDay)>.03)applyDaylight();
  const sunHeight=Math.max(9,Math.sin((dayHour-6)/14*Math.PI)*75);
  sun.position.set(position.x+(dayHour<12?-55:55),position.y+sunHeight,position.z+30);
+ posteArt?.update(ms/1000);
  landscape?.update(position.x,position.z,range);groundCover?.update(position.x,position.z,range);tropicalGroves?.update(position.x,position.z,range);
  residents?.update(dt,position,range,!!overlay||!playing||document.hidden,state.life.minute);
  const nearestCar=residents?residents.traffic.agents.filter(a=>!a.g.userData.bike&&a.speed>.1).map(a=>a.g).reduce((d,c)=>Math.min(d,c.position.distanceTo(position)),100):100;
@@ -775,7 +789,15 @@ function frame(ms){
   if(slowWindows>=3){chooseQuality('low');$('quality').value='low';toast('Qualité ajustée pour améliorer la fluidité.');slowWindows=0;}
   frames=0;elapsed=0;
  }
- if(interior){camera.position.copy(interior.position).add(new T.Vector3(0,1.65,0));camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(interior.scene,camera);}else renderer.render(scene,camera);
+ const framing=photoActive();
+ document.body.classList.toggle('postePhoto',framing);
+ if(framing){
+  const v=POSTE_VIEW;
+  photoCamera.aspect=innerWidth/innerHeight;photoCamera.updateProjectionMatrix();
+  photoCamera.position.set(v.x,world.surfaceY(v.x,v.z)+v.eye,v.z);
+  photoCamera.lookAt(v.targetX,world.groundY(v.targetX,v.targetZ)+v.rise,v.targetZ);
+  renderer.render(scene,photoCamera);
+ }else if(interior){camera.position.copy(interior.position).add(new T.Vector3(0,1.65,0));camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(interior.scene,camera);}else renderer.render(scene,camera);
  const renderInfo=renderer.info.render;
  $('scene')?.setAttribute('data-draw-calls',String(renderInfo.calls));
  $('scene')?.setAttribute('data-triangles',String(renderInfo.triangles));
@@ -834,6 +856,7 @@ addEventListener('keydown',e=>{
  if(e.code==='KeyV'&&playing&&!overlay&&!e.repeat)toggleView();
  if(e.code==='KeyH'&&playing&&!overlay&&!e.repeat)showHints();
  if(e.code==='KeyM'&&playing&&!e.repeat&&(!overlay||overlay==='fullMap'))setOverlay(overlay==='fullMap'?(overlayReturn==='pausePanel'?'pausePanel':null):'fullMap');
+ if(e.code==='F8'&&playing&&!overlay&&!interior&&!driving&&!e.repeat&&sectorId===POSTE_PILOT.sector){e.preventDefault();postePhoto=!postePhoto;syncLifeTime();applyDaylight();return;}
  if(e.code==='F9'&&playing&&!e.repeat&&!driving&&!interior){const rz=world?.refZone?.spawnPoint;if(rz){position.set(rz.x,world.surfaceY(rz.x,rz.z),rz.z);toast(referenceName());}}
  if(e.code==='F10'&&!e.repeat&&refDebug){refDebug.visible=!refDebug.visible;toast(refDebug.visible?'Debug zone de référence activé':'Debug désactivé');}
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)&&!overlay)e.preventDefault();

@@ -20,3 +20,10 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - [Vue de l'immeuble Camtel](https://commons.wikimedia.org/wiki/File:Immeuble_Camtel_poste_centrale_Yaound%C3%A9.jpg). Référence à recouper avec une vue récente et une vue de l'autre côté.
 - Les images sont des références externes; elles ne sont ni copiées ni intégrées comme textures. Les volumes existants ne sont pas déclarés photoreconstitués. La boutique, le couloir et la cour sont fictifs.
 - Prochaine validation visuelle : faire reconnaître le secteur sur 30 secondes sans libellé et noter précisément les détails qui aident ou trahissent le lieu.
+
+## Revue visuelle du rond-point
+
+- `/?sector=poste-centrale&vue=photo` : cadrage de revue, sans HUD. Après avoir lancé le jeu, **F8** permet de revenir à l'exploration ou de reprendre le cadrage.
+- `/?sector=poste-centrale&vue=photo&style=original` : même cadrage et éclairage, sans la passe visuelle locale ni le renfort de trafic. Ce mode sert à isoler les changements.
+- Les accents visuels sont le terre-plein, les palmiers, les nuances de la circulation de taxis et la trame du bâtiment Camtel. Le trafic est celui du jeu et varie au fil des secondes. Les groupes sont des personnages fictifs et anonymes.
+- Le cadrage est estimé et la 3D reste interprétée. La géométrie des façades et le point précis de prise de vue ne sont pas un relevé photogrammétrique. Priorité suivante : le front bâti juste derrière l'îlot, encore trop générique.

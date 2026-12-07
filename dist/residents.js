@@ -7,7 +7,7 @@ import {spatialOrder} from './sector-distribution.js';
 import * as T from 'three';
 import {clone} from './vendor/utils/SkeletonUtils.js';
 // Imported detailed meshes replace all primitive placeholder people and cars.
-export async function addResidents(scene,world,hubs,spawn,streetLife,destinations=[]){
+export async function addResidents(scene,world,hubs,spawn,streetLife,destinations=[],trafficFocus=null){
  const namesByRole={woman:['Estelle','Nadine','Sandrine','Mireille','Aïcha','Carine','Grâce','Linda'],man:['Alain','Junior','Fabrice','Brice','Patrick','Serge','Emmanuel','Yannick'],child:['Camille','Alex','Dominique','Sacha']};
  const residentName=(role,i)=>namesByRole[role][Math.abs(i)%namesByRole[role].length];
  const people=[],cars=[],motorcycles=[];
@@ -67,7 +67,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const parked=[...cars,...motorcycles];
  const walkers=people.filter(p=>!p.stationary),walkGraph=makeWalkGraph(walkers,(x,z)=>!world.blocked(x,z,.35)&&!world.roadSurfaceAt(x,z)&&!streetLife?.blocked(x,z,.35));
  walkers.forEach((p,i)=>{p.node=i*2;p.next=i*2+1;p.previous=-1;p.seed=i;p.agent=agentProfile(i);p.homeNode=i*2;p.routine=null;p.route=[];});
- const traffic=addTraffic(scene,world,streetLife,parked,spawn,assets);
+ const traffic=addTraffic(scene,world,streetLife,parked,spawn,assets,trafficFocus);
  const fauna=addNeighborhoodAnimals(scene,world,assets.expansion||[],streetLife?.sites||[],[spawn,...hubs,...occupied]);
  scene.userData.trafficCount=traffic.agents.length;
  scene.userData.population={cars:cars.length,motorcycles:motorcycles.length,pedestrians:people.length};

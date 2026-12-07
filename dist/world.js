@@ -115,6 +115,26 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
+   if(options.camtelFacadeId&&b.id===options.camtelFacadeId&&len>=3){
+    building.visualStatus='photo-inspired-typology';
+    const mx=(a[0]+end[0])/2,mz=(a[1]+end[1])/2;
+    panel(len-.12,h-.15,mx,baseY+h/2,mz,materials.camtelBrick,angle,nx0,nz0,out,.075);
+    const cols=Math.max(2,Math.round(len/2.5)),floors=Math.max(2,Math.round(h/3.2));
+    for(let f=1;f<floors;f++){
+     const y=baseY+h*f/floors;
+     panel(len-.12,.12,mx,y,mz,materials.camtelGrid,angle,nx0,nz0,out,.098);
+     for(let c=0;c<cols;c++){
+      const t=(c+.5)/cols;
+      panel(len/cols*.77,h/floors*.63,a[0]+(end[0]-a[0])*t,y+h/floors*.44,a[1]+(end[1]-a[1])*t,materials.camtelGlass,angle,nx0,nz0,out,.095);
+     }
+    }
+    for(let c=0;c<=cols;c++){
+     const t=c/cols;
+     panel(c===0||c===cols?.28:.095,h-.15,a[0]+(end[0]-a[0])*t,baseY+h/2,a[1]+(end[1]-a[1])*t,materials.camtelGrid,angle,nx0,nz0,out,.108);
+    }
+    rect(len,.24,.14,mx,baseY+h+.04,mz,roofMat,angle);
+    continue;
+   }
    const style=Math.abs(Number(b.id)||index)%7;
    const count=Math.max(1,Math.floor(len/(landmark?.spacing??(style===1?4.3:style===2?2.8:3.3))));
    for(let n=0;n<count;n++){

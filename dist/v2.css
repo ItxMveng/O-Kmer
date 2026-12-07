@@ -1069,3 +1069,17 @@ body.inGame #stick{width:88px;height:88px;left:max(16px,env(safe-area-inset-left
 
 /* V13 model picker */
 .avatarGallery{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.avatarGallery button{min-height:44px;text-align:left;padding:9px 12px;border-radius:8px;background:#233b30;font-size:13px}.avatarGallery button[aria-pressed=true]{border-color:#e5ba65;background:#405345;color:#fff4d2}.studioPreview{background:#c7d5ce;color:#172c24}.studioPreview .eyebrow,.studioPreview .fine{color:#243d31}.studioTools{flex-wrap:wrap}
+
+/* A saved camera angle for reference-photo review, not a separate scene. */
+body.postePhoto.inGame header,
+body.postePhoto.inGame #mission,
+body.postePhoto.inGame #lifeHud,
+body.postePhoto.inGame #mapPanel,
+body.postePhoto.inGame #districtArrival,
+body.postePhoto.inGame #helpToggle,
+body.postePhoto.inGame #controlsHint,
+body.postePhoto.inGame #landmarkHint,
+body.postePhoto.inGame #crosshair,
+body.postePhoto.inGame #interaction,
+body.postePhoto.inGame #toast,
+body.postePhoto.inGame #status{visibility:hidden}
