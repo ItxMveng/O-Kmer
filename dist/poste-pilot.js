@@ -41,7 +41,7 @@ export function posteSpawn(world) {
   const office = world.buildings.find(b => String(b.id) === POSTE_PILOT.postOffice);
   if (!office) return null;
   const x = (office.minX + office.maxX) / 2, z = (office.minZ + office.maxZ) / 2;
-  const point = pilotRoadside(world, [x - 5, z - 32], {roadId: POSTE_PILOT.roundabout});
+  const point = pilotRoadside(world, [x - 5, z - 51], {roadId: POSTE_PILOT.roundabout});
   return point && {...point, yaw: Math.atan2(point.x - x, point.z - z)};
 }
 
