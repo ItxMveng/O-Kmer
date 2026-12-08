@@ -109,3 +109,18 @@ test('the adjusted frontage connects only to the adjoining mapped sidewalk',asyn
  assert.ok(p.walk.flat().every(q=>q[1]>=3));
  assert.equal(planMerinaLink({...scenario,surfaceAt:()=>null},gate),null);
 });
+
+test('the street-side planting borders the hotel entrance without obstructing its flight',async()=>{
+ const {planMerinaApron}=await import('../dist/poste-merina-apron.js');
+ const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+ const world={buildings:data.buildings,roadSegments,surfaceY:()=>0,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
+ const p=planMerinaApron(world);
+ assert.ok(p.beds.length>=3&&p.pots.length>=1);
+ assert.ok(p.beds.every(b=>b.u0>p.gate[1]&&b.d<p.fence[1].d));
+ assert.ok(p.pots.every(b=>p.steps.every(s=>Math.abs(s.u-b.u)>s.half+.25)));
+ const old=planMerinaApron(world,[],{landscaping:false});
+ assert.deepEqual(old.beds,[]);
+ assert.deepEqual(old.pots,[]);
+ assert.deepEqual(old.fence,p.fence);
+ assert.deepEqual(old.steps,p.steps);
+});

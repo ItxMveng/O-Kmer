@@ -3,7 +3,7 @@ import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {MERINA_ID,merinaPlan} from './poste-merina.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
-export function planMerinaApron(world,protectedSites=[],{detail=true,street=true}={}){
+export function planMerinaApron(world,protectedSites=[],{detail=true,street=true,landscaping=true}={}){
  const b=world.buildings.find(o=>String(o.id)===MERINA_ID),model=merinaPlan(b,{street});
  if(!model)return null;
  const n=model.length,a=street?model.end:model.a,e=street?model.a:model.end;
@@ -67,13 +67,32 @@ export function planMerinaApron(world,protectedSites=[],{detail=true,street=true
    parking.push({u:x,d,halfU,halfD,seed,point:at(x,d),y:Math.max(...y)+.15});
   }
  }
- return {at,local,rotation:Math.atan2(nx,nz),fence,gate,paving,awning:coverClear?{...awning,posts}:null,steps,parking};
+ const beds=[],pots=[];
+ if(street&&landscaping&&fence.length===2){
+  // The street photo shows a low hedge left of the door and pots on the
+  // steps' flanks. Keep both away from the narrow pedestrian path.
+  const s=fence[1],d=s.d-.68;
+  for(let u=s.u0+.38;u<s.u1-.70;u+=.76){
+   const u1=Math.min(u+.75,s.u1-.30);
+   if(grid(u,u1,d-.23,d+.23).every(safe))beds.push({u0:u,u1,d});
+  }
+  for(const u of [n*.69-1.69,n*.69+1.69]){
+   for(const d of [1.01,.81,.62]){
+    const p=at(u,d);
+    if(grid(u-.22,u+.22,d-.22,d+.22).every(safe)
+       &&!beds.some(b=>u>=b.u0-.30&&u<=b.u1+.30&&Math.abs(d-b.d)<.48)){
+     pots.push({u,d,point:p});break;
+    }
+   }
+  }
+ }
+ return {at,local,rotation:Math.atan2(nx,nz),fence,gate,paving,awning:coverClear?{...awning,posts}:null,steps,parking,beds,pots};
 }
 
-export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCar=null,street=true}={}){
- const plan=planMerinaApron(world,protectedSites,{detail,street});
+export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCar=null,street=true,landscaping=true}={}){
+ const plan=planMerinaApron(world,protectedSites,{detail,street,landscaping});
  if(!plan)return null;
- const {at,local,rotation,fence,paving,awning,steps}=plan;
+ const {at,local,rotation,fence,paving,awning,steps,beds,pots}=plan;
  const root=new T.Group();root.name='Hôtel Mérina – parvis';scene.add(root);
  const mat=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.83,...props});
  const steel=mat('#303331'),stone=mat('#424641'),chalk=mat('#e2e0d1'),frame=mat('#785e46'),roof=mat('#92683c',{opacity:.63,transparent:true,side:T.DoubleSide});
@@ -128,6 +147,40 @@ export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCa
   car.position.set(x,p.y,z);car.rotation.y=rotation;
   car.name='Voiture garée – Hôtel Mérina';root.add(car);parked.push(p);
  }
+ // Individual folded leaf silhouettes, not solid spheres. One draw call
+ // handles both the flat-topped hedge and the upright leaves near the steps.
+ if(beds.length||pots.length){
+  const blade=new T.BufferGeometry();
+  blade.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.52,.47,0,0,.55,.18,.52,.47,0,0,1.0,0],3));
+  blade.setIndex([0,1,2,0,2,3,1,4,2,2,4,3]);blade.computeVertexNormals();
+  const leaf=new T.InstancedMesh(blade,mat('#fff',{side:T.DoubleSide}),beds.length*92+pots.length*18);
+  const c=['#476033','#526a39','#304a29','#83934c','#627641'].map(k=>new T.Color(k));
+  const o=new T.Object3D();let j=0;
+  const noise=(i,q)=>{const a=Math.sin(i*12.9898+q*78.233)*43758.5453;return a-Math.floor(a);};
+  function plant(x,y,z,w,h,ang,lean,tone){
+   o.position.set(x,y,z);o.rotation.set(lean,ang,.11*Math.sin(j));
+   o.scale.set(w,h,w);o.updateMatrix();leaf.setMatrixAt(j,o.matrix);leaf.setColorAt(j,c[tone]);j++;
+  }
+  const clay=mat('#6a593f'),soil=mat('#474233');
+  for(const b of beds){
+   const w=b.u1-b.u0,u=(b.u0+b.u1)/2,y=world.surfaceY(...at(u,b.d));
+   ppBox(w,.20,.43,u,b.d,y+.10,soil);
+   for(let k=0;k<92;k++){
+    const i=j+19,[x,z]=at(b.u0+w*noise(i,1),b.d+(noise(i,7)-.5)*.37);
+    plant(x,world.surfaceY(x,z)+.23+noise(i,4)*.24,z,.095+noise(i,8)*.055,.10+noise(i,5)*.12,noise(i,2)*6.283,.63+noise(i,3)*.65,i%5);
+   }
+  }
+  for(const p of pots){
+   const [x,z]=p.point,y=world.surfaceY(x,z);
+   const vessel=new T.Mesh(new T.CylinderGeometry(.215,.15,.38,12),clay);
+   vessel.position.set(x,y+.19,z);root.add(vessel);
+   for(let k=0;k<18;k++){
+    const a=6.283*k/18;
+    plant(x+.085*Math.cos(a),y+.32,z+.085*Math.sin(a),.106,.37+.2*noise(k,5),a,.53+.4*noise(k,4),k%5);
+   }
+  }
+  leaf.instanceMatrix.needsUpdate=true;root.add(leaf);
+ }
  // The low sign on the photographed railing is distinct from the roof lettering.
  const s=fence[0];
  if(s){
@@ -154,7 +207,7 @@ export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCa
   if(merged){const mesh=new T.Mesh(merged,m);mesh.receiveShadow=true;root.add(mesh);}
  }
  return {fence:fence.length,paving:paving.length,awning:!!awning,gatePoint:fence[0]?at((plan.gate[0]+plan.gate[1])/2,fence[0].d):null,
-  steps:steps.map(s=>({point:at(s.u,(s.d0+s.d1)/2),y:s.y})),parked:parked.map(p=>p.point),
+  steps:steps.map(s=>({point:at(s.u,(s.d0+s.d1)/2),y:s.y})),parked:parked.map(p=>p.point),beds:beds.length,pots:pots.length,
   support(x,z){
    const [u,d]=local(x,z);
    for(const s of steps)if(Math.abs(u-s.u)<=s.half&&d>=s.d0&&d<=s.d1)return s.y;
@@ -163,6 +216,8 @@ export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCa
   blocked(x,z,r=.35){
    if(fence.some(s=>segmentDistance(x,z,s.a,s.b)<r+.16)||(awning?.posts??[]).some(([a,b])=>Math.hypot(x-a,z-b)<r+.12))return true;
    const [u,d]=local(x,z);
-   return parked.some(p=>Math.abs(u-p.u)<p.halfU+r&&Math.abs(d-p.d)<p.halfD+r);
+   return parked.some(p=>Math.abs(u-p.u)<p.halfU+r&&Math.abs(d-p.d)<p.halfD+r)
+     ||beds.some(b=>u>b.u0-r&&u<b.u1+r&&Math.abs(d-b.d)<.22+r)
+     ||pots.some(p=>Math.hypot(x-p.point[0],z-p.point[1])<.20+r);
   }};
 }

@@ -736,6 +736,7 @@ async function init(){
   if(merinaEnabled&&photoParams.get('parvis-merina')!=='avant'){
    const apron=addMerinaApron(scene,world,[...protectedSites,...hubs,spawn,position],{
     detail:photoParams.get('seuil-merina')!=='avant',street:merinaStreet,
+    landscaping:photoParams.get('plantes-merina')!=='avant',
     makeCar:seed=>realVehicle(seed,false,visualAssets.car,{parked:true}),
    });
    if(apron){
@@ -743,8 +744,8 @@ async function init(){
     world.blocked=(x,z,r=.35)=>previous(x,z,r)||apron.blocked(x,z,r);
     const baseSurface=world.surfaceY;
     world.surfaceY=(x,z)=>Math.max(baseSurface(x,z),apron.support(x,z));
-    const {fence,paving,awning,gatePoint,steps,parked}=apron;
-    $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint,steps,parked});
+    const {fence,paving,awning,gatePoint,steps,parked,beds,pots}=apron;
+    $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint,steps,parked,beds,pots});
     if(photoParams.get('liaison-merina')!=='avant'){
      const link=addMerinaLink(scene,world,gatePoint,(x,z)=>!streetLife.blocked(x,z,.20),{street:merinaStreet});
      if(link){

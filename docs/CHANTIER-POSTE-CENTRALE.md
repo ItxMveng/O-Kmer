@@ -151,3 +151,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - Les abords s’appuient désormais sur le trottoir existant de la rue latérale. La bande inventée vers Many Ewondo n’apparaît plus dans le rendu par défaut. Les distances et l’identification précise du seuil restent une lecture d’images, pas un relevé.
 - `/?sector=poste-centrale&vue=merina-rue` permet d’inspecter le côté rue. Ajouter `&implantation-merina=avant` pour voir l’ancienne implantation depuis ce même point.
 - La version compacte conserve la grille, l’auvent, les marches et l’accès piéton. Les voitures de la passe précédente sont retirées : leur placement n’est pas validé dans la bande plus étroite.
+
+### Mérina : plantations basses au bord de l’entrée
+
+- La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre de la verdure basse derrière la grille à gauche du portail et des pots près de l’escalier. La [galerie officielle](https://hotel-merina.com/fr/galerie) complète les références végétales. Le prototype matérialise des bacs étroits et des pots à feuilles séparées. Les espèces, dimensions et nombre de plants ne sont pas un inventaire.
+- Les plantations sont limitées à l’espace entre façade et grille. Le trottoir, l’ouverture et les marches restent dégagés. La vue `/?sector=poste-centrale&vue=merina-rue` se compare au même point avec `&plantes-merina=avant`.
