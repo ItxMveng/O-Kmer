@@ -1,5 +1,5 @@
 import {isSniCarriageway} from './poste-sni-street.js';
-import {sniPlan,sniPanelPlan} from './poste-sni.js';
+import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
 import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
@@ -126,15 +126,15 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
      const f=sniPanelPlan(len,H,isPodium);if(!f)continue;
      const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
      const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+     const finish=sniTowerFinish(isPodium,options.posteSniDarkGlass!==false);
      const low=f.bottom,high=f.top-(isPodium ? .26 : .17);
-     panel(len-.16,high-low,mx,y+(high+low)/2,mz,materials.sniGlass(f,nx*out<-.15||nz*out>.2),angle,nx,nz,out,.105);
+     panel(len-.16,high-low,mx,y+(high+low)/2,mz,materials.sniGlass(f,nx*out<-.15||nz*out>.2,finish.darkGlass),angle,nx,nz,out,.105);
      // Continuous painted fins are volumes, not bands baked into the windows.
-     const standOff=isPodium ? .198 : .37, deep=isPodium ? .46 : .64;
      const bottom=isPodium ? .47 : -.12,top=H+(isPodium?-.18:sni.crest);
      for(let j=0;j<=f.n;j++){
       if(j===0&&isPodium)continue; // do not stack two plinth fins at a shared corner.
       const along=Math.max(.16,Math.min(len-.16,f.margin+j*f.step)),t=along/len;
-      rect(isPodium ? .27 : .22,top-bottom,deep,a[0]+t*dx+nx*out*standOff,y+(top+bottom)/2,a[1]+t*dz+nz*out*standOff,materials.sniFin,angle);
+      rect(finish.width,top-bottom,finish.depth,a[0]+t*dx+nx*out*finish.standOff,y+(top+bottom)/2,a[1]+t*dz+nz*out*finish.standOff,materials.sniFin,angle);
      }
     }
    }

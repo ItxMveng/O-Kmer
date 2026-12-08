@@ -50,3 +50,13 @@ test('the revised shaft has a broad street-facing window wall and a short return
  assert.ok(span(next.tower,3,2)<span(old.tower,3,2)*.55);
  assert.ok(sniPanelPlan(span(next.tower,0,3),next.height-next.podium).n>=15);
 });
+
+test('the tower finish reduces glare and fin bulk without restyling the plinth or moving the glass plane',async()=>{
+ const {sniTowerFinish}=await import('../dist/poste-sni.js');
+ const old=sniTowerFinish(false,false),now=sniTowerFinish(false,true);
+ assert.equal(old.darkGlass,false);
+ assert.equal(now.darkGlass,true);
+ assert.ok(now.width<old.width&&now.depth<old.depth);
+ assert.ok(Math.abs((now.standOff-now.depth/2)-(old.standOff-old.depth/2))<.002);
+ assert.deepEqual(sniTowerFinish(true,true),sniTowerFinish(true,false));
+});

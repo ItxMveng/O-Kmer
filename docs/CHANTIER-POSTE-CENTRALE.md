@@ -106,3 +106,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - Sur la [vue de rue de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) (CC BY-SA 4.0) et la [photo de la tour publiée par Osidimbea](https://www.osidimbea.cm/entreprises/a-capitaux-publics/sni/), les grandes travées vitrées occupent la façade et le flanc à droite se lit en retrait. Le prototype donnait l’impression inverse. Le volume supérieur est redistribué à l’intérieur du même socle : façade à travées plus large, retour plus court. Les proportions sont ajustées à la lecture des photos, pas issues d’un relevé des étages.
 - Le socle cartographié, la hauteur, le terrain, la voirie et l’enseigne sont inchangés. Dans `/?sector=poste-centrale&vue=sni-reference`, ajouter `&tour-sni=avant` pour comparer la version précédente à caméra identique.
+
+### Tour SNI : contraste des vitres et des ailettes
+
+- La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) et la [vue publiée par Osidimbea](https://www.osidimbea.cm/entreprises/a-capitaux-publics/sni/) montrent des vitres sombres, de petites variations de teinte par étage et les ailettes claires. Le jeu réduit les reflets des vitres, redessine ces variations et amincit les ailettes pour mieux lire les travées. Cela ne reproduit pas toutes les conditions de lumière des photos. Les textures restent générées, sans photo importée.
+- Dans `/?sector=poste-centrale&vue=sni-reference`, ajouter `&vitrage-sni=avant` pour retrouver le rendu précédent, sans modifier la caméra, le socle ni la géométrie principale de la tour.

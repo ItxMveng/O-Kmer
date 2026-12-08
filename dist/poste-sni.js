@@ -29,26 +29,36 @@ export function sniCamera(world){
  return null;
 }
 
+// Tune only the upper façade. The plinth keeps its own rendering, and
+// the older finish can be compared from the same camera.
+export function sniTowerFinish(podium,enabled){
+ if(podium)return {width:.27,depth:.46,standOff:.198,darkGlass:false};
+ if(!enabled)return {width:.22,depth:.64,standOff:.37,darkGlass:false};
+ return {width:.17,depth:.45,standOff:.276,darkGlass:true};
+}
+
 export function sniMaterials(){
  const cache=new Map();
- function sniGlass({n,rows},blue){
-  const key=[n,rows,+blue].join(':');
+ function sniGlass({n,rows},blue,dark=false){
+  const key=[n,rows,+blue,+dark].join(':');
   if(cache.has(key))return cache.get(key);
   const c=document.createElement('canvas');c.width=512;c.height=512;
   const g=c.getContext('2d'),cw=512/n,rh=512/rows;
-  g.fillStyle=blue?'#25313b':'#1a2631';g.fillRect(0,0,512,512);
+  g.fillStyle=dark?'#141c24':blue?'#25313b':'#1a2631';g.fillRect(0,0,512,512);
   for(let f=0;f<rows;f++){
    for(let j=0;j<n;j++){
     const seed=(j*31+f*17)%47, x=j*cw, y=f*rh;
     g.fillStyle=blue?'#334553':'#26333c';
     if(seed<5)g.fillStyle=blue?'#564d43':'#4c453e';
     else if(seed>35)g.fillStyle=blue?'#43515a':'#303a43';
+    if(dark)g.fillStyle=seed<3?'#3b3732':seed>38?'#263645':blue?'#1a2531':'#17222c';
     g.fillRect(x+1.9,y+3,cw-3.8,rh*.70);
-    g.fillStyle=blue?'#293440':'#202b32';g.fillRect(x+1.9,y+rh*.78,cw-3.8,rh*.20);
+    g.fillStyle=dark?'#1e2a35':blue?'#293440':'#202b32';g.fillRect(x+1.9,y+rh*.78,cw-3.8,rh*.20);
    }
   }
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  const m=new T.MeshStandardMaterial({map,metalness:.10,roughness:.43});
+  const m=dark?new T.MeshPhysicalMaterial({map,metalness:.02,roughness:.70,specularIntensity:.18}):
+   new T.MeshStandardMaterial({map,metalness:.10,roughness:.43});
   m.userData.noFacadeShadow=true;cache.set(key,m);return m;
  }
  const make=(color,side=T.FrontSide)=>new T.MeshStandardMaterial({color,roughness:.80,side});
