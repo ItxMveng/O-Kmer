@@ -633,9 +633,10 @@ async function init(){
   if(sniEnabled)Object.assign(materials,sniMaterials());
   const officeEnabled=artEnabled&&photoParams.get('poste')!=='avant';
   if(officeEnabled)materials.posteTile=officeWallMaterials();
+  const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteMerina:merinaEnabled,posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -734,7 +735,7 @@ async function init(){
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
   if(merinaEnabled&&photoParams.get('parvis-merina')!=='avant'){
    const apron=addMerinaApron(scene,world,[...protectedSites,...hubs,spawn,position],{
-    detail:photoParams.get('seuil-merina')!=='avant',
+    detail:photoParams.get('seuil-merina')!=='avant',street:merinaStreet,
     makeCar:seed=>realVehicle(seed,false,visualAssets.car,{parked:true}),
    });
    if(apron){
@@ -745,7 +746,7 @@ async function init(){
     const {fence,paving,awning,gatePoint,steps,parked}=apron;
     $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint,steps,parked});
     if(photoParams.get('liaison-merina')!=='avant'){
-     const link=addMerinaLink(scene,world,gatePoint,(x,z)=>!streetLife.blocked(x,z,.20));
+     const link=addMerinaLink(scene,world,gatePoint,(x,z)=>!streetLife.blocked(x,z,.20),{street:merinaStreet});
      if(link){
       const ext=world.surfaceY;
       world.surfaceY=(x,z)=>Math.max(ext(x,z),link.support(x,z));

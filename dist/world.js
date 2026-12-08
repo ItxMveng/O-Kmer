@@ -1,4 +1,4 @@
-import {merinaPlan,merinaFront} from './poste-merina.js';
+import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
 import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
@@ -102,7 +102,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const office=options.posteOffice?officeFrontPlan(b):null;
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
-  const merina=options.posteMerina?merinaPlan(b):null;
+  const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
   const h=merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
@@ -125,12 +125,27 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    for(let i=0;i<q.length-1;i++){
     const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
     wall(a,e,baseY,h,m.shell);
-    if(i!==merina.front)continue;
+   }
+   {
+    const a=merina.a,e=merina.end,dx=e[0]-a[0],dz=e[1]-a[1],len=merina.length;
     const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
     const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
     for(const f of merinaFront(len,h)){
-     const t=f.x/len;
-     panel(f.w,f.h,a[0]+dx*t,baseY+f.y,a[1]+dz*t,m[f.mat],angle,nx,nz,out,f.depth);
+     const u=merina.street?len-f.x:f.x,lo=u-f.w/2,hi=u+f.w/2;
+     const cuts=merina.street&&f.mat!=='sign'?[lo,...[17.78,23.25].filter(v=>v>lo&&v<hi),hi]:[lo,hi];
+     for(let j=1;j<cuts.length;j++){
+      const left=cuts[j-1],right=cuts[j],mid=(left+right)/2,t=mid/len;
+      const d=merina.street?(f.mat==='sign'?1.25:merinaStreetProjection(mid)+.065):0;
+      const geo=new T.PlaneGeometry(right-left,f.h);
+      const uv=geo.attributes.uv;
+      if(cuts.length>2)for(let k=0;k<uv.count;k++){
+       const q=uv.getX(k),offset=out===1?left-lo:hi-right;
+       uv.setX(k,(offset+q*(right-left))/f.w);
+      }
+      geo.rotateY(angle+(out<0?Math.PI:0));
+      geo.translate(a[0]+dx*t+nx*out*(f.depth+d),baseY+f.y,a[1]+dz*t+nz*out*(f.depth+d));
+      add(geo,m[f.mat],mx,mz);
+     }
     }
    }
    continue;

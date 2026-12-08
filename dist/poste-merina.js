@@ -5,30 +5,38 @@ export const MERINA_ID='192838868';
 export const MERINA_HEIGHT=16.95;
 export const MERINA_EDGE=8;
 
-export function merinaPlan(b){
+export function merinaPlan(b,{street=true}={}){
  if(!b||String(b.id)!==MERINA_ID||b.points?.length!==17)return null;
- const a=b.points[MERINA_EDGE],end=b.points[MERINA_EDGE+1];
+ const front=street?4:MERINA_EDGE;
+ // Aerial imagery shows the entrance side along the short local street.
+ // The small mapped jogs remain in the collider; the cladding spans the street elevation.
+ const a=b.points[front],end=b.points[street?15:MERINA_EDGE+1];
  const length=Math.hypot(end[0]-a[0],end[1]-a[1]);
- if(length<19||length>22)return null;
- return {points:b.points,height:MERINA_HEIGHT,front:MERINA_EDGE,length};
+ if(street?(length<28||length>32):(length<19||length>22))return null;
+ return {points:b.points,height:MERINA_HEIGHT,front,length,a,end,street};
+}
+
+export function merinaStreetProjection(u){
+ // Short mapped projection between the two door/window bays.
+ return u>=17.78&&u<=23.25?1.18:0;
 }
 
 export function merinaFront(length,h=MERINA_HEIGHT){
- const face=[];
+ const face=[],sx=length/20.62;
  const add=(mat,x,y,w,height,depth=.03)=>face.push({mat,x,y,w,h:height,depth});
  add('seams',length*.50,h*.50,length-.06,h-.06,.04);
  add('cap',length*.50,h-.79,length-.02,1.58,.22);
  // Five grouped stacks on the photographed wing, with five visible rows.
  for(const [i,t] of [.105,.307,.50,.686,.886].entries()){
-  const x=length*t,w=i===2?2.16:2.33;
+  const x=length*t,w=(i===2?2.16:2.33)*sx;
   add('trim',x,9.43,w,11.50,.09);
   add('trim',x,h-.79,w+.04,1.58,.27);
   for(let row=0;row<5;row++){
    const y=4.75+2.14*row;
-   const cols=i===2?[-.71,.71]:[-.47,.47];
+   const cols=(i===2?[-.71,.71]:[-.47,.47]).map(x=>x*sx);
    for(const dx of cols){
-    add('glass',x+dx,y,i===2?.37:.79,1.09,.12);
-    add('vents',x+dx,y+.60,i===2?.37:.79,.39,.13);
+    add('glass',x+dx,y,(i===2?.37:.79)*sx,1.09,.12);
+    add('vents',x+dx,y+.60,(i===2?.37:.79)*sx,.39,.13);
    }
   }
  }
@@ -42,11 +50,11 @@ export function merinaFront(length,h=MERINA_HEIGHT){
 
 export function merinaCamera(world){
  if(!world.buildings.some(b=>String(b.id)===MERINA_ID))return null;
- const targets=[[221,-48.9],[223,-53.25],[226,-51.8],[218,-49.0]];
+ const targets=[[182.5,-12.1],[181.8,-11.6],[185.5,-12.0],[181.1,-15.0]];
  for(const [x,z] of targets)if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.60))
-  return {x,z,eye:1.75,targetX:223.1,targetZ:-28.5,rise:7.8,fov:54,minAspect:4/3};
+  return {x,z,eye:1.75,targetX:199.5,targetZ:-22.1,rise:8.0,fov:67,minAspect:4/3};
  const p=pilotRoadside(world,targets[0],{maxDistance:10});
- return p?{x:p.x,z:p.z,eye:1.75,targetX:223.1,targetZ:-28.5,rise:7.8,fov:54,minAspect:4/3}:null;
+ return p?{x:p.x,z:p.z,eye:1.75,targetX:199.5,targetZ:-22.1,rise:8.0,fov:67,minAspect:4/3}:null;
 }
 
 export function merinaMaterials(){

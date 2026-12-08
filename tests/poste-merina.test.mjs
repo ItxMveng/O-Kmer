@@ -29,7 +29,7 @@ test('the Mérina camera observes the facade from the roadside and not the carri
  const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
  const world={buildings:data.buildings,roadSegments,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
  const p=merinaCamera(world);
- assert.ok(p&&p.z<p.targetZ);
+ assert.ok(p&&p.x<p.targetX);
  assert.equal(world.blocked(p.x,p.z),false);
  assert.equal(world.roadSurfaceAt(p.x,p.z),false);
  assert.equal(merinaCamera({...world,buildings:[]}),null);
@@ -39,7 +39,7 @@ test('the forecourt keeps a gap towards the photographed entrance and does not p
  const {planMerinaApron}=await import('../dist/poste-merina-apron.js');
  const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
  const world={buildings:data.buildings,roadSegments,surfaceY:()=>0,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
- const p=planMerinaApron(world);
+ const p=planMerinaApron(world,[],{street:false});
  assert.ok(p.awning&&p.paving.length>=25);
  assert.equal(p.fence.length,2);
  assert.ok(p.gate[1]-p.gate[0]>2.5);
@@ -59,7 +59,7 @@ test('the Mérina steps ascend from the clear gate and parking stays on the apro
  const {planMerinaApron}=await import('../dist/poste-merina-apron.js');
  const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
  const world={buildings:data.buildings,roadSegments,surfaceY:()=>0,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
- const p=planMerinaApron(world);
+ const p=planMerinaApron(world,[],{street:false});
  assert.equal(p.steps.length,6);
  assert.equal(p.parking.length,2);
  assert.ok(p.steps.every((s,i)=>s.y>(p.steps[i-1]?.y??0)&&s.corners.every(c=>!world.roadSurfaceAt(...c)&&!world.blocked(...c))));
@@ -67,7 +67,7 @@ test('the Mérina steps ascend from the clear gate and parking stays on the apro
   assert.ok(park.u+park.halfU<p.gate[0]);
   assert.ok(park.d+park.halfD<p.fence[0].d);
  }
- const old=planMerinaApron(world,[],{detail:false});
+ const old=planMerinaApron(world,[],{detail:false,street:false});
  assert.deepEqual(old.steps,[]);
  assert.deepEqual(old.parking,[]);
  assert.equal(old.paving.length,p.paving.length);
@@ -77,12 +77,35 @@ test('the new curb and link from the Mérina gate stay on the hotel side of the 
  const {planMerinaLink}=await import('../dist/poste-merina-link.js');
  const gate=[19,18], road={id:'204406544',a:[0,0],b:[44,0],width:7};
  const world={roadSegments:[road],roadSurfaceAt:(_x,z)=>Math.abs(z)<3.5,blocked:()=>false};
- const p=planMerinaLink(world,gate);
+ const p=planMerinaLink(world,gate,undefined,{street:false});
  assert.ok(p.slabs.length>=6&&p.walk.length>=10);
  assert.deepEqual(p.centers[0],gate);
  assert.ok(p.centers.at(-1)[1]>3.5&&p.centers.at(-1)[1]<6);
  assert.ok([...p.slabs,...p.walk].flat().every(q=>q[1]>3.5));
- assert.equal(planMerinaLink(world,gate,(_x,z)=>z>11||z<9),null);
- assert.equal(planMerinaLink({...world,roadSegments:[{...road,id:'fake'}]},gate),null);
+ assert.equal(planMerinaLink(world,gate,(_x,z)=>z>11||z<9,{street:false}),null);
+ assert.equal(planMerinaLink({...world,roadSegments:[{...road,id:'fake'}]},gate,undefined,{street:false}),null);
  assert.equal(planMerinaLink(world,null),null);
+});
+
+test('the aerial-checked elevation faces Rue 1.031 and preserves the mapped footprints',()=>{
+ const next=merinaPlan(b),old=merinaPlan(b,{street:false});
+ assert.strictEqual(next.points,old.points);
+ assert.equal(next.height,old.height);
+ const r=data.roads.find(o=>o.id==='816266272');
+ const gap=p=>Math.min(...r.points.slice(1).map((end,i)=>segmentDistance(...p,r.points[i],end)));
+ const mid=p=>[(p.a[0]+p.end[0])/2,(p.a[1]+p.end[1])/2];
+ assert.ok(gap(mid(next))<7);
+ assert.ok(gap(mid(old))>20);
+});
+
+test('the adjusted frontage connects only to the adjoining mapped sidewalk',async()=>{
+ const {planMerinaLink}=await import('../dist/poste-merina-link.js');
+ const gate=[12,5.4],road={id:'816266272',a:[0,0],b:[30,0],width:6};
+ const scenario={roadSegments:[road],roadSurfaceAt:(_x,z)=>Math.abs(z)<3,blocked:()=>false,
+  surfaceAt:(_x,z)=>z>=3&&z<4.4?{sidewalk:true,id:road.id}:null};
+ const p=planMerinaLink(scenario,gate);
+ assert.ok(p); assert.deepEqual(p.centers[0],gate);
+ assert.ok(p.walk.length&&p.slabs.length===0);
+ assert.ok(p.walk.flat().every(q=>q[1]>=3));
+ assert.equal(planMerinaLink({...scenario,surfaceAt:()=>null},gate),null);
 });

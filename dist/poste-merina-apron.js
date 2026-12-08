@@ -3,10 +3,10 @@ import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {MERINA_ID,merinaPlan} from './poste-merina.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
-export function planMerinaApron(world,protectedSites=[],{detail=true}={}){
- const b=world.buildings.find(o=>String(o.id)===MERINA_ID),model=merinaPlan(b);
+export function planMerinaApron(world,protectedSites=[],{detail=true,street=true}={}){
+ const b=world.buildings.find(o=>String(o.id)===MERINA_ID),model=merinaPlan(b,{street});
  if(!model)return null;
- const n=model.length,a=model.points[model.front],e=model.points[model.front+1];
+ const n=model.length,a=street?model.end:model.a,e=street?model.a:model.end;
  const ux=(e[0]-a[0])/n,uz=(e[1]-a[1])/n;
  const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2;
  const flip=insidePolygon(mx+uz*.2,mz-ux*.2,b.points)?-1:1;
@@ -20,20 +20,23 @@ export function planMerinaApron(world,protectedSites=[],{detail=true}={}){
  };
  const gate=[n*.615,n*.765];
  const fence=[];
- for(const d of [6.8,6.1,5.5]){
-  const sections=[[.58,gate[0]],[gate[1],n-.58]];
-  if(!sections.every(([x,y])=>grid(x,y,d-.25,d+.25).every(safe)))continue;
+ for(const d of (street?[1.72,1.58,1.45,1.88,2.1]:[6.8,6.1,5.5])){
+  const half=street?.13:.25;
+  const sections=street?[[gate[0]-7.4,gate[0]],[gate[1],n-.74]]:[[.58,gate[0]],[gate[1],n-.58]];
+  if(!sections.every(([x,y])=>grid(x,y,d-half,d+half).every(safe)))continue;
   for(const [x,y] of sections)fence.push({a:at(x,d),b:at(y,d),u0:x,u1:y,d});
   break;
  }
  const paving=[];
- for(let u=.48;u<n-1.10;u+=1.2)for(let d=.54;d<6.02;d+=1.0){
-  const q=[at(u,d),at(u+1.20,d),at(u+1.20,d+1.00),at(u,d+1.00)];
-  if([...q,at(u+.60,d+.50)].every(safe))paving.push(q);
+ for(let u=.48;u<n-1.10;u+=1.2)for(let d=.54;d<(street?2.20:6.02);d+=1.0){
+  const end=Math.min(d+1,street?2.56:6.54);
+  const q=[at(u,d),at(u+1.20,d),at(u+1.20,end),at(u,end)];
+  if([...q,at(u+.60,(d+end)/2)].every(safe))paving.push(q);
  }
  // Approximate the terrace cover shown in the hotel's entrance photos.
- const awning={u0:1.04,u1:n*.508,d0:.23,d1:3.58,y:(b.baseY??world.surfaceY(mx,mz))+3.12};
+ const awning={u0:street?n*.42:1.04,u1:street?n*.565:n*.508,d0:street?.56:.23,d1:street?1.32:3.58,y:(b.baseY??world.surfaceY(mx,mz))+3.12};
  const posts=[awning.u0+.1,awning.u1-.1].map(u=>at(u,awning.d1-.16));
+ if(street)awning.y=Math.min(awning.y,Math.min(...posts.map(p=>world.surfaceY(...p)+3.7)));
  const coverClear=grid(awning.u0,awning.u1,awning.d0+.18,awning.d1).every(safe)&&posts.every(([x,z])=>{
   const h=awning.y-world.surfaceY(x,z);
   return h>2.2&&h<4.2;
@@ -41,7 +44,7 @@ export function planMerinaApron(world,protectedSites=[],{detail=true}={}){
  const steps=[],parking=[];
  const local=(x,z)=>[(x-a[0])*ux+(z-a[1])*uz,(x-a[0])*nx+(z-a[1])*nz];
  if(detail&&fence.length){
-  const u=n*.69,half=1.30,outer=2.76,inner=.33,count=6;
+  const u=n*.69,half=1.30,outer=street?fence[0].d-.13:2.76,inner=street?.46:.33,count=6;
   const bottom=world.surfaceY(...at(u,outer));
   const top=Math.max(bottom+.74,Math.min(bottom+.96,(b.baseY??bottom)+.78));
   const bands=Array.from({length:count},(_,i)=>{
@@ -54,11 +57,11 @@ export function planMerinaApron(world,protectedSites=[],{detail=true}={}){
   if(samples.every(safe)&&bands.every(s=>world.surfaceY(...at(u,(s.d0+s.d1)/2))<s.y-.02)){
    for(const s of bands)steps.push({...s,bottom:Math.min(bottom,...s.corners.map(p=>world.surfaceY(...p)))-.04});
   }
-  for(const [x,seed] of [[2.93,6],[8.14,3]]){
-   const d=fence[0].d-1.28,halfU=2.27,halfD=.95;
+  for(const [x,seed] of (street?[[15.5,6],[26.1,3]]:[[2.93,6],[8.14,3]])){
+   const d=street?fence[0].d-.82:fence[0].d-1.28,halfU=2.27,halfD=.82;
    const footprint=[-halfU,0,halfU].flatMap(a=>[-halfD,0,halfD].map(b=>at(x+a,d+b)));
-   if(x+halfU>gate[0]-.75||x-halfU<.5||d-halfD<3.6||!footprint.every(safe))continue;
-   if(footprint.some(q=>!paving.some(poly=>insidePolygon(...q,poly)||poly.some((p,i)=>segmentDistance(...q,p,poly[(i+1)%poly.length])<.025))))continue;
+   if(x+halfU>gate[0]-.75||x-halfU<.5||d-halfD<(street?.20:3.6)||!footprint.every(safe))continue;
+   if(!street&&footprint.some(q=>!paving.some(poly=>insidePolygon(...q,poly)||poly.some((p,i)=>segmentDistance(...q,p,poly[(i+1)%poly.length])<.025))))continue;
    const y=footprint.map(p=>world.surfaceY(...p));
    if(Math.max(...y)-Math.min(...y)>.29)continue;
    parking.push({u:x,d,halfU,halfD,seed,point:at(x,d),y:Math.max(...y)+.15});
@@ -67,8 +70,8 @@ export function planMerinaApron(world,protectedSites=[],{detail=true}={}){
  return {at,local,rotation:Math.atan2(nx,nz),fence,gate,paving,awning:coverClear?{...awning,posts}:null,steps,parking};
 }
 
-export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCar=null}={}){
- const plan=planMerinaApron(world,protectedSites,{detail});
+export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCar=null,street=true}={}){
+ const plan=planMerinaApron(world,protectedSites,{detail,street});
  if(!plan)return null;
  const {at,local,rotation,fence,paving,awning,steps}=plan;
  const root=new T.Group();root.name='Hôtel Mérina – parvis';scene.add(root);
@@ -132,7 +135,7 @@ export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCa
   ctx.fillStyle='#212424';ctx.fillRect(0,0,512,144);ctx.textAlign='center';ctx.fillStyle='#e7ae4b';ctx.font='bold 54px Georgia';ctx.fillText('MERINA HOTEL',256,73);ctx.font='42px Arial';ctx.fillText('★★★★',256,119);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
   const [x,z]=at((s.u0+s.u1)/2,s.d+.072);
-  const sign=new T.Mesh(new T.PlaneGeometry(4.0,1.0),mat('#fff',{map:t}));
+  const sign=new T.Mesh(new T.PlaneGeometry(Math.min(4.0,s.u1-s.u0-.18),1.0),mat('#fff',{map:t}));
   sign.position.set(x,world.surfaceY(x,z)+1.15,z);sign.rotation.y=rotation;root.add(sign);
  }
  // The repeated steel bars and finials render in one batch per material.

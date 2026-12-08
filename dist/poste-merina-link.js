@@ -2,17 +2,40 @@ import * as T from 'three';
 import {MERINA_ID,merinaCamera} from './poste-merina.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
-const ROAD='204406544';
+const OLD_ROAD='204406544';
+const LOCAL_ROAD='816266272';
 export const MERINA_LINK_HEIGHT=.112;
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 
 // The photo confirms a warm pavement/curb on the hotel side, not its exact
 // dimensions. Use the mapped carriageway edge but do not add a crossing.
-export function planMerinaLink(world,gate,clear=()=>true){
+export function planMerinaLink(world,gate,clear=()=>true,{street=true}={}){
  if(!gate)return null;
+ if(street){
+  const known=world.roadSegments.filter(r=>String(r.id)===LOCAL_ROAD);
+  // Connect directly to the existing raised sidewalk once the entrance faces
+  // its local road. The rest of the block retains the mapped road surfaces.
+  const targets=[];
+  for(let i=0;i<32;i++)for(let d=.4;d<=4.2;d+=.22){
+   const a=i*Math.PI/16,p=[gate[0]+Math.cos(a)*d,gate[1]+Math.sin(a)*d];
+   const surf=world.surfaceAt?.(...p);
+   if(surf?.sidewalk&&String(surf.id)===LOCAL_ROAD)targets.push({p,d});
+  }
+  targets.sort((a,b)=>a.d-b.d);
+  for(const {p,d} of targets){
+   if(!known.some(r=>segmentDistance(...p,r.a,r.b)<r.width/2+1.5))continue;
+   const nx=(p[1]-gate[1])/d,nz=-(p[0]-gate[0])/d,n=Math.ceil(d/.22);
+   const centers=Array.from({length:n+1},(_,i)=>mix(gate,p,i/n));
+   const edges=a=>[[a[0]+nx*.48,a[1]+nz*.48],[a[0]-nx*.48,a[1]-nz*.48]];
+   if(!centers.every(a=>[a,...edges(a)].every(q=>!world.roadSurfaceAt(...q)&&!world.blocked(...q,.1)&&clear(...q))))continue;
+   const walk=[]; for(let i=1;i<centers.length;i++){const [a,b]=edges(centers[i-1]),[c,d]=edges(centers[i]);walk.push([a,c,d,b]);}
+   return {slabs:[],walk,curb:[],endpoint:p,centers};
+  }
+  return null;
+ }
  const ok=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.15)&&clear(x,z);
  const [gx,gz]=gate;
- const segments=world.roadSegments.filter(r=>String(r.id)===ROAD)
+ const segments=world.roadSegments.filter(r=>String(r.id)===OLD_ROAD)
   .sort((a,b)=>segmentDistance(gx,gz,a.a,a.b)-segmentDistance(gx,gz,b.a,b.b));
  for(const r of segments){
   const [ax,az]=r.a,dx=r.b[0]-ax,dz=r.b[1]-az,len=Math.hypot(dx,dz);
@@ -47,15 +70,15 @@ export function planMerinaLink(world,gate,clear=()=>true){
 
 export function merinaStreetCamera(world){
  if(!world.buildings.some(b=>String(b.id)===MERINA_ID))return null;
- for(const [x,z] of [[230,-68.5],[226,-65.7],[235,-59.2],[231,-57.2],[225,-53.8]]){
+ for(const [x,z] of [[181.6,-10.0],[180.1,-10.9],[183.2,-11.4],[180.7,-13.6]]){
   if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.55))
-   return {x,z,eye:1.75,targetX:223.4,targetZ:-36.9,rise:5.5,fov:55,minAspect:4/3};
+   return {x,z,eye:1.75,targetX:199.2,targetZ:-21.9,rise:7.1,fov:67,minAspect:4/3};
  }
  return merinaCamera(world);
 }
 
-export function addMerinaLink(scene,world,gate,clear){
- const p=planMerinaLink(world,gate,clear);
+export function addMerinaLink(scene,world,gate,clear,options){
+ const p=planMerinaLink(world,gate,clear,options);
  if(!p)return null;
  const root=new T.Group();root.name='Hôtel Mérina – liaison piétonne';scene.add(root);
  const make=(offset,color,quads)=>{
