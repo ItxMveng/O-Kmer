@@ -83,3 +83,17 @@ test('SNI reference framing keeps the roofline and sign visible on the 4:3 refer
  assert.ok(roofLeft.y>.55&&roofRight.y>.55&&sign.y<-.5);
  for(const aspect of [4/3,16/9,9/16])assert.ok(projected(aspect).every(p=>Math.abs(p.x)<1&&Math.abs(p.y)<1));
 });
+
+test('the single SNI street lamp sits clear of road, walkable paving, driveway and protected sites',async()=>{
+ const {planSniLamp}=await import('../dist/poste-sni-entry.js');
+ const plan=planSniEntry(world);
+ const p=planSniLamp(world,plan);
+ assert.ok(p&&p.x<160+12&&p.height>9);
+ assert.equal(world.roadSurfaceAt(p.x,p.z),false);
+ assert.equal(world.blocked(p.x,p.z),false);
+ assert.ok(p.x<SNI_ACCESS.gap[0]);
+ assert.equal(planSniLamp({...world,surfaceAt:()=>({sidewalk:true})},plan),null);
+ assert.equal(planSniLamp(world,plan,[],()=>true),null);
+ assert.notDeepEqual(planSniLamp(world,plan,[p]),p);
+ assert.equal(planSniLamp({...world,roadSegments:[]},plan),null);
+});

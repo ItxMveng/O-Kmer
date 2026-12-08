@@ -711,12 +711,13 @@ async function init(){
   const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[]),...(shopfronts?.sites||[])];
   if(sniEnabled&&photoParams.get('abords-sni')!=='avant'){
    const entry=addSniEntry(scene,world,[...protectedSites,...hubs,spawn,position],{
-    refined:photoParams.get('fini-sni')!=='avant',canopy:photoParams.get('arbres-sni')!=='avant',
+    refined:photoParams.get('fini-sni')!=='avant',canopy:photoParams.get('arbres-sni')!=='avant',lamp:photoParams.get('mobilier-sni')!=='avant',
+    furnitureBlocked:streetLife.blocked,
     makeCar:seed=>realVehicle(seed,false,visualAssets.car,{parked:true})
    });
    const previous=world.blocked;
    world.blocked=(x,z,r=.35)=>previous(x,z,r)||entry.blocked(x,z,r);
-   $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign,court:entry.court,parked:entry.parked,plants:entry.plants,canopies:entry.canopies});
+   $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign,court:entry.court,parked:entry.parked,plants:entry.plants,canopies:entry.canopies,lamp:entry.lamp});
   }
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
   if(sniEnabled&&photoParams.get('vue')==='sni-reference')posteFrame=(photoParams.get('cadrage-sni')==='avant'?sniEntryCamera(world):sniReferenceCamera(world)??sniEntryCamera(world))??posteFrame;

@@ -111,3 +111,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) et la [vue publiée par Osidimbea](https://www.osidimbea.cm/entreprises/a-capitaux-publics/sni/) montrent des vitres sombres, de petites variations de teinte par étage et les ailettes claires. Le jeu réduit les reflets des vitres, redessine ces variations et amincit les ailettes pour mieux lire les travées. Cela ne reproduit pas toutes les conditions de lumière des photos. Les textures restent générées, sans photo importée.
 - Dans `/?sector=poste-centrale&vue=sni-reference`, ajouter `&vitrage-sni=avant` pour retrouver le rendu précédent, sans modifier la caméra, le socle ni la géométrie principale de la tour.
+
+### Rue Many Ewondo : lampadaire à deux bras
+
+- À gauche sur la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), un lampadaire à deux bras se détache devant la haie. Le prototype reprend son mât fin et ses deux bras courbes. Son implantation est une estimation visuelle, limitée à l’accotement sans encombrer le trottoir, la chaussée ni l’accès au parking. L’état réel de fonctionnement du lampadaire n’est pas établi par la photo.
+- Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&mobilier-sni=avant`. Les câbles et le relief ne changent pas.

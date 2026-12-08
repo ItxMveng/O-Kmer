@@ -178,9 +178,45 @@ function signMap(){
   g.fillStyle='#352e27';g.font='bold 14px Arial';g.fillText('SOCIÉTÉ NATIONALE D’INVESTISSEMENT',34,177);
  });
 }
-export function addSniEntry(scene,world,protectedSites=[],{refined=true,canopy=true,makeCar=null}={}){
+// A single double-arm lamp is visible left of the frontage in the street
+// photo. Candidate points are placed on a verge, not surveyed lamp positions.
+export function planSniLamp(world,plan,protectedSites=[],furnitureBlocked=()=>false){
+ if(!world.roadSegments.some(r=>String(r.id)==='48801969'))return null;
+ const candidates=[[162.8,-75.7],[163.7,-76.05],[161.2,-75.9],[160.3,-76.42],[157.5,-77.1]];
+ for(const [x,z] of candidates){
+  if(protectedSites.some(p=>Math.hypot(x-p.x,z-p.z)<2.8)||furnitureBlocked(x,z,.65))continue;
+  const samples=[[0,0],[.40,0],[-.40,0],[0,.40],[0,-.40]];
+  if(samples.some(([dx,dz])=>world.roadSurfaceAt(x+dx,z+dz)||world.surfaceAt?.(x+dx,z+dz)?.sidewalk||world.blocked(x+dx,z+dz,.22)))continue;
+  if([...plan.hedge,...plan.walls].some(w=>segmentDistance(x,z,w.a,w.b)<1.02))continue;
+  if(plan.plants.some(p=>Math.hypot(x-p.x,z-p.z)<.75)||plan.canopies.some(p=>Math.hypot(x-p.x,z-p.z)<.86))continue;
+  return {x,z,height:10.15,radius:.24};
+ }
+ return null;
+}
+
+function addSniLamp(root,world,p){
+ const group=new T.Group();group.name='Lampadaire double – entrée SNI';group.position.set(p.x,world.surfaceY(p.x,p.z),p.z);
+ root.add(group);
+ const body=new T.MeshStandardMaterial({color:'#91999a',roughness:.71,metalness:.18});
+ const head=new T.MeshStandardMaterial({color:'#39464a',roughness:.74});
+ const lens=new T.MeshStandardMaterial({color:'#b2b9b8',roughness:.36});
+ function mesh(geo,mat,x,y,z){const o=new T.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o;}
+ mesh(new T.CylinderGeometry(.065,.115,7.8,12),body,0,3.9,0);
+ mesh(new T.CylinderGeometry(.127,.22,.33,12),body,0,.165,0);
+ for(const side of [-1,1]){
+  const curve=new T.CubicBezierCurve3(new T.Vector3(0,7.72,0),new T.Vector3(.08*side,9.25,0),new T.Vector3(.54*side,9.42,.09*side),new T.Vector3(1.62*side,p.height-.08,.25*side));
+  mesh(new T.TubeGeometry(curve,24,.048,8,false),body,0,0,0);
+  const a=mesh(new T.BoxGeometry(.61,.118,.218),head,1.79*side,p.height+.01,.26*side);
+  a.rotation.z=side*.19;
+  const q=mesh(new T.BoxGeometry(.48,.025,.165),lens,1.8*side,p.height-.05,.26*side);q.rotation.z=a.rotation.z;
+ }
+}
+
+export function addSniEntry(scene,world,protectedSites=[],{refined=true,canopy=true,makeCar=null,lamp=true,furnitureBlocked}={}){
  const plan=planSniEntry(world,protectedSites,{refined,canopy});
  const root=new T.Group();root.name='Abords SNI — façade rue Many Ewondo';scene.add(root);
+ const lampPoint=lamp?planSniLamp(world,plan,protectedSites,furnitureBlocked):null;
+ if(lampPoint)addSniLamp(root,world,lampPoint);
  const geo=()=>({p:[],uv:[]}),shrub=geo(),base=geo(),brick=geo(),leaves=[];
  function face(bucket,a,b,c,d,uv){
   for(const i of [0,1,2,0,2,3]){bucket.p.push(...[a,b,c,d][i]);bucket.uv.push(...uv[i]);}
@@ -272,7 +308,7 @@ export function addSniEntry(scene,world,protectedSites=[],{refined=true,canopy=t
   shrubs:[],tufts:[],trees:smallPlants.map((p,i)=>({...p,size:[8.0,6.6,7.2,9.0,7.6,7.8,6.4,6.1,7.5,6.6][i]}))
  });
  if(plan.canopies.length)growSniCanopy(root,world,plan.canopies);
- return {canopies:plan.canopies.map(p=>p.kind),hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),court:plan.court.length,parked:parked.length,plants:smallPlants.length,
-  blocked:(x,z,r=.35)=>plan.hedge.some(q=>segmentDistance(x,z,q.a,q.b)<r+.54)||plan.walls.some(q=>segmentDistance(x,z,q.a,q.b)<r+.25)||
+ return {lamp:lampPoint,canopies:plan.canopies.map(p=>p.kind),hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),court:plan.court.length,parked:parked.length,plants:smallPlants.length,
+  blocked:(x,z,r=.35)=>(!!lampPoint&&Math.hypot(x-lampPoint.x,z-lampPoint.z)<r+lampPoint.radius)||plan.hedge.some(q=>segmentDistance(x,z,q.a,q.b)<r+.54)||plan.walls.some(q=>segmentDistance(x,z,q.a,q.b)<r+.25)||
    parked.some(q=>Math.abs(x-q.x)<2.18+r&&Math.abs(z-q.z)<1.02+r)||smallPlants.some(q=>Math.hypot(x-q.x,z-q.z)<r+.23)||plan.canopies.some(q=>Math.hypot(x-q.x,z-q.z)<r+(q.kind==='canopy'?.43:.28))};
 }
