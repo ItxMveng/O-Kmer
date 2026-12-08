@@ -1,3 +1,4 @@
+import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
@@ -96,7 +97,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
   const office=options.posteOffice?officeFrontPlan(b):null;
-  const h=office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const bronze=options.posteEmergence?emergenceVolumes(b):null;
+  const h=bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -109,6 +111,31 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   add(platform,materials.concrete,cx,cz);
   for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
+  }
+  if(bronze){
+   building.visualStatus='poste-emergence';
+   for(const v of bronze){
+    const q=v.points;
+    const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+    roof.rotateX(-Math.PI/2);roof.translate(0,baseY+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
+    for(let i=0;i<q.length-1;i++){
+     const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+     wall(a,e,baseY,v.height,materials.emergenceConcrete);
+     if(len<2.1)continue;
+     const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+     const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+     const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,baseY+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
+     const sunSide=nx*out<-.25;
+     for(const g of bronzeBands(len,v.height,v.tower)){
+      const plinth=!v.tower&&g.y<3;
+      place(g.w+.40,g.h+.36,g.x,g.y,materials.emergenceCrown,.10);
+      place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth),.26);
+     }
+     place(len-.025,v.tower?1.24:.55,len/2,v.height-(v.tower ? .70 : .33),materials.emergenceCrown,.155);
+     for(const u of [.42,len-.42])if(len>5)place(.28,v.height-.28,u,v.height/2,materials.emergenceCrown,.103);
+    }
+   }
+   continue;
   }
   const custom=options.landmarks?.find(e=>String(e.osmId)===String(b.id));
   if(custom){const model=fitLandmark(custom,building);if(model){chunkFor(cx,cz).group.add(model);continue;}}
@@ -325,7 +352,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  for(const chunk of chunks.values()){
   for(const [material,geos]of chunk.buckets){
    const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
-   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=true;chunk.group.add(mesh);}
+   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=!material.userData.noFacadeShadow&&material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=!material.userData.noFacadeShadow;chunk.group.add(mesh);}
   }
   chunk.buckets.clear();
  }
