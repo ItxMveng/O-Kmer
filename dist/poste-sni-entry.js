@@ -119,6 +119,26 @@ export function sniEntryCamera(world){
  }
  return null;
 }
+// Reference-photo framing, separate from the existing entrance detail view.
+// Fit from the tower crest/podium and parking sign visible in the 4:3 photo.
+// This determines a plausible camera, not the photographer's GPS or the street grade.
+export function sniReferenceCamera(world){
+ const anchors=[[198,-50.5],[198.6,-51.1],[197.5,-50.5]];
+ const clear=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.65);
+ const point=anchors.find(clear);
+ if(!point)return null;
+ const [x,z]=point,eye=1.66,heading=-.583,pitch=.263,distance=48;
+ const targetX=x+Math.sin(heading)*distance,targetZ=z-Math.cos(heading)*distance;
+ const rise=world.surfaceY(x,z)+eye+distance*Math.tan(pitch)-world.groundY(targetX,targetZ);
+ return {x,z,eye,targetX,targetZ,rise,fov:42,minAspect:4/3};
+}
+
+export function posteFrameFov(frame,aspect){
+ if(!frame.minAspect||aspect>=frame.minAspect)return frame.fov;
+ // On narrow screens retain both lateral landmarks rather than cropping the sign.
+ return 2*Math.atan(Math.tan(frame.fov*Math.PI/360)*frame.minAspect/Math.max(.35,aspect))*180/Math.PI;
+}
+
 function texture(w,h,draw,repeat=false){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=6;

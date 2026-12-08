@@ -1,5 +1,5 @@
 import {realVehicle} from './real-assets.js';
-import {addSniEntry,sniEntryCamera} from './poste-sni-entry.js';
+import {addSniEntry,sniEntryCamera,sniReferenceCamera,posteFrameFov} from './poste-sni-entry.js';
 import {sniCamera,sniMaterials,SNI_ID} from './poste-sni.js';
 import {emergencePhotoCamera,emergenceMaterials,EMERGENCE} from './poste-emergence.js';
 import {officeFrontPlan,officePhotoCamera,officeWallMaterials} from './poste-office.js';
@@ -73,7 +73,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -651,7 +651,7 @@ async function init(){
   document.querySelector('#scene').dataset.infill=String(infill.buildings.length);
   const refPoint=sectorId===DEFAULT_SECTOR.id?safeRoadPoint(192,0):safeRoadPoint(0,0);
   world.refZone={spawnPoint:refPoint||{x:0,z:0}};
-  if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug={scene,world,elevation,camera,position};
+  if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug={scene,world,elevation,camera,photoCamera,position};
   refDebug=new T.Group();refDebug.visible=false;scene.add(refDebug);
   const ring=new T.Mesh(new T.TorusGeometry(1.2,.04,8,40),new T.MeshBasicMaterial({color:'#9fe4c3'}));
   ring.rotation.x=-Math.PI/2;const rp=world.refZone.spawnPoint;ring.position.set(rp.x,world.surfaceY(rp.x,rp.z)+.08,rp.z);refDebug.add(ring);
@@ -717,6 +717,7 @@ async function init(){
    $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign,court:entry.court,parked:entry.parked,plants:entry.plants,canopies:entry.canopies});
   }
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
+  if(sniEnabled&&photoParams.get('vue')==='sni-reference')posteFrame=(photoParams.get('cadrage-sni')==='avant'?sniEntryCamera(world):sniReferenceCamera(world)??sniEntryCamera(world))??posteFrame;
 
   if(artEnabled){
    posteStands=addPosteStands(scene,world,realPerson,[spawn,position,...hubs,...protectedSites],(x,z,r)=>streetLife?.blocked(x,z,r));
@@ -930,7 +931,7 @@ function frame(ms){
  document.body.classList.toggle('postePhoto',framing);
  if(framing){
   const v=posteFrame;
-  photoCamera.fov=v.fov;photoCamera.aspect=innerWidth/innerHeight;photoCamera.updateProjectionMatrix();
+  photoCamera.aspect=innerWidth/innerHeight;photoCamera.fov=posteFrameFov(v,photoCamera.aspect);photoCamera.updateProjectionMatrix();
   photoCamera.position.set(v.x,world.surfaceY(v.x,v.z)+v.eye,v.z);
   photoCamera.lookAt(v.targetX,world.groundY(v.targetX,v.targetZ)+v.rise,v.targetZ);
   renderer.render(scene,photoCamera);

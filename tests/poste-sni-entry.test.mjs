@@ -65,3 +65,21 @@ test('the photographic SNI canopy silhouettes stay off mapped lanes and leave th
   assert.equal(world.blocked(t.x,t.z),false);
  }
 });
+
+test('SNI reference framing keeps the roofline and sign visible on the 4:3 reference',async()=>{
+ const T=await import('../dist/vendor/three.module.js');
+ const {sniReferenceCamera,posteFrameFov}=await import('../dist/poste-sni-entry.js');
+ const flat={...world,surfaceY:()=>20.73,groundY:()=>20.73};
+ const f=sniReferenceCamera(flat);
+ assert.ok(f&&!flat.blocked(f.x,f.z)&&!flat.roadSurfaceAt(f.x,f.z));
+ assert.equal(sniReferenceCamera({...flat,blocked:()=>true}),null);
+ const projected=aspect=>{
+  const c=new T.PerspectiveCamera(posteFrameFov(f,aspect),aspect,.08,1200);
+  c.position.set(f.x,flat.surfaceY(f.x,f.z)+f.eye,f.z);c.lookAt(f.targetX,flat.groundY(f.targetX,f.targetZ)+f.rise,f.targetZ);c.updateMatrixWorld();
+  return [[128.7,70.12,-106.20],[147.55,70.12,-105.63],[190.40,22.25,-76.43]].map(v=>new T.Vector3(...v).project(c));
+ };
+ const [roofLeft,roofRight,sign]=projected(4/3);
+ assert.ok(roofLeft.x<roofRight.x&&roofRight.x<0&&sign.x>.4);
+ assert.ok(roofLeft.y>.55&&roofRight.y>.55&&sign.y<-.5);
+ for(const aspect of [4/3,16/9,9/16])assert.ok(projected(aspect).every(p=>Math.abs(p.x)<1&&Math.abs(p.y)<1));
+});

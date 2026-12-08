@@ -90,3 +90,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre un arbre haut et étroit devant le bord de la tour, des palmes visibles derrière l'entrée et une masse de feuillage plus large à droite. Le jeu ajoute ces silhouettes avec des troncs, des branches et des feuilles; les anciennes petites plantations cèdent la place seulement lorsqu'elles doublonnent.
 - Les emplacements et hauteurs sont des estimations pour restituer la silhouette, pas un inventaire d'arbres ou d'espèces. Les troncs sont écartés des voies et de l'entrée; ni le terrain, ni les murets, ni la circulation ne sont modifiés.
 - Comparer `/?sector=poste-centrale&vue=entree-sni` à `&arbres-sni=avant` depuis la même caméra. Les deux chaussées et le parking restent identiques. La pente demande encore une source indépendante de l'angle de prise de vue.
+
+### Une vue de rue calée sur la photo
+
+- La [photo 4:3 de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre à la fois la crête et le pied de la tour, ainsi que l'enseigne de l'entrée. L'ancienne caméra cadrait surtout la chaussée et coupait la tour. La nouvelle vue de référence se décale sur le bord de la rue et relève son regard pour retrouver ces repères ensemble. Elle préserve l'écart horizontal entre tour et enseigne même sur un écran vertical.
+- Les points de repère de la photo sont projetés sur les volumes déjà modélisés. Le cadrage améliore la comparaison, mais ne certifie ni la position du photographe ni la pente réelle. Aucun maillage, bâtiment ou profil de voirie n'a été changé.
+- Ouvrir `/?sector=poste-centrale&vue=sni-reference`. Ajouter `&cadrage-sni=avant` pour voir exactement l'ancien cadrage, ou utiliser `vue=entree-sni` pour garder la vue de détail. `F8` revient aux commandes.
