@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {posteFacade,RIGHT_WING,facadeModules} from '../dist/poste-facades.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {moulinFacadePlan}=await import('../dist/poste-moulin.js');
-const {shopApron}=await import('../dist/poste-shopfronts.js');
+const {shopApron,moulinPhotoCamera}=await import('../dist/poste-shopfronts.js');
 test('the reference facade has a continuous three-panel fascia and distinct full-height bays',()=>{
  const plan=moulinFacadePlan();
  assert.deepEqual(plan.signs.map(s=>s.role),['bread','name','tea']);
@@ -27,4 +27,14 @@ test('the shop approach is aligned to the shifted door without stepping into a r
  const q=shopApron({x:0,z:0,nx:1,nz:0},world,{span:plan.width/2,siteOffset:plan.door.x});
  assert.equal(q.site.z,-plan.door.x);
  assert.ok(q.cells.every(c=>c.quad.every(p=>!world.roadSurfaceAt(p.x,p.z))));
+});
+
+test('the close Moulin frame is left-oblique, and skips occupied or drivable points',()=>{
+ const entry={x:33,z:22,nx:1,nz:0};
+ const world={blocked:(x,z)=>z<30,roadSurfaceAt:x=>x<39};
+ const frame=moulinPhotoCamera(world,entry);
+ assert.ok(frame.x>entry.x&&frame.z>entry.z);
+ assert.ok(frame.z>frame.targetZ&&frame.targetZ>entry.z);
+ assert.ok(!world.blocked(frame.x,frame.z)&&!world.roadSurfaceAt(frame.x,frame.z));
+ assert.equal(moulinPhotoCamera({...world,blocked:()=>true},entry),null);
 });

@@ -64,7 +64,7 @@ let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteA
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -663,12 +663,13 @@ async function init(){
    if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug.postePilot=postePilot;
   }
   if(artEnabled){
-   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant',millEnabled,photoParams.get('trottoir')!=='avant');
+   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant',millEnabled,photoParams.get('trottoir')!=='avant',photoParams.get('vitrines')!=='avant');
    for(const shop of shopfronts.sites){lifeSites.push(shop);places.unshift({name:shop.name,type:'Commerce',point:[shop.x,shop.z],tags:{}});}
-   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length,paving:shopfronts.pavement&&{tiles:shopfronts.pavement.tiles,deck:shopfronts.pavement.deck,reach:shopfronts.pavement.reach},moulin:shopfronts.mill&&{signs:shopfronts.mill.signs,glass:shopfronts.mill.glass,planters:shopfronts.mill.planting.length}});
+   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length,paving:shopfronts.pavement&&{tiles:shopfronts.pavement.tiles,deck:shopfronts.pavement.deck,reach:shopfronts.pavement.reach},moulin:shopfronts.mill&&{signs:shopfronts.mill.signs,glass:shopfronts.mill.glass,planters:shopfronts.mill.planting.length,detail:shopfronts.mill.detail}});
    const before=world.blocked;world.blocked=(x,z,r=.35)=>before(x,z,r)||shopfronts.blocked(x,z,r);
    if(window.__quartierDebug)window.__quartierDebug.posteShops=shopfronts.sites;
    if(photoParams.get('vue')==='facades'&&shopfronts.frame)posteFrame=shopfronts.frame;
+   if(photoParams.get('vue')==='moulin')posteFrame=shopfronts.closeFrame??shopfronts.frame??posteFrame;
   }
   const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[]),...(shopfronts?.sites||[])];
   if(artEnabled){

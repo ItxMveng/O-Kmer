@@ -31,10 +31,20 @@ export function frontageCamera(world,entry){
  }
  return null;
 }
-export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true){
+export function moulinPhotoCamera(world,entry){
+ const {x,z,nx,nz}=entry;
+ // Angle oblique depuis la gauche, comme sur le cliché Ayila’a.
+ for(const d of [5.4,6.6,8.0,9.5])for(const u of [-8.7,-9.6,-7.7,-10.7]){
+  const a=x+nx*d+nz*u,b=z+nz*d-nx*u;
+  if(!world.blocked(a,b,.38)&&!world.roadSurfaceAt(a,b))
+   return {x:a,z:b,eye:1.68,targetX:x-2.1*nz,targetZ:z+2.1*nx,rise:2.44,fov:57};
+ }
+ return null;
+}
+export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true,millDetails=true){
  const root=new T.Group();scene.add(root);
  const unit=new T.BoxGeometry(1,1,1),mats=new Map(),sites=[];
- let count=0,cells=0,frame=null,mill=null,pavement=null;
+ let count=0,cells=0,frame=null,closeFrame=null,mill=null,pavement=null;
  const mat=(color)=>{if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.83,side:T.DoubleSide}));return mats.get(color);};
  function box(parent,x,y,z,w,h,d,m){
   const o=new T.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o;
@@ -51,14 +61,14 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=t
  for(const [id,style] of Object.entries(POSTE_SHOPS)){
   const b=world.buildings.find(o=>String(o.id)===id),e=b?.entry;
   if(!e)continue;
-  if(!frame&&id===RIGHT_WING.bakery)frame=frontageCamera(world,e);
+  if(id===RIGHT_WING.bakery){frame=frontageCamera(world,e);closeFrame=moulinPhotoCamera(world,e);}
   if(!enabled)continue;
   const g=new T.Group(),base=Math.min(b.baseY,world.surfaceY(e.x,e.z)+.42);
   g.position.set(e.x,base,e.z);g.rotation.y=Math.atan2(e.nx,e.nz);root.add(g);count++;
   const exact=id===RIGHT_WING.bakery&&moulin;
   const plan=exact?moulinFacadePlan():null;
   const q=shopApron(e,world,exact?{span:plan.width/2,siteOffset:plan.door.x}:{});
-  if(exact)mill=addMoulinFront(g,box,mat,world,e,q,plan);
+  if(exact)mill=addMoulinFront(g,box,mat,world,e,q,plan,millDetails);
   else{
   box(g,0,1.85,.13,8.0,3.7,.16,mat('#b9a688'));
   box(g,0,1.35,.235,1.43,2.69,.06,mat('#253a3a'));
@@ -96,5 +106,5 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=t
   cells+=q.cells.length;
   if(q.site&&style.type==='breakfast')sites.push({...q.site,id:'poste-boulangerie',kind:'shop',type:style.type,name:'Le Moulin de France · commerce simulé'});
  }
- return {count,cells,sites,frame,mill,pavement,blocked:(x,z,r=.35)=>mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false};
+ return {count,cells,sites,frame,closeFrame,mill,pavement,blocked:(x,z,r=.35)=>mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false};
 }

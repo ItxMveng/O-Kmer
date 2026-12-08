@@ -84,3 +84,8 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - La [photo réelle du Moulin](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai) montre un seuil chaud en lames puis des pavés de nuance grise au bord de la rue. Le jeu ajoute cette transition en suivant la pente et s'arrête aux voies cartographiées ou autres obstacles. Dimensions et motifs restent interprétés.
 - La [promenade filmée d'Ivan Malapa](https://www.youtube.com/watch?v=OSEMgsk7WPU) montre en illustration des pavés et du mobilier près de Camtel; cette vue ne suffit pas à valider la façade de la Pharmacie du 20 Mai. La pharmacie est inchangée.
 - `/?sector=poste-centrale&vue=facades&trottoir=avant` remet l'ancien seuil sans modifier la façade ou le point de vue.
+
+### Moulin en vue rapprochée
+
+- Le débord sombre au-dessus des enseignes, les linteaux vert anis et le portique brun apportent du relief au rez-de-chaussée. Les inscriptions des vitrines suivent le rythme de la [photo Ayila’a](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai), mais sont redessinées. Aucun changement de collision ou de commerce voisin.
+- `/?sector=poste-centrale&vue=moulin` cadre l'entrée de près depuis la gauche, en s'inspirant du cliché sans en prétendre retrouver les coordonnées. Ajouter `&vitrines=avant` remet les anciens détails dans ce même cadre, sans toucher au trottoir. `vue=facades` conserve le cadre large et **F8** revient aux commandes.

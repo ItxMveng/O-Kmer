@@ -26,31 +26,70 @@ function pastry(c,x,y,scale){
  }
  c.restore();
 }
-export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan()){
+const WINDOW_MENU=['SANDWICHS','PÂTISSERIES','PAINS','QUICHES','SORBETS','VIENNOISERIES','GÂTEAUX','PIZZAS','JUS DE FRUITS FRAIS','SALON DE RESTAURATION'];
+function windowLettering(c,bay){
+ c.fillStyle='#deded2';c.textBaseline='middle';
+ for(let row=0;row<8;row++){
+  for(let col=0;col<2;col++){
+   const index=row*2+col, size=[37,23,46,26,30][(index+bay)%5];
+   c.font='bold '+size+'px sans-serif';c.textAlign=col?'left':'right';
+   c.globalAlpha=[.53,.39,.61][(index+bay)%3];
+   c.fillText(WINDOW_MENU[(index*3+bay*2)%WINDOW_MENU.length],col?399:369,26+row*30,344);
+  }
+ }
+}
+function doorDecal(c){
+ c.fillStyle='#eee8db';c.beginPath();c.arc(218,128,100,0,Math.PI*2);c.fill();
+ c.strokeStyle='#b13a32';c.lineWidth=19;c.beginPath();c.arc(218,128,86,0,Math.PI*2);c.stroke();
+ c.fillStyle='#3d3b36';c.fillRect(158,116,104,15);c.fillStyle='#c39762';c.fillRect(250,116,16,15);
+ c.beginPath();c.moveTo(167,67);c.lineTo(269,187);c.stroke();
+ c.fillStyle='#c8a47a';c.fillRect(373,42,303,172);c.fillStyle='#513e31';c.textAlign='center';
+ c.font='bold 62px sans-serif';c.fillText('BIENVENUE',524,142,252);
+}
+export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan(),detail=true){
  const black=mat('#383332'),frames=mat('#c5c6b8'),green=mat(MOULIN_GREEN);
  const glass=new T.MeshStandardMaterial({color:'#394a47',roughness:.25,metalness:.34});
  const lower=mat('#292b28');
  box(g,0,2.10,.13,plan.width+.15,4.20,.14,green);
  box(g,0,4.38,.22,plan.width+.23,.30,.39,black);
  box(g,0,.16,.29,plan.width+.13,.25,.23,lower);
- for(const p of plan.glass){
+ if(detail){
+  // The fascia projects from the wall; its green lintels bracket the dark central portal.
+  box(g,0,4.27,.44,plan.width+.23,.285,.62,black);
+  const [bread,name,tea]=plan.signs;
+  for(const p of [bread,tea])box(g,p.x,2.95,.36,p.w+.04,.41,.42,green);
+  const dark=mat('#3b2e2a');
+  box(g,name.x,2.93,.40,name.w+.12,.43,.48,dark);
+  for(const u of [-1,1])box(g,name.x+u*(name.w/2+.065),1.57,.45,.18,2.91,.37,dark);
+ }
+ for(const [bay,p] of plan.glass.entries()){
   box(g,p.x,1.57,.235,p.w,2.63,.105,frames);
   box(g,p.x,1.57,.295,p.w-.15,2.48,.055,glass);
   box(g,p.x,1.52,.329,.046,2.54,.02,frames);
   box(g,p.x,.92,.335,p.w-.13,.046,.026,black);
   const words=card(p.w-.26,1.63,c=>{
+   if(detail){windowLettering(c,bay);return;}
    c.fillStyle='#deded2';c.globalAlpha=.72;c.textAlign='center';c.textBaseline='middle';
    for(const [i,t] of ['VIENNOISERIES  •  PAINS','QUICHES  ·  SANDWICHS','GÂTEAUX  •  PIZZAS','SORBETS  ·  JUS FRAIS'].entries()){
     c.font='bold '+(i===1?52:39)+'px sans-serif';c.fillText(t,384,52+i*53,700);
    }
   });
-  words.position.set(p.x,1.22,.353);g.add(words);
+  words.position.set(p.x,detail?1.05:1.22,.353);g.add(words);
  }
  const doorway=plan.door;
  box(g,doorway.x,1.63,.372,doorway.w,2.64,.075,frames);
  box(g,doorway.x,1.65,.419,doorway.w-.14,2.49,.045,glass);
  box(g,doorway.x,1.64,.456,.06,2.50,.033,frames);
  for(const u of [-.16,.16])box(g,doorway.x+u,1.26,.49,.038,.30,.035,frames);
+ if(detail){
+  for(const leaf of [-1,1]){
+   const ox=doorway.x+leaf*doorway.w/4;
+   const print=card(doorway.w*.42,1.45,c=>windowLettering(c,3+leaf));
+   print.position.set(ox,1.05,.447);g.add(print);
+  }
+  const decal=card(.61,.20,doorDecal);
+  decal.position.set(doorway.x-doorway.w*.24,1.93,.451);g.add(decal);
+ }
  for(const p of plan.signs){
   box(g,p.x,3.63,.257,p.w+.04,1.21,.17,black);
   const sign=card(p.w-.10,1.10,c=>{
@@ -60,7 +99,11 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
    if(p.role==='name'){
     c.fillStyle='#282725';c.font='bold 104px sans-serif';c.fillText('LE MOULIN',388,104,704);
     c.fillStyle='#e7e4da';c.fillText('LE MOULIN',382,97,704);
-    c.font='bold 62px sans-serif';c.fillText('de FRANCE',382,191,700);
+    if(detail){
+     c.fillStyle='#302723';c.fillRect(350,167,385,57);
+     c.fillStyle='#f0dfc8';c.font='bold 25px sans-serif';c.fillText('boulangerie · pâtisserie · salon de thé',542,196,370);
+    }
+    c.fillStyle='#e7e4da';c.font='bold 62px sans-serif';c.fillText('de FRANCE',detail?178:382,191,detail?300:700);
    }else{
     pastry(c,108,116,2.2);pastry(c,681,136,1.7);
     c.fillStyle='#e8a750';c.font='italic bold 77px Georgia';
@@ -93,5 +136,5 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
   }
   planting.push({x:px,z:pz});
  }
- return {signs:plan.signs.length,glass:plan.glass.length,planting};
+ return {signs:plan.signs.length,glass:plan.glass.length,planting,detail};
 }
