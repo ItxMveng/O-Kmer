@@ -584,6 +584,8 @@ async function init(){
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
   const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
+  const sniStreetEnabled=artEnabled&&photoParams.get('flux-sni')!=='avant';
+  if(sniStreetEnabled)materials.sniSidewalk=new T.MeshStandardMaterial({map:sidewalkTex,color:'#aaa095',roughness:1,side:T.DoubleSide});
   const gardenEnabled=artEnabled&&photoParams.get('verdure')!=='avant';
   const millEnabled=artEnabled&&photoParams.get('moulin')!=='avant'&&photoParams.get('devantures')!=='avant'&&photoParams.get('batiments')!=='avant';
   const detailEnabled=artEnabled&&photoParams.get('details')!=='avant';
@@ -735,7 +737,7 @@ async function init(){
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
    $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});
   }
-  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
+  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101,sni:sniStreetEnabled}:null);
   if(artEnabled){
    posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,organic:detailEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
    $('scene').dataset.posteArt=String(posteArt.count);

@@ -1,3 +1,4 @@
+import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan} from './poste-sni.js';
 import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
@@ -335,7 +336,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  for(const e of surfaceEntries){
   const t=e.triangle,g=drapedGeometry([t],e.offset,e.sidewalk?1.5:e.paved?4.5:2.5);if(!g)continue;
   const x=t.reduce((s,p)=>s+p[0],0)/3,z=t.reduce((s,p)=>s+p[1],0)/3;
-  const mat=e.sidewalk?(materials.sidewalk||materials.concrete):e.shoulder?(materials.shoulder||materials.dirt):e.paved?materials.asphalt:(materials.unpaved||materials.dirt);
+  const mat=e.sidewalk?((isSniCarriageway(e.id)&&materials.sniSidewalk)||materials.sidewalk||materials.concrete):e.shoulder?(materials.shoulder||materials.dirt):e.paved?materials.asphalt:(materials.unpaved||materials.dirt);
   add(g,mat,x,z);
  }
  // Approximate worn lane paint only for mapped multi-lane main roads. Decorative,
