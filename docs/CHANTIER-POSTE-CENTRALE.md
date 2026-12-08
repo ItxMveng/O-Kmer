@@ -138,3 +138,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre un petit escalier sous le portail sombre et des voitures derrière la grille. La [galerie officielle](https://hotel-merina.com/fr/galerie) donne des vues de l’entrée. Le jeu ajoute une volée extérieure et deux voitures de décor, choisies pour remplir la zone visible sans fermer le passage. Le nombre de marches, les dimensions et les véhicules sont des estimations, pas un relevé.
 - Le contact au sol du personnage suit les marches jusqu’au seuil. L’intérieur demeure fermé. Les voitures ne sont ni sur le trottoir, ni sur la chaussée, ni dans l’ouverture de la grille. Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&seuil-merina=avant`.
+
+### Du parvis du Mérina au bord de la rue
+
+- La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre une bordure pâle et une bande de trottoir chaude au pied de la grille. Le jeu prolonge ce motif jusqu’à une courte portion de la [chaussée Many Ewondo cartographiée](https://www.openstreetmap.org/way/204406544) et relie cette bande à l’ouverture du parvis à pied.
+- La longueur, la bande de liaison et le bord du trottoir sont interprétés à partir de la photo et bornés par les surfaces existantes. Aucun passage sur la chaussée n’est ajouté. Le trottoir suit le relief du jeu, sans modifier la pente de la rue.
+- La vue `/?sector=poste-centrale&vue=merina-rue` cadre l’approche du trottoir; ajouter `&liaison-merina=avant` remet les abords antérieurs sans changer la façade.

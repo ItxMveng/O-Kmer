@@ -1,3 +1,4 @@
+import {addMerinaLink,merinaStreetCamera} from './poste-merina-link.js';
 import {addMerinaApron} from './poste-merina-apron.js';
 import {merinaCamera,merinaMaterials} from './poste-merina.js';
 import {sniPoleDistances,sniWireProfile} from './poste-sni-street.js';
@@ -76,7 +77,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -743,8 +744,18 @@ async function init(){
     world.surfaceY=(x,z)=>Math.max(baseSurface(x,z),apron.support(x,z));
     const {fence,paving,awning,gatePoint,steps,parked}=apron;
     $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint,steps,parked});
+    if(photoParams.get('liaison-merina')!=='avant'){
+     const link=addMerinaLink(scene,world,gatePoint,(x,z)=>!streetLife.blocked(x,z,.20));
+     if(link){
+      const ext=world.surfaceY;
+      world.surfaceY=(x,z)=>Math.max(ext(x,z),link.support(x,z));
+      $('scene').dataset.merinaLink=JSON.stringify({slabs:link.slabs.length,walk:link.walk.length,endpoint:link.endpoint});
+      if(window.__quartierDebug)window.__quartierDebug.merinaLink=link;
+     }
+    }
    }
   }
+  if(artEnabled&&photoParams.get('vue')==='merina-rue')posteFrame=merinaStreetCamera(world)??posteFrame;
   if(artEnabled&&photoParams.get('vue')==='merina')posteFrame=merinaCamera(world)??posteFrame;
   if(sniEnabled&&photoParams.get('vue')==='sni-reference')posteFrame=(photoParams.get('cadrage-sni')==='avant'?sniEntryCamera(world):sniReferenceCamera(world)??sniEntryCamera(world))??posteFrame;
 

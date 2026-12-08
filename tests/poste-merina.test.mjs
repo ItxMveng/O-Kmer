@@ -72,3 +72,17 @@ test('the Mérina steps ascend from the clear gate and parking stays on the apro
  assert.deepEqual(old.parking,[]);
  assert.equal(old.paving.length,p.paving.length);
 });
+
+test('the new curb and link from the Mérina gate stay on the hotel side of the road',async()=>{
+ const {planMerinaLink}=await import('../dist/poste-merina-link.js');
+ const gate=[19,18], road={id:'204406544',a:[0,0],b:[44,0],width:7};
+ const world={roadSegments:[road],roadSurfaceAt:(_x,z)=>Math.abs(z)<3.5,blocked:()=>false};
+ const p=planMerinaLink(world,gate);
+ assert.ok(p.slabs.length>=6&&p.walk.length>=10);
+ assert.deepEqual(p.centers[0],gate);
+ assert.ok(p.centers.at(-1)[1]>3.5&&p.centers.at(-1)[1]<6);
+ assert.ok([...p.slabs,...p.walk].flat().every(q=>q[1]>3.5));
+ assert.equal(planMerinaLink(world,gate,(_x,z)=>z>11||z<9),null);
+ assert.equal(planMerinaLink({...world,roadSegments:[{...road,id:'fake'}]},gate),null);
+ assert.equal(planMerinaLink(world,null),null);
+});
