@@ -10,7 +10,7 @@ function segmentDistanceLocal(x,z,a,b){
 }
 
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
-export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances}={}){
+export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
  const detailAssets=await Promise.all(['plastic-stacking-chair','patio-umbrella','tyre'].map(name=>new GLTFLoader().loadAsync('assets/'+name+'.glb')));
  const templates=detailAssets.map((asset,i)=>{
@@ -160,15 +160,18 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
    if(run.length<2){run=[];runSide=0;return;}
    for(const node of run){
     node.id=`pole-${++poleCount}`;electricNodes.push(node);const {root}=node;
-    cylinder(root,.09,.16,7.4,0,3.7,0,concrete,9);box(root,1.7,.1,.12,0,6.9,0,metal);
-    for(const q of [-.65,0,.65])cylinder(root,.06,.06,.2,q,7.05,0,dark,7);
+    const anchorY=node.profile?.anchorY??7.15,height=anchorY+.25;
+    cylinder(root,.09,.16,height,0,height/2,0,concrete,9);box(root,1.7,.1,.12,0,anchorY-.25,0,metal);
+    for(const q of [-.65,0,.65])cylinder(root,.06,.06,.2,q,anchorY-.10,0,dark,7);
     addObstacle(node.x,node.z,.19);
    }
    for(let i=1;i<run.length;i++){
-    const a=run[i-1],b=run[i];electricEdges.push({a,b,branch:chain[0].id});
+    const a=run[i-1],b=run[i],profile=a.profile??b.profile;
+    const sag=profile?.sag??.5,radius=profile?.radius??.019;
+    electricEdges.push({a,b,branch:chain[0].id,sag,radius});
     for(let k=0;k<3;k++){
      const A=a.anchors[k],B=b.anchors[k];let last=A;
-     for(let j=1;j<=12;j++){const t=j/12,next=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-Math.sin(t*Math.PI)*.5,A[2]+(B[2]-A[2])*t];rod({x:(last[0]+next[0])/2,z:(last[2]+next[2])/2,matrix:new T.Matrix4()},last,next,.019,dark);last=next;}
+     for(let j=1;j<=12;j++){const t=j/12,next=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-Math.sin(t*Math.PI)*sag,A[2]+(B[2]-A[2])*t];rod({x:(last[0]+next[0])/2,z:(last[2]+next[2])/2,matrix:new T.Matrix4()},last,next,radius,dark);last=next;}
     }
    }
    run=[];runSide=0;
@@ -186,7 +189,8 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
       if(Math.abs(x)>635||Math.abs(z)>635||world.blocked(x,z,.55)||!roadClear(x,z,.95)||[1.2,2.4,3.6,4.8].some(d=>world.roadSurfaceAt(x+nx*side*d,z+nz*side*d))||[...electricNodes,...run].some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;
       if(along!==d&&clearZones.some(p=>Math.hypot(x-p.x,z-p.z)<2.5))continue;
       const root=rootAt(x,z,Math.atan2(-nz,nx));
-      const anchors=[-.65,0,.65].map(q=>new T.Vector3(q,7.15,0).applyMatrix4(root.matrix).toArray());node={x,z,root,anchors,side,branch:r.id};break;
+      const profile=wireProfile?.(r.id,x,z,side)??null;
+      const anchors=[-.65,0,.65].map(q=>new T.Vector3(q,profile?.anchorY??7.15,0).applyMatrix4(root.matrix).toArray());node={x,z,root,anchors,side,branch:r.id,profile};break;
      }
     }
     if(!node)continue;

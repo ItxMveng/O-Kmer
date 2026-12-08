@@ -44,3 +44,11 @@ test('only the pole in front of the SNI sign moves along the same segment, with 
   assert.deepEqual(sniPoleDistances(...mix),[mix[4]]);
  }
 });
+
+test('the cable styling is limited to local supports on the photographed verge',async()=>{
+ const {sniWireProfile}=await import('../dist/poste-sni-street.js');
+ const profiles=[[140,-79],[166,-74],[203,-73]].map(([x,z])=>sniWireProfile('48801969',x,z,-1));
+ assert.ok(profiles.every(p=>p&&p.radius<.019&&p.sag<.5));
+ assert.ok(profiles[0].anchorY>profiles[1].anchorY&&profiles[1].anchorY>profiles[2].anchorY);
+ for(const args of [['204406544',166,-74,-1],['48801969',166,-74,1],['48801969',166,-67,-1],['48801969',228,-74,-1]])assert.equal(sniWireProfile(...args),null);
+});

@@ -1,4 +1,4 @@
-import {sniPoleDistances} from './poste-sni-street.js';
+import {sniPoleDistances,sniWireProfile} from './poste-sni-street.js';
 import {realVehicle} from './real-assets.js';
 import {addSniEntry,sniEntryCamera,sniReferenceCamera,posteFrameFov} from './poste-sni-entry.js';
 import {sniCamera,sniMaterials,SNI_ID} from './poste-sni.js';
@@ -684,8 +684,15 @@ async function init(){
   await addProps({shrub:sharedShrub});
   await addTrees(notGenericPlanting);
   groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
-  streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{poleDistances:sniEnabled&&photoParams.get('poteaux-sni')!=='avant'?sniPoleDistances:null});
-  if(window.__quartierDebug)window.__quartierDebug.electricNodes=streetLife.electricNodes;
+  const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
+  streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
+   poleDistances:polesRefined?sniPoleDistances:null,
+   wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
+  });
+  if(window.__quartierDebug){
+   window.__quartierDebug.electricNodes=streetLife.electricNodes;
+   window.__quartierDebug.electricEdges=streetLife.electricEdges;
+  }
   document.querySelector('#scene')?.setAttribute('data-poles',String(streetLife.poles||0));
   document.querySelector('#scene')?.setAttribute('data-electric-cables',String((streetLife.electricEdges||[]).length*3));
   createLifeSites();

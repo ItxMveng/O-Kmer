@@ -116,3 +116,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - À gauche sur la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), un lampadaire à deux bras se détache devant la haie. Le prototype reprend son mât fin et ses deux bras courbes. Son implantation est une estimation visuelle, limitée à l’accotement sans encombrer le trottoir, la chaussée ni l’accès au parking. L’état réel de fonctionnement du lampadaire n’est pas établi par la photo.
 - Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&mobilier-sni=avant`. Les câbles et le relief ne changent pas.
+
+### Rue Many Ewondo : câbles devant la SNI
+
+- Dans la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), les fils se lisent comme des lignes fines et relativement horizontales devant l’entrée. Le premier plan du jeu s’en écartait : les fils étaient plus épais et fortement en diagonale. Trois points d’attache du réseau décoratif ont été ajustés en hauteur, sans déplacer leur pied, et les fils autour de ces supports ont été affinés.
+- Le réseau reste relié aux mêmes supports. Ces hauteurs sont des choix de rendu, pas des mesures du réseau réel. Le terrain, le passage routier et le lampadaire ne changent pas. Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&cables-sni=avant`.

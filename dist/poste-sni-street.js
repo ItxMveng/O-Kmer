@@ -8,6 +8,15 @@ export function sniPoleDistances(id,x,z,side,d,length){
  if(String(id)!=='48801969'||side!==-1||Math.hypot(x-192,z+72.53)>.85||d<13||d>length)return [d];
  return [d-11,d];
 }
+// These are local art-direction offsets for the prototype, not a survey
+// of the utility network. Keep the existing support locations and graph.
+export function sniWireProfile(id,x,z,side){
+ if(String(id)!=='48801969'||side!==-1||z< -82||z> -70)return null;
+ if(x>135&&x<145)return {anchorY:9.75,radius:.010,sag:.38};
+ if(x>162&&x<170)return {anchorY:8.55,radius:.010,sag:.38};
+ if(x>200&&x<206)return {anchorY:5.45,radius:.010,sag:.38};
+ return null;
+}
 const center=[164,-66];
 export function sniTrafficStarts(lanes,viable,clear,limit=7){
  const choices=[];
