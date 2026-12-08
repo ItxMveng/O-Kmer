@@ -24,3 +24,40 @@ export function sniTrafficStarts(lanes,viable,clear,limit=7){
  }
  return selected;
 }
+
+// Walk only the existing mapped paving. Drop spans interrupted by driveways,
+// obstructions or missing sidewalk instead of connecting across a traffic lane.
+export function sniWalkStarts(segments,walkable,limit=5){
+ const candidates=[];
+ for(const r of segments){
+  if(!isSniCarriageway(r.id)||!['right','both','yes'].includes(r.tags?.sidewalk))continue;
+  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);
+  if(len<7)continue;
+  const offset=r.width/2+.68;
+  const n=Math.ceil((len-2)/.4);
+  const at=t=>[r.a[0]+dx*t/len+dz*offset/len,r.a[1]+dz*t/len-dx*offset/len];
+  let run=[];
+  function flush(){
+   for(let i=0;i<run.length-13;i+=Math.min(29,run.length-i)){
+    const a=run[i],b=run[Math.min(i+22,run.length-1)];
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,d=Math.hypot(x-168,z+69);
+    if(d<48)candidates.push({a,b,x,z,d});
+   }
+   run=[];
+  }
+  for(let i=0;i<=n;i++){
+   const p=at(1+(len-2)*i/n);
+   if(walkable(...p))run.push(p);else flush();
+  }
+  flush();
+ }
+ candidates.sort((a,b)=>a.d-b.d||a.x-b.x||a.z-b.z);
+ const selected=[];
+ for(const c of candidates){
+  if(selected.length>=limit)break;
+  if(selected.some(q=>Math.hypot(c.x-q.x,c.z-q.z)<6))continue;
+  const {a,b}=c;
+  selected.push(selected.length%2?{a:b,b:a}:{a,b});
+ }
+ return selected;
+}

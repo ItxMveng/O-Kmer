@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {isSniCarriageway,sniTrafficStarts} from '../dist/poste-sni-street.js';
+import {isSniCarriageway,sniTrafficStarts,sniWalkStarts} from '../dist/poste-sni-street.js';
 import {makeLaneGraph,viableLanes} from '../dist/urban-routines.js';
 
 const world=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
@@ -19,4 +19,20 @@ test('SNI placement rejects blocked points, dead ends and service roads',()=>{
  const lanes=[{id:0,road:'48801969',len:12,p:[160,-70],q:[172,-70],next:[]},{id:1,road:'204406544',len:12,p:[160,-58],q:[172,-58],next:[1]},{id:2,road:'1546904658',len:12,p:[160,-80],q:[172,-80],next:[2]}];
  assert.deepEqual(sniTrafficStarts(lanes,viableLanes(lanes),(_x,z)=>z!==-58),[]);
  assert.deepEqual(sniTrafficStarts(lanes,viableLanes(lanes),()=>true).map(p=>p.lane.id),[1]);
+});
+
+test('SNI walks keep to the mapped right-hand sidewalk and do not bridge a driveway gap',()=>{
+ const segments=[
+  {id:'48801969',tags:{sidewalk:'right'},width:7,a:[142,-73],b:[195,-73]},
+  {id:'204406544',tags:{sidewalk:'no'},width:7,a:[142,-55],b:[195,-55]},
+  {id:'1546904658',tags:{sidewalk:'right'},width:4,a:[142,-82],b:[195,-82]},
+ ];
+ const pass=(x,z)=>Math.abs(z+77.18)<.001&&(x<164||x>170);
+ const paths=sniWalkStarts(segments,pass);
+ assert.ok(paths.length>=3&&paths.length<=5);
+ for(const {a,b} of paths){
+  assert.ok(Math.hypot(b[0]-a[0],b[1]-a[1])>=5);
+  for(let j=0;j<=20;j++)assert.ok(pass(a[0]+(b[0]-a[0])*j/20,a[1]+(b[1]-a[1])*j/20));
+ }
+ assert.deepEqual(sniWalkStarts(segments,()=>false),[]);
 });

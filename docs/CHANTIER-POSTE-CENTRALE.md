@@ -73,3 +73,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - Le premier plan de la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre surtout des taxis jaunes parmi d'autres voitures. La simulation place des véhicules au départ sur les deux chaussées à sens unique cartographiées de la rue Many Ewondo ([OSM 48801969](https://www.openstreetmap.org/way/48801969), [OSM 204406544](https://www.openstreetmap.org/way/204406544)). Ils suivent les voies existantes et ne stationnent pas en décor sur la chaussée. Le budget de circulation du secteur reste inchangé.
 - Les trottoirs déjà tracés sur ces deux voies sont rendus moins clairs, sans nouvelle géométrie. Le relevé OSM les décrit comme pavés. Ni le profil du sol ni l'accès au parking ne sont modifiés ; la photo seule ne donne pas une mesure de la pente.
 - Comparer `/?sector=poste-centrale&vue=entree-sni` et `&flux-sni=avant` au même cadrage. La position des véhicules évolue ; ne pas lire l'instantané du jeu comme un comptage réel.
+
+## Rue Many Ewondo : piétons devant la SNI
+
+- Le premier plan de la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre aussi des personnes près de l'entrée et des taxis. Des habitants fictifs animent désormais les trottoirs déjà cartographiés. Leur nombre, leurs tenues et leurs déplacements ne reproduisent pas les individus de la photo.
+- Les départs et chemins sont échantillonnés sur le pavage existant. Les piétons ne coupent pas par une chaussée ou une portion manquante du trottoir. Ils comptent dans le budget de population existant. Aucun passage piéton ni aménagement privé n'est inventé.
+- `/?sector=poste-centrale&vue=entree-sni` montre le nouveau rendu. Ajouter `&pietons-sni=avant` remet la population précédente dans le même cadre, sans retirer le trafic ni les aménagements de la SNI. Le profil de la rue reste inchangé.

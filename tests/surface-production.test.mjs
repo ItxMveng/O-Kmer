@@ -59,3 +59,15 @@ test('generated access stair landing matches the real rendered support',()=>{
  const scene=new T.Scene(),data={roads:[{id:'a',tags:{highway:'residential',surface:'asphalt',width:'4'},points:[[-30,-14],[30,-14]]}],buildings:[{id:'2',tags:{height:'3.2'},points:[[-5,-5],[5,-5],[5,5],[-5,5],[-5,-5]]}]};
  const w=buildWorld(scene,data,materials,undefined,{elevationAt:(x,z)=>z*.15,extent:50,gridSize:3});const b=w.buildings[0];assert.ok(w.diagnostics.stairTreads>0);const x=b.entry.x+b.entry.nx*.35,z=b.entry.z+b.entry.nz*.35;assert.ok(Math.abs(w.surfaceY(x,z)-b.baseY)<1e-6);scene.updateMatrixWorld(true);const hit=new T.Raycaster(new T.Vector3(x,100,z),new T.Vector3(0,-1,0)).intersectObjects(scene.children,true)[0];assert.ok(hit);assert.ok(Math.abs(hit.point.y-w.surfaceY(x,z))<1e-5);
 });
+
+test('SNI walks are on the sidewalks built from the production street data',async()=>{
+ const {sniWalkStarts,isSniCarriageway}=await import('../dist/poste-sni-street.js');
+ const data=JSON.parse(fs.readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
+ const center=[168,-69];
+ const near=([x,z])=>Math.hypot(x-center[0],z-center[1])<110;
+ const w=buildWorld(new T.Scene(),{...data,roads:data.roads.filter(r=>r.points.some(near)),buildings:data.buildings.filter(b=>b.points.some(near))},materials);
+ const canWalk=(x,z)=>{const s=w.surfaceAt(x,z);return !!s?.sidewalk&&isSniCarriageway(s.id)&&!w.roadSurfaceAt(x,z)&&!w.blocked(x,z,.38);};
+ const paths=sniWalkStarts(w.roadSegments,canWalk);
+ assert.ok(paths.length>=3,JSON.stringify(paths));
+ for(const {a,b} of paths)for(let i=0;i<=24;i++)assert.ok(canWalk(a[0]+(b[0]-a[0])*i/24,a[1]+(b[1]-a[1])*i/24));
+});
