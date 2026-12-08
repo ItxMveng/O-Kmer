@@ -738,7 +738,7 @@ async function init(){
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
    $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});
   }
-  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101,sni:sniStreetEnabled,sniWalk:photoParams.get('pietons-sni')!=='avant'}:null);
+  residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101,sni:sniStreetEnabled,sniWalk:photoParams.get('pietons-sni')!=='avant',sniWardrobe:photoParams.get('tenues-sni')!=='avant'}:null);
   if(artEnabled){
    posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,organic:detailEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
    $('scene').dataset.posteArt=String(posteArt.count);

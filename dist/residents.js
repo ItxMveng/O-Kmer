@@ -1,3 +1,4 @@
+import {sniOutfit} from './poste-sni-wardrobe.js';
 import {isSniCarriageway,sniWalkStarts} from './poste-sni-street.js';
 import {socialStep,facePartner,agentProfile,agentActivity} from './social-agents.js';
 import {addNeighborhoodAnimals} from './neighborhood-animals.js';
@@ -55,7 +56,9 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  // Personnages : pivot corrigé au niveau des pieds, hauteur sur surface marchable
  const sniWalkable=(x,z)=>{const surface=world.surfaceAt?.(x,z);return !!surface?.sidewalk&&isSniCarriageway(surface.id)&&!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.38)&&!streetLife?.blocked(x,z,.38);};
  function walker(a,b,i,sniLocal=false){
-  const role=(sniLocal?['woman','man']:['man','woman','child'])[i%(sniLocal?2:3)],procedural=realPerson((sniLocal?322:13)+i,{role},personAsset);
+  const outfit=sniLocal&&trafficFocus.sniWardrobe?sniOutfit(i):null;
+  const role=outfit?.role??(sniLocal?['woman','man']:['man','woman','child'])[i%(sniLocal?2:3)];
+  const procedural=realPerson((sniLocal?322:13)+i,{role,...outfit},personAsset);
   const model=procedural.g;prepare(model);
   const g=new T.Group();g.add(model);normalizeContact(g);scene.add(g);
   g.position.set(a[0],world.surfaceY(...a),a[1]);

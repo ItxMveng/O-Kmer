@@ -79,3 +79,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - Le premier plan de la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre aussi des personnes près de l'entrée et des taxis. Des habitants fictifs animent désormais les trottoirs déjà cartographiés. Leur nombre, leurs tenues et leurs déplacements ne reproduisent pas les individus de la photo.
 - Les départs et chemins sont échantillonnés sur le pavage existant. Les piétons ne coupent pas par une chaussée ou une portion manquante du trottoir. Ils comptent dans le budget de population existant. Aucun passage piéton ni aménagement privé n'est inventé.
 - `/?sector=poste-centrale&vue=entree-sni` montre le nouveau rendu. Ajouter `&pietons-sni=avant` remet la population précédente dans le même cadre, sans retirer le trafic ni les aménagements de la SNI. Le profil de la rue reste inchangé.
+
+### Tenues du premier plan
+
+- La [photo réelle de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre notamment une tenue jaune parmi d'autres plus sombres. Les passants fictifs utilisent désormais une gamme ocre, crème, bordeaux, denim bleu et costume sombre, à partir de trois modèles déjà distribués. Les couleurs servent de repères visuels et ne cherchent pas à reproduire les personnes photographiées.
+- Les variantes ciblent les zones de tissu des textures, sans modifier les visages ni teinter l'ensemble du personnage. Les trajets, le nombre de passants et le trafic restent identiques. Dans `/?sector=poste-centrale&vue=entree-sni`, ajouter `&tenues-sni=avant` remet les vêtements précédents sans masquer les passants. Le relief n'a pas été modifié.
