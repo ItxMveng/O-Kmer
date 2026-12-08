@@ -36,3 +36,11 @@ test('SNI walks keep to the mapped right-hand sidewalk and do not bridge a drive
  }
  assert.deepEqual(sniWalkStarts(segments,()=>false),[]);
 });
+
+test('only the pole in front of the SNI sign moves along the same segment, with the original as fallback',async()=>{
+ const {sniPoleDistances}=await import('../dist/poste-sni-street.js');
+ assert.deepEqual(sniPoleDistances('48801969',192,-72.53,-1,22,32),[11,22]);
+ for(const mix of [['204406544',192,-72.53,1,22,32],['48801969',192,-72.53,1,22,32],['48801969',166,-74.4,-1,22,32],['48801969',192,-72.53,-1,9,32]]){
+  assert.deepEqual(sniPoleDistances(...mix),[mix[4]]);
+ }
+});

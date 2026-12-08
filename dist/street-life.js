@@ -10,7 +10,7 @@ function segmentDistanceLocal(x,z,a,b){
 }
 
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
-export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[]){
+export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
  const detailAssets=await Promise.all(['plastic-stacking-chair','patio-umbrella','tyre'].map(name=>new GLTFLoader().loadAsync('assets/'+name+'.glb')));
  const templates=detailAssets.map((asset,i)=>{
@@ -179,10 +179,15 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
    while(next<=traveled+len){
     const d=next-traveled;next+=27;if(d<0)continue;let node=null;
     for(const side of runSide?[runSide]:[1,-1])for(const extra of [1.8,2.7,3.6,4.6]){
-     if(node)continue;const x=r.a[0]+dx*d/len+nx*(r.width/2+extra)*side,z=r.a[1]+dz*d/len+nz*(r.width/2+extra)*side;
-     if(Math.abs(x)>635||Math.abs(z)>635||world.blocked(x,z,.55)||!roadClear(x,z,.95)||[1.2,2.4,3.6,4.8].some(d=>world.roadSurfaceAt(x+nx*side*d,z+nz*side*d))||[...electricNodes,...run].some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;
-     const root=rootAt(x,z,Math.atan2(-nz,nx));
-     const anchors=[-.65,0,.65].map(q=>new T.Vector3(q,7.15,0).applyMatrix4(root.matrix).toArray());node={x,z,root,anchors,side};
+     if(node)continue;const offset=(r.width/2+extra)*side;
+     const x0=r.a[0]+dx*d/len+nx*offset,z0=r.a[1]+dz*d/len+nz*offset;
+     for(const along of poleDistances?.(r.id,x0,z0,side,d,len)??[d]){
+      const x=r.a[0]+dx*along/len+nx*offset,z=r.a[1]+dz*along/len+nz*offset;
+      if(Math.abs(x)>635||Math.abs(z)>635||world.blocked(x,z,.55)||!roadClear(x,z,.95)||[1.2,2.4,3.6,4.8].some(d=>world.roadSurfaceAt(x+nx*side*d,z+nz*side*d))||[...electricNodes,...run].some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;
+      if(along!==d&&clearZones.some(p=>Math.hypot(x-p.x,z-p.z)<2.5))continue;
+      const root=rootAt(x,z,Math.atan2(-nz,nx));
+      const anchors=[-.65,0,.65].map(q=>new T.Vector3(q,7.15,0).applyMatrix4(root.matrix).toArray());node={x,z,root,anchors,side,branch:r.id};break;
+     }
     }
     if(!node)continue;
     if(run.length&&Math.hypot(node.x-run.at(-1).x,node.z-run.at(-1).z)>42)flush();

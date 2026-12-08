@@ -96,3 +96,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo 4:3 de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre à la fois la crête et le pied de la tour, ainsi que l'enseigne de l'entrée. L'ancienne caméra cadrait surtout la chaussée et coupait la tour. La nouvelle vue de référence se décale sur le bord de la rue et relève son regard pour retrouver ces repères ensemble. Elle préserve l'écart horizontal entre tour et enseigne même sur un écran vertical.
 - Les points de repère de la photo sont projetés sur les volumes déjà modélisés. Le cadrage améliore la comparaison, mais ne certifie ni la position du photographe ni la pente réelle. Aucun maillage, bâtiment ou profil de voirie n'a été changé.
 - Ouvrir `/?sector=poste-centrale&vue=sni-reference`. Ajouter `&cadrage-sni=avant` pour voir exactement l'ancien cadrage, ou utiliser `vue=entree-sni` pour garder la vue de détail. `F8` revient aux commandes.
+
+### Dégager l’enseigne SNI
+
+- Dans la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), CC BY-SA 4.0, l’enseigne blanche n’est pas coupée par un poteau. Un poteau généré par le jeu la masquait. Il est décalé le long du même bord de rue; sa position est une correction visuelle, pas un relevé du mobilier. Les câbles suivent le poteau déplacé. Le pied du poteau reste hors voie, et la voie de service et le relief ne changent pas.
+- Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&poteaux-sni=avant`. La largeur apparente de la tour et la pente réelle demandent encore une vérification indépendante.

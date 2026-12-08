@@ -2,6 +2,12 @@
 // a taxi-heavy scene, not an exact vehicle count or a change to the DEM.
 const roads=new Set(['48801969','204406544']);
 export const isSniCarriageway=id=>roads.has(String(id));
+// The reference photo shows the SNI sign unobstructed. Move the procedural
+// pole behind the right-hand edge of that view, along the same mapped curb.
+export function sniPoleDistances(id,x,z,side,d,length){
+ if(String(id)!=='48801969'||side!==-1||Math.hypot(x-192,z+72.53)>.85||d<13||d>length)return [d];
+ return [d-11,d];
+}
 const center=[164,-66];
 export function sniTrafficStarts(lanes,viable,clear,limit=7){
  const choices=[];
