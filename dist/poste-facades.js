@@ -27,13 +27,13 @@ export const posteFacade=(id,enabled=true,context=false,right=false,moulin=false
  return (right?RIGHT_PROFILES[key]:null)??(context&&key===RIGHT_WING.farBands?RIGHT_BLOCK:PROFILES[key]??null);
 };
 
-export function facadeModules(kind,length,height){
+export function facadeModules(kind,length,height,{caaStreet=false}={}){
  if(length<2)return [];
  const count=Math.max(1,Math.floor(length/(kind==='caa'?3.4:kind==='frontage'?2.9:2.6)));
  const cell=length/count, modules=[];
  const panel=(w,h,along,y,material,depth)=>modules.push({w,h,along,y,material,depth});
  if(kind==='caa'){
-  const plinth=4.4,head=height-1.6;
+  const plinth=4.4,head=height-(caaStreet?3.05:1.6);
   for(let i=0;i<count;i++){
    const x=(i+.5)*cell;
    panel(cell*.65,head-plinth,x,(head+plinth)/2,'caaGlass',.075);
@@ -41,7 +41,11 @@ export function facadeModules(kind,length,height){
    for(let floor=1;floor<9;floor++)panel(cell*.65,.055,x,plinth+floor*(head-plinth)/9,'caaMullion',.098);
    panel(cell*.54,2.4,x,1.7,'caaGround',.08);
   }
-  panel(length-.08,1.18,length/2,height-.64,'caaStone',.12);
+  const cornice=caaStreet?2.92:1.18;
+  panel(length-.08,cornice,length/2,height-cornice/2-.05,'caaStone',.12);
+  if(caaStreet&&length>10){
+   for(const x of [.63,length-.63])panel(1.24,head-plinth+.1,x,(head+plinth)/2,'caaStone',.132);
+  }
   panel(length-.08,.42,length/2,4.14,'caaMullion',.105);
  }else if(kind==='right-block'){
   for(let f=0;f<Math.floor(height/3.1);f++){

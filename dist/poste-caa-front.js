@@ -1,0 +1,76 @@
+import * as T from 'three';
+import {POSTE_BUILDINGS} from './poste-facades.js';
+
+export function caaFrontPlan(buildings){
+ const b=buildings.find(b=>String(b.id)===POSTE_BUILDINGS.caa);
+ if(!b||b.points.length<8)return null;
+ // The street-facing corner is picked from the mapped footprint rather than
+ // creating another building or shifting the underlying collision polygon.
+ const p=b.points.slice(0,-1).reduce((a,p)=>p[0]>a[0]?p:a);
+ const y=b.baseY,h=b.h;
+ const nx=.969,nz=-.247;
+ return {x:p[0]-nx*2.08,z:p[1]-nz*2.08,nx,nz,y,h,
+  bandBottom:h*.551,bandHeight:h*.094,crownTop:h*.708};
+}
+
+export function caaPhotoCamera(world,plan){
+ if(!plan)return null;
+ for(const d of [76,87,98,111])for(const u of [-12,-5,6,14]){
+  const x=plan.x+plan.nx*d+plan.nz*u,z=plan.z+plan.nz*d-plan.nx*u;
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.44))return {x,z,eye:1.75,targetX:plan.x-8,targetZ:plan.z,rise:15,fov:43};
+ }
+ return null;
+}
+
+function insignia(){
+ const c=document.createElement('canvas');c.width=512;c.height=256;
+ const ctx=c.getContext('2d');ctx.font='bold 142px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#324f5d';ctx.fillText('CAA',256,124);
+ ctx.strokeStyle='#23986f';ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(119,187);ctx.quadraticCurveTo(226,141,366,99);ctx.stroke();
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
+}
+
+export function addCaaFront(scene,plan,m){
+ if(!plan)return null;
+ const root=new T.Group();root.position.set(plan.x,plan.y,plan.z);root.rotation.y=Math.atan2(plan.nx,plan.nz);scene.add(root);
+ const boxGeo=new T.BoxGeometry(1,1,1),glass=new T.MeshStandardMaterial({color:'#315a6d',roughness:.36,metalness:.15});
+ const seam=new T.MeshStandardMaterial({color:'#a9afb0',roughness:.91}),azur=m.caaGlassTint;
+ function box(x,y,z,w,h,d,m0){
+  const q=new T.Mesh(boxGeo,m0);q.position.set(x,y,z);q.scale.set(w,h,d);q.receiveShadow=true;root.add(q);
+ }
+ function tier(top,bottom,y0,y1,material){
+  const mesh=new T.Mesh(new T.CylinderGeometry(top,bottom,y1-y0,8),material);
+  mesh.position.y=(y0+y1)/2;mesh.rotation.y=Math.PI/8;mesh.receiveShadow=true;root.add(mesh);
+ }
+ const {bandBottom:B,bandHeight:H,crownTop:C}=plan;
+ // Broad stone pier, projecting glazed lookout and faceted cover sit below the roofline.
+ tier(3.28,3.54,4.0,B,m.caaStone);
+ tier(4.41,3.48,B-.70,B+.08,seam);
+ tier(4.41,4.41,B+.08,B+H,glass);
+ tier(4.49,4.49,B+H-.08,B+H+.14,m.caaStone);
+ tier(3.14,4.49,B+H+.14,C,m.caaStone);
+ tier(3.62,3.62,3.44,4.08,azur);
+ tier(3.75,3.75,3.28,3.47,m.caaStone);
+ // Follow the eight faces of the glass, instead of laying a flat stripe across the silhouette.
+ const span=2*4.41*Math.sin(Math.PI/8),apothem=4.41*Math.cos(Math.PI/8);
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4+Math.PI/4,nx=Math.sin(a),nz=Math.cos(a);
+  for(const u of [-.25,0,.25]){
+   const mullion=new T.Mesh(boxGeo,seam);
+   mullion.scale.set(.045,H-.18,.055);
+   mullion.position.set(nx*(apothem+.014)+nz*u*span,B+H*.5,nz*(apothem+.014)-nx*u*span);
+   mullion.rotation.y=a;root.add(mullion);
+  }
+ }
+ for(const h of [6.4,8.8,11.2,13.6,16.0]){
+  const rad=3.54-(h-4)/(B-4)*.26;
+  tier(rad+.02,rad+.02,h,h+.025,seam);
+ }
+ const sign=new T.Mesh(new T.PlaneGeometry(3.94,1.97),new T.MeshStandardMaterial({map:insignia(),transparent:true,alphaTest:.02,roughness:.81}));
+ sign.position.set(0,B*.68,3.20);root.add(sign);
+ // Pale canopy and recessed glazing above the commercial plinth, as on the published photo.
+ box(0,2.77,.36,9.95,.42,4.95,m.caaStone);
+ box(0,1.80,.58,9.3,1.55,3.84,m.caaGround);
+ for(const x of [-3.88,-1.98,0,1.98,3.88])box(x,1.75,2.52,.11,1.58,.12,seam);
+ return {crownTop:C,roof:plan.h,glazedFaces:8};
+}

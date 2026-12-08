@@ -122,7 +122,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
    if(design){
-    for(const m of facadeModules(design.kind,len,h)){
+    for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){
      const t=m.along/len;
      panel(m.w,m.h,a[0]+(end[0]-a[0])*t,baseY+m.y,a[1]+(end[1]-a[1])*t,materials[m.material],angle,nx0,nz0,out,m.depth);
     }
@@ -186,7 +186,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
-  if(design?.kind==='caa'){
+  if(design?.kind==='caa'&&!options.posteCaaFront){
    // The rounded tower at the junction of the wings is present in the mapped footprint.
    const cap=p.slice(0,8),capHeight=5.1;
    const tower=new T.Shape(cap.map(([x,z])=>new T.Vector2(x,-z)));
