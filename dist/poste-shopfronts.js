@@ -1,3 +1,4 @@
+import {addMillPaving} from './poste-paving.js';
 import * as T from 'three';
 import {addMoulinFront, moulinFacadePlan} from './poste-moulin.js';
 import {RIGHT_WING} from './poste-facades.js';
@@ -30,10 +31,10 @@ export function frontageCamera(world,entry){
  }
  return null;
 }
-export function addPosteShopfronts(scene,world,enabled=true,moulin=true){
+export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true){
  const root=new T.Group();scene.add(root);
  const unit=new T.BoxGeometry(1,1,1),mats=new Map(),sites=[];
- let count=0,cells=0,frame=null,mill=null;
+ let count=0,cells=0,frame=null,mill=null,pavement=null;
  const mat=(color)=>{if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.83,side:T.DoubleSide}));return mats.get(color);};
  function box(parent,x,y,z,w,h,d,m){
   const o=new T.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o;
@@ -83,8 +84,9 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true){
   box(g,0,3.01,1.59,8,.13,.09,mat(style.trim));
   sign(g,style.label,style.trim);
   }
+  if(exact&&paving)pavement=addMillPaving(root,world,e);
   const vertices=[[],[]];
-  for(const {quad,outer} of q.cells)for(const k of [0,2,1,0,3,2]){
+  if(!pavement||!exact)for(const {quad,outer} of q.cells)for(const k of [0,2,1,0,3,2]){
    const p=quad[k];vertices[+outer].push(p.x,world.surfaceY(p.x,p.z)+.029,p.z);
   }
   for(const [i,v] of vertices.entries())if(v.length){
@@ -94,5 +96,5 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true){
   cells+=q.cells.length;
   if(q.site&&style.type==='breakfast')sites.push({...q.site,id:'poste-boulangerie',kind:'shop',type:style.type,name:'Le Moulin de France · commerce simulé'});
  }
- return {count,cells,sites,frame,mill,blocked:(x,z,r=.35)=>mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false};
+ return {count,cells,sites,frame,mill,pavement,blocked:(x,z,r=.35)=>mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false};
 }

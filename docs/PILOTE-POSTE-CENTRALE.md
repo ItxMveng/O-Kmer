@@ -78,3 +78,9 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - [Photo de la véritable devanture, fiche Ayila’a](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai). La couleur vert anis, les baies vitrées sur les deux niveaux, la bande sombre, les trois panneaux et les bacs plantés ont été reconstruits à partir de cette image. Les graphismes sont redessinés en jeu, pas copiés depuis la photo. L'angle de la photo est plus serré.
 - Le seuil et le point d'achat restent accessibles; les bacs sont hors passage. Aucun changement de façade n'a été appliqué à la pharmacie dans cette passe.
 - `/?sector=poste-centrale&vue=facades&moulin=avant` remet uniquement la version précédente du Moulin, au même emplacement de caméra.
+
+### Trottoir au Moulin
+
+- La [photo réelle du Moulin](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai) montre un seuil chaud en lames puis des pavés de nuance grise au bord de la rue. Le jeu ajoute cette transition en suivant la pente et s'arrête aux voies cartographiées ou autres obstacles. Dimensions et motifs restent interprétés.
+- La [promenade filmée d'Ivan Malapa](https://www.youtube.com/watch?v=OSEMgsk7WPU) montre en illustration des pavés et du mobilier près de Camtel; cette vue ne suffit pas à valider la façade de la Pharmacie du 20 Mai. La pharmacie est inchangée.
+- `/?sector=poste-centrale&vue=facades&trottoir=avant` remet l'ancien seuil sans modifier la façade ou le point de vue.
