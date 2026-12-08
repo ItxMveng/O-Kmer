@@ -1,3 +1,4 @@
+import {residencePlan,residenceFields} from './poste-residences.js';
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
@@ -103,7 +104,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
   const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
-  const h=merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const residence=options.posteResidences?residencePlan(b):null;
+  const h=residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -116,6 +118,36 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   add(platform,materials.concrete,cx,cz);
   for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
+  }
+  if(residence){
+   building.visualStatus='poste-residences';
+   const q=residence.points,m=materials.residences;
+   const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h,0);add(roof,m.parapet,cx,cz);
+   // Distinct crown shared by both blocks, inset within the mapped outline.
+   const angle=-Math.atan2(q[2][1]-q[1][1],q[2][0]-q[1][0]);
+   rect(13.6,2.4,12.9,cx,baseY+h+1.18,cz,m.trim,angle);
+   rect(8.7,.3,13.2,cx,baseY+h+2.42,cz,m.parapet,angle);
+   for(let i=0;i<q.length-1;i++){
+    const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+    const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+    const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+    const pos=u=>[a[0]+dx*u/len,a[1]+dz*u/len];
+    const flat=(w,hh,u,y,mat,depth)=>{const [x,z]=pos(u);panel(w,hh,x,baseY+y,z,mat,angle,nx,nz,out,depth);};
+    const box=(w,hh,d,u,y,depth,mat)=>{const [x,z]=pos(u);rect(w,hh,d,x+nx*out*depth,baseY+y,z+nz*out*depth,mat,angle);};
+    wall(a,e,baseY,h,m.stone);
+    flat(len-.016,3.8,len/2,1.9,m.plinth,.035);
+    flat(len-.016,.65,len/2,4.0,m.parapet,.064);
+    flat(len-.016,.55,len/2,h-.31,m.trim,.17);
+    const {windows,columns}=residenceFields(len,i===residence.front);
+    for(const u of columns)box(len>28?.77:.54,h-4.1,.29,u,(h+4.0)/2,.05,m.trim);
+    for(const f of windows){
+     flat(f.w+.16,f.h+.17,f.u,f.y,m.breaks,.065);
+     flat(f.w,f.h,f.u,f.y,m.glass,.075);
+     if(f.balcony)box(f.w+.25,.32,.54,f.u,f.y-.78,.20,m.breaks);
+    }
+   }
+   continue;
   }
   if(merina){
    building.visualStatus='poste-merina';
