@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addMoulinPlant} from './poste-moulin-planting.js';
 
 export const MOULIN_GREEN='#91ac3d';
 export function moulinFacadePlan(width=17.4){
@@ -46,7 +47,7 @@ function doorDecal(c){
  c.fillStyle='#c8a47a';c.fillRect(373,42,303,172);c.fillStyle='#513e31';c.textAlign='center';
  c.font='bold 62px sans-serif';c.fillText('BIENVENUE',524,142,252);
 }
-export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan(),detail=true){
+export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan(),detail=true,plantDetail=true){
  const black=mat('#383332'),frames=mat('#c5c6b8'),green=mat(MOULIN_GREEN);
  const glass=new T.MeshStandardMaterial({color:'#394a47',roughness:.25,metalness:.34});
  const lower=mat('#292b28');
@@ -114,13 +115,17 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
   sign.position.set(p.x,3.63,.351);g.add(sign);
  }
  // Pots sit outside the window bays. Do not scatter them across the entrance.
- const planting=[];
+ const planting=[],forms=[];
  const leafColors=['#647727','#86953e','#405c2e'];
  for(const [i,x] of plan.planters.entries()){
   const d=1.48+(i%2)*.24;
   const px=entry.x+entry.nz*x+entry.nx*d,pz=entry.z-entry.nx*x+entry.nz*d;
   if(world.roadSurfaceAt(px,pz)||world.blocked(px,pz,.47)||apron.site&&Math.hypot(px-apron.site.x,pz-apron.site.z)<1.07)continue;
   const y=world.surfaceY(px,pz)-g.position.y;
+  if(plantDetail){
+   forms.push(addMoulinPlant(g,mat,x,y,d,i));planting.push({x:px,z:pz});
+   continue;
+  }
   box(g,x,y+.235,d,.81,.45,.62,mat(i%2?'#55554c':'#5a493d'));
   box(g,x,y+.478,d,.76,.045,.58,mat('#513e30'));
   const verts=[[],[],[]];
@@ -136,5 +141,5 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
   }
   planting.push({x:px,z:pz});
  }
- return {signs:plan.signs.length,glass:plan.glass.length,planting,detail};
+ return {signs:plan.signs.length,glass:plan.glass.length,planting,detail,forms};
 }

@@ -41,7 +41,7 @@ export function moulinPhotoCamera(world,entry){
  }
  return null;
 }
-export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true,millDetails=true){
+export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true,millDetails=true,plantDetail=true){
  const root=new T.Group();scene.add(root);
  const unit=new T.BoxGeometry(1,1,1),mats=new Map(),sites=[];
  let count=0,cells=0,frame=null,closeFrame=null,mill=null,pavement=null;
@@ -68,7 +68,7 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=t
   const exact=id===RIGHT_WING.bakery&&moulin;
   const plan=exact?moulinFacadePlan():null;
   const q=shopApron(e,world,exact?{span:plan.width/2,siteOffset:plan.door.x}:{});
-  if(exact)mill=addMoulinFront(g,box,mat,world,e,q,plan,millDetails);
+  if(exact)mill=addMoulinFront(g,box,mat,world,e,q,plan,millDetails,plantDetail);
   else{
   box(g,0,1.85,.13,8.0,3.7,.16,mat('#b9a688'));
   box(g,0,1.35,.235,1.43,2.69,.06,mat('#253a3a'));

@@ -38,3 +38,24 @@ test('the close Moulin frame is left-oblique, and skips occupied or drivable poi
  assert.ok(!world.blocked(frame.x,frame.z)&&!world.roadSurfaceAt(frame.x,frame.z));
  assert.equal(moulinPhotoCamera({...world,blocked:()=>true},entry),null);
 });
+
+const {MOULIN_POTS,moulinFoliage}=await import('../dist/poste-moulin-planting.js');
+test('the Moulin uses six compact planters, varied silhouettes and a bounded mesh budget',()=>{
+ assert.deepEqual(MOULIN_POTS.map(p=>p.form),['cycad','palm','palm','cycad','shrub','shrub']);
+ let triangles=0;
+ for(const [i,p] of MOULIN_POTS.entries()){
+  assert.ok(p.rx<=.42&&p.rz<=.35&&p.h<=.5);
+  const v=moulinFoliage(p.form,i);
+  assert.deepEqual(v,moulinFoliage(p.form,i));
+  for(const a of v){
+   assert.ok(a.length>0&&a.length%9===0&&a.every(Number.isFinite));
+   triangles+=a.length/9;
+   for(let j=0;j<a.length;j+=3){
+    assert.ok(Math.hypot(a[j],a[j+2])<=.82);
+    const height=a[j+1]+p.h-.029;
+    assert.ok(height>=.12&&height<=1.55);
+   }
+  }
+ }
+ assert.ok(triangles>=3500&&triangles<9500,triangles+' foliage triangles');
+});
