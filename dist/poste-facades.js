@@ -20,9 +20,10 @@ const RIGHT_PROFILES=Object.freeze({
  [RIGHT_WING.bakery]:{kind:'shop-wing',height:8.25,wall:'shopOchre',roof:'rightCrown'},
  [RIGHT_WING.pharmacy]:{kind:'shop-wing',height:6.60,wall:'frontageFrame',roof:'rightConcrete'}
 });
-export const posteFacade=(id,enabled=true,context=false,right=false)=>{
+export const posteFacade=(id,enabled=true,context=false,right=false,moulin=false)=>{
  if(!enabled)return null;
  const key=String(id);
+ if(right&&moulin&&key===RIGHT_WING.bakery)return {...RIGHT_PROFILES[key],kind:'mill-wing',wall:'moulinGreen',roof:'moulinCrown'};
  return (right?RIGHT_PROFILES[key]:null)??(context&&key===RIGHT_WING.farBands?RIGHT_BLOCK:PROFILES[key]??null);
 };
 
@@ -67,6 +68,17 @@ export function facadeModules(kind,length,height){
   }
   for(const x of [.25,length-.25])panel(.45,height-.2,x,height/2,'towerRose',.145);
   panel(length-.06,.75,length/2,height-.40,'towerRose',.15);
+ }else if(kind==='mill-wing'){
+  const panes=Math.max(1,Math.floor(length/2.0)),w=length/panes;
+  for(let i=0;i<panes;i++){
+   const x=(i+.5)*w;
+   panel(w*.91,2.25,x,6.12,'moulinGlass',.09);
+   panel(w*.90,.065,x,5.04,'moulinAluminum',.115);
+   panel(.069,2.21,x,6.12,'moulinAluminum',.112);
+   panel(w*.65,2.42,x,1.52,'moulinGlass',.072);
+  }
+  panel(length-.08,.30,length/2,4.40,'moulinCrown',.143);
+  panel(length-.08,.35,length/2,height-.20,'moulinCrown',.156);
  }else if(kind==='shop-wing'){
   for(let i=0;i<count;i++){
    const x=(i+.5)*cell;

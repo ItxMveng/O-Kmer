@@ -92,7 +92,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const foundation=foundationForFootprint(terrain.min,terrain.max);
   const baseY=foundation.baseY;
   b.terrain=terrain;b.baseY=baseY;
-  const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true);
+  const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
   const h=design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);

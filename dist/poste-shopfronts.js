@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {addMoulinFront, moulinFacadePlan} from './poste-moulin.js';
 import {RIGHT_WING} from './poste-facades.js';
 
 export const POSTE_SHOPS=Object.freeze({
@@ -6,11 +7,11 @@ export const POSTE_SHOPS=Object.freeze({
  [RIGHT_WING.pharmacy]:{label:'PHARMACIE DU 20 MAI',trim:'#285b50',awning:'#4b7764',type:'pharmacy'}
 });
 
-export function shopApron(entry,world){
+export function shopApron(entry,world,{span=4,siteOffset=0}={}){
  const {x,z,nx,nz}=entry;
  const at=(u,d)=>({x:x+nz*u+nx*d,z:z-nx*u+nz*d});
  const clear=(q,r=.32)=>!world.blocked(q.x,q.z,r)&&!world.roadSurfaceAt(q.x,q.z);
- const across=Array.from({length:11},(_,i)=>(i-5)*.8);
+ const n=Math.ceil(span/.8),across=Array.from({length:2*n+1},(_,i)=>(i-n)*span/n);
  const depths=[.75,1.15,1.65,2.25,2.9];
  const cells=[];
  for(let j=1;j<depths.length;j++)for(let i=1;i<across.length;i++){
@@ -18,7 +19,7 @@ export function shopApron(entry,world){
   const quad=[at(xs[0],ds[0]),at(xs[1],ds[0]),at(xs[1],ds[1]),at(xs[0],ds[1])];
   if([...quad,at((xs[0]+xs[1])/2,(ds[0]+ds[1])/2)].every(p=>clear(p,.10)))cells.push({quad,outer:j===depths.length-1});
  }
- const site=[2.5,2.05,3,1.55].map(d=>at(0,d)).find(p=>clear(p,.42))??null;
+ const site=[2.5,2.05,3,1.55].map(d=>at(siteOffset,d)).find(p=>clear(p,.42))??null;
  return {cells,site};
 }
 export function frontageCamera(world,entry){
@@ -29,10 +30,10 @@ export function frontageCamera(world,entry){
  }
  return null;
 }
-export function addPosteShopfronts(scene,world,enabled=true){
+export function addPosteShopfronts(scene,world,enabled=true,moulin=true){
  const root=new T.Group();scene.add(root);
  const unit=new T.BoxGeometry(1,1,1),mats=new Map(),sites=[];
- let count=0,cells=0,frame=null;
+ let count=0,cells=0,frame=null,mill=null;
  const mat=(color)=>{if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.83,side:T.DoubleSide}));return mats.get(color);};
  function box(parent,x,y,z,w,h,d,m){
   const o=new T.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o;
@@ -53,6 +54,11 @@ export function addPosteShopfronts(scene,world,enabled=true){
   if(!enabled)continue;
   const g=new T.Group(),base=Math.min(b.baseY,world.surfaceY(e.x,e.z)+.42);
   g.position.set(e.x,base,e.z);g.rotation.y=Math.atan2(e.nx,e.nz);root.add(g);count++;
+  const exact=id===RIGHT_WING.bakery&&moulin;
+  const plan=exact?moulinFacadePlan():null;
+  const q=shopApron(e,world,exact?{span:plan.width/2,siteOffset:plan.door.x}:{});
+  if(exact)mill=addMoulinFront(g,box,mat,world,e,q,plan);
+  else{
   box(g,0,1.85,.13,8.0,3.7,.16,mat('#b9a688'));
   box(g,0,1.35,.235,1.43,2.69,.06,mat('#253a3a'));
   box(g,.16,1.35,.278,.05,2.62,.025,mat('#b3aa92'));
@@ -76,17 +82,17 @@ export function addPosteShopfronts(scene,world,enabled=true){
   }
   box(g,0,3.01,1.59,8,.13,.09,mat(style.trim));
   sign(g,style.label,style.trim);
-  const q=shopApron(e,world);
+  }
   const vertices=[[],[]];
   for(const {quad,outer} of q.cells)for(const k of [0,2,1,0,3,2]){
    const p=quad[k];vertices[+outer].push(p.x,world.surfaceY(p.x,p.z)+.029,p.z);
   }
   for(const [i,v] of vertices.entries())if(v.length){
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.computeVertexNormals();
-   const mesh=new T.Mesh(geo,mat(i?'#9e7e63':'#b5a48d'));mesh.receiveShadow=true;root.add(mesh);
+   const mesh=new T.Mesh(geo,mat(exact?(i?'#97816c':'#ad8e71'):(i?'#9e7e63':'#b5a48d')));mesh.receiveShadow=true;root.add(mesh);
   }
   cells+=q.cells.length;
   if(q.site&&style.type==='breakfast')sites.push({...q.site,id:'poste-boulangerie',kind:'shop',type:style.type,name:'Le Moulin de France · commerce simulé'});
  }
- return {count,cells,sites,frame};
+ return {count,cells,sites,frame,mill,blocked:(x,z,r=.35)=>mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false};
 }

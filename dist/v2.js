@@ -1,3 +1,4 @@
+import {MOULIN_GREEN} from './poste-moulin.js';
 import {addPosteShopfronts} from './poste-shopfronts.js';
 import {createPosteElevation} from './poste-relief.js';
 import {addPosteContext} from './poste-context.js';
@@ -576,6 +577,7 @@ async function init(){
   const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const gardenEnabled=artEnabled&&photoParams.get('verdure')!=='avant';
+  const millEnabled=artEnabled&&photoParams.get('moulin')!=='avant'&&photoParams.get('devantures')!=='avant'&&photoParams.get('batiments')!=='avant';
   const detailEnabled=artEnabled&&photoParams.get('details')!=='avant';
   const gardenAreas=gardenEnabled?posteGardenAreas(landscapeData.areas):[];
   const notGenericPlanting=(x,z)=>gardenEnabled&&(gardenAreas.length?inMappedGarden(x,z,gardenAreas):withinPosteGarden(x,z,1.3));
@@ -601,9 +603,13 @@ async function init(){
    towerIvory:new T.MeshStandardMaterial({color:'#dfd1c7',roughness:.83,side:T.DoubleSide}),
    towerRose:new T.MeshStandardMaterial({color:'#a04d51',roughness:.76}),
    towerInset:new T.MeshStandardMaterial({color:'#42484e',roughness:.51}),
-   shopOchre:new T.MeshStandardMaterial({color:'#bd9c6e',roughness:.90,side:T.DoubleSide})
+   shopOchre:new T.MeshStandardMaterial({color:'#bd9c6e',roughness:.90,side:T.DoubleSide}),
+   moulinGreen:new T.MeshStandardMaterial({color:MOULIN_GREEN,roughness:.82,side:T.DoubleSide}),
+   moulinCrown:new T.MeshStandardMaterial({color:'#3e3b36',roughness:.86}),
+   moulinGlass:new T.MeshStandardMaterial({color:'#334544',roughness:.30,metalness:.22}),
+   moulinAluminum:new T.MeshStandardMaterial({color:'#c8c9bc',roughness:.53})
   });
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -657,9 +663,10 @@ async function init(){
    if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug.postePilot=postePilot;
   }
   if(artEnabled){
-   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant');
+   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant',millEnabled);
    for(const shop of shopfronts.sites){lifeSites.push(shop);places.unshift({name:shop.name,type:'Commerce',point:[shop.x,shop.z],tags:{}});}
-   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length});
+   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length,moulin:shopfronts.mill&&{signs:shopfronts.mill.signs,glass:shopfronts.mill.glass,planters:shopfronts.mill.planting.length}});
+   const before=world.blocked;world.blocked=(x,z,r=.35)=>before(x,z,r)||shopfronts.blocked(x,z,r);
    if(window.__quartierDebug)window.__quartierDebug.posteShops=shopfronts.sites;
    if(photoParams.get('vue')==='facades'&&shopfronts.frame)posteFrame=shopfronts.frame;
   }

@@ -72,3 +72,9 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 - Le Moulin de France et la Pharmacie du 20 Mai ont des vitrines, enseignes et auvents modélisés. Les noms viennent de la carte; les devantures sont des interprétations, pas des relevés.
 - Les dalles suivent le relief. Seuls les morceaux hors chaussée et hors obstacle sont dessinés. Le comptoir de la boulangerie réutilise les échanges et tarifs fictifs du jeu; la pharmacie est un décor.
 - `/?sector=poste-centrale&vue=facades` cadre les devantures, `&devantures=avant` rétablit l'état précédent. **F8** revient aux commandes.
+
+### Moulin de France : seconde passe sur photo
+
+- [Photo de la véritable devanture, fiche Ayila’a](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai). La couleur vert anis, les baies vitrées sur les deux niveaux, la bande sombre, les trois panneaux et les bacs plantés ont été reconstruits à partir de cette image. Les graphismes sont redessinés en jeu, pas copiés depuis la photo. L'angle de la photo est plus serré.
+- Le seuil et le point d'achat restent accessibles; les bacs sont hors passage. Aucun changement de façade n'a été appliqué à la pharmacie dans cette passe.
+- `/?sector=poste-centrale&vue=facades&moulin=avant` remet uniquement la version précédente du Moulin, au même emplacement de caméra.
