@@ -38,3 +38,15 @@ test('the SNI inspection camera stands on the sidewalk side, in front of the map
  assert.equal(world.roadSurfaceAt(p.x,p.z),false);
  assert.equal(sniCamera({...world,buildings:[]}),null);
 });
+
+test('the revised shaft has a broad street-facing window wall and a short return, while the mapped base and height are unchanged',()=>{
+ const old=sniPlan(b,{refined:false}),next=sniPlan(b);
+ const span=(p,a,c)=>Math.hypot(p[a][0]-p[c][0],p[a][1]-p[c][1]);
+ assert.strictEqual(next.base,old.base);
+ assert.equal(next.podium,old.podium);
+ assert.equal(next.height,old.height);
+ assert.equal(next.crest,old.crest);
+ assert.ok(span(next.tower,0,3)>span(old.tower,0,3)*1.5);
+ assert.ok(span(next.tower,3,2)<span(old.tower,3,2)*.55);
+ assert.ok(sniPanelPlan(span(next.tower,0,3),next.height-next.podium).n>=15);
+});

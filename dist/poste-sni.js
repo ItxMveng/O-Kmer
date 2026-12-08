@@ -8,9 +8,9 @@ export const SNI_CREST=2.15;
 
 // The map gives the base, not a separately surveyed upper-floor outline.
 // Keep the shaft inside it; dimensions and the small rooftop volume are estimates.
-export function sniPlan(b){
+export function sniPlan(b,{refined=true}={}){
  if(!b||String(b.id)!==SNI_ID||b.points?.length!==19)return null;
- const tower=[[128.70,-106.20],[129.57,-135.45],[148.42,-134.88],[147.55,-105.63],[128.70,-106.20]];
+ const tower=refined?[[128.72,-109.55],[129.15,-124.05],[158.53,-123.17],[158.10,-108.67],[128.72,-109.55]]:[[128.70,-106.20],[129.57,-135.45],[148.42,-134.88],[147.55,-105.63],[128.70,-106.20]];
  return {base:b.points,tower,height:SNI_HEIGHT,podium:SNI_PODIUM,crest:SNI_CREST};
 }
 

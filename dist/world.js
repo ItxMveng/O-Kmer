@@ -100,7 +100,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
   const office=options.posteOffice?officeFrontPlan(b):null;
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
-  const sni=options.posteSni?sniPlan(b):null;
+  const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
   const h=sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
