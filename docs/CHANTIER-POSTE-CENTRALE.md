@@ -84,3 +84,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - La [photo réelle de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre notamment une tenue jaune parmi d'autres plus sombres. Les passants fictifs utilisent désormais une gamme ocre, crème, bordeaux, denim bleu et costume sombre, à partir de trois modèles déjà distribués. Les couleurs servent de repères visuels et ne cherchent pas à reproduire les personnes photographiées.
 - Les variantes ciblent les zones de tissu des textures, sans modifier les visages ni teinter l'ensemble du personnage. Les trajets, le nombre de passants et le trafic restent identiques. Dans `/?sector=poste-centrale&vue=entree-sni`, ajouter `&tenues-sni=avant` remet les vêtements précédents sans masquer les passants. Le relief n'a pas été modifié.
+
+### Les arbres qui cadrent l'entrée
+
+- La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre un arbre haut et étroit devant le bord de la tour, des palmes visibles derrière l'entrée et une masse de feuillage plus large à droite. Le jeu ajoute ces silhouettes avec des troncs, des branches et des feuilles; les anciennes petites plantations cèdent la place seulement lorsqu'elles doublonnent.
+- Les emplacements et hauteurs sont des estimations pour restituer la silhouette, pas un inventaire d'arbres ou d'espèces. Les troncs sont écartés des voies et de l'entrée; ni le terrain, ni les murets, ni la circulation ne sont modifiés.
+- Comparer `/?sector=poste-centrale&vue=entree-sni` à `&arbres-sni=avant` depuis la même caméra. Les deux chaussées et le parking restent identiques. La pente demande encore une source indépendante de l'angle de prise de vue.

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {insidePolygon,segmentDistance} from './world-math.js';
 import {pilotRoadside} from './poste-pilot.js';
-import {growPosteFoliage} from './poste-foliage.js';
+import {growPosteFoliage,growSniCanopy} from './poste-foliage.js';
 
 export const SNI_ACCESS=Object.freeze({
  ways:Object.freeze(['221789070','221791142','221791090','1546904658']),
@@ -29,14 +29,21 @@ const PARK_ROWS=[
  {x:195.1,z:-95.5,n:12},
 ];
 const PARK_PLANTS=[[158,-134.9],[164,-141.2],[179,-137.8],[196.1,-140.7],[200,-132.9],[199,-108.2],[160.1,-91.5],[156.2,-88.9],[183.8,-132.3],[199.4,-88.6]];
+// Position and size are interpretations of the photo silhouette, not surveyed trees.
+const SNI_CANOPY=[
+ {kind:'upright',size:15.8,spots:[[158.8,-86.8],[160.3,-89.2],[160.1,-91.5]]},
+ {kind:'palm',size:10.1,spots:[[184.0,-113.8],[183.8,-132.3],[199,-108.2]]},
+ {kind:'palm',size:8.4,spots:[[191.6,-112.2],[188.6,-116.1],[196.1,-140.7]]},
+ {kind:'canopy',size:12.9,spots:[[199.4,-88.6],[200.5,-95.2],[199,-108.2]]},
+];
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const quad=(a,b)=>{const d=dist(a,b);return d>.001?[(b[1]-a[1])/d,(a[0]-b[0])/d]:[0,0];};
 const off=(p,n,d)=>[p[0]+n[0]*d,p[1]+n[1]*d];
 const toLot=p=>{const x=144-p[0],z=-111-p[1],d=Math.hypot(x,z)||1;return[x/d,z/d];};
 
-export function planSniEntry(world,protectedSites=[],{refined=true}={}){
- const hedge=[],walls=[],paving=[],court=[],parked=[],plants=[];
+export function planSniEntry(world,protectedSites=[],{refined=true,canopy=true}={}){
+ const hedge=[],walls=[],paving=[],court=[],parked=[],plants=[],canopies=[];
  const gap=refined?SNI_ACCESS.gap:[172.5,184.8];
  const safe=p=>!world.roadSurfaceAt(p[0],p[1])&&!world.blocked(p[0],p[1],.10)&&!protectedSites.some(s=>Math.hypot(s.x-p[0],s.z-p[1])<2.8);
  const inAccess=([x,z])=>z>-90&&x>gap[0]&&x<gap[1];
@@ -89,8 +96,21 @@ export function planSniEntry(world,protectedSites=[],{refined=true}={}){
    if([[x,z],[x-.45,z],[x+.45,z],[x,z+.45],[x,z-.45]].every(safe)&&!parked.some(p=>Math.hypot(p.x-x,p.z-z)<3.15))
     plants.push({x,z});
   }
+  if(canopy)for(const {kind,size,spots} of SNI_CANOPY){
+   const spot=spots.find(([x,z])=>
+    [[x,z],[x-.58,z],[x+.58,z],[x,z+.58],[x,z-.58]].every(p=>safe(p)&&!inAccess(p)&&!world.surfaceAt?.(...p)?.sidewalk)&&
+    world.roadSegments.every(r=>segmentDistance(x,z,r.a,r.b)>r.width/2+1.12)&&
+    !parked.some(p=>Math.hypot(p.x-x,p.z-z)<3.05)&&
+    !hedge.some(q=>segmentDistance(x,z,q.a,q.b)<1.02)&&
+    !walls.some(q=>segmentDistance(x,z,q.a,q.b)<1.02)&&
+    !canopies.some(p=>Math.hypot(p.x-x,p.z-z)<4.0));
+   if(!spot)continue;
+   const [x,z]=spot;
+   canopies.push({x,z,kind,size});
+  }
+
  }
- return {hedge,walls,paving,court,parked,plants,gap};
+ return {hedge,walls,paving,court,parked,plants,canopies,gap};
 }
 export function sniEntryCamera(world){
  for(const target of [[162,-51],[158,-49],[152,-48],[169,-49],[145,-57]]){
@@ -138,8 +158,8 @@ function signMap(){
   g.fillStyle='#352e27';g.font='bold 14px Arial';g.fillText('SOCIÉTÉ NATIONALE D’INVESTISSEMENT',34,177);
  });
 }
-export function addSniEntry(scene,world,protectedSites=[],{refined=true,makeCar=null}={}){
- const plan=planSniEntry(world,protectedSites,{refined});
+export function addSniEntry(scene,world,protectedSites=[],{refined=true,canopy=true,makeCar=null}={}){
+ const plan=planSniEntry(world,protectedSites,{refined,canopy});
  const root=new T.Group();root.name='Abords SNI — façade rue Many Ewondo';scene.add(root);
  const geo=()=>({p:[],uv:[]}),shrub=geo(),base=geo(),brick=geo(),leaves=[];
  function face(bucket,a,b,c,d,uv){
@@ -227,10 +247,12 @@ export function addSniEntry(scene,world,protectedSites=[],{refined=true,makeCar=
   car.position.set(x,base+Math.max(0,lift)+.035,z);
   car.name='Voiture garée – fond SNI';root.add(car);parked.push(p);
  }
- if(plan.plants.length)growPosteFoliage(root,world,{
-  shrubs:[],tufts:[],trees:plan.plants.map((p,i)=>({...p,size:[8.0,6.6,7.2,9.0,7.6,7.8,6.4,6.1,7.5,6.6][i]}))
+ const smallPlants=plan.plants.filter(p=>!plan.canopies.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<2.1));
+ if(smallPlants.length)growPosteFoliage(root,world,{
+  shrubs:[],tufts:[],trees:smallPlants.map((p,i)=>({...p,size:[8.0,6.6,7.2,9.0,7.6,7.8,6.4,6.1,7.5,6.6][i]}))
  });
- return {hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),court:plan.court.length,parked:parked.length,plants:plan.plants.length,
+ if(plan.canopies.length)growSniCanopy(root,world,plan.canopies);
+ return {canopies:plan.canopies.map(p=>p.kind),hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),court:plan.court.length,parked:parked.length,plants:smallPlants.length,
   blocked:(x,z,r=.35)=>plan.hedge.some(q=>segmentDistance(x,z,q.a,q.b)<r+.54)||plan.walls.some(q=>segmentDistance(x,z,q.a,q.b)<r+.25)||
-   parked.some(q=>Math.abs(x-q.x)<2.18+r&&Math.abs(z-q.z)<1.02+r)||plan.plants.some(q=>Math.hypot(x-q.x,z-q.z)<r+.23)};
+   parked.some(q=>Math.abs(x-q.x)<2.18+r&&Math.abs(z-q.z)<1.02+r)||smallPlants.some(q=>Math.hypot(x-q.x,z-q.z)<r+.23)||plan.canopies.some(q=>Math.hypot(x-q.x,z-q.z)<r+(q.kind==='canopy'?.43:.28))};
 }

@@ -76,3 +76,40 @@ export function growPosteFoliage(group,world,plan){
   if(mesh){mesh.castShadow=shadow;group.add(mesh);}
  }
 }
+
+// SNI silhouettes: clusters follow crooked branches up a narrow crown, while
+// fronds are swept ribbons of individual leaflets, not spherical meshes.
+export function growSniCanopy(group,world,trees){
+ const crown=newLeafBatch(),deep=['#213423','#30452a','#3e5532','#50643a','#617345'].map(c=>new T.Color(c));
+ for(const [i,p] of trees.entries()){
+  const {x,z,size:h,kind}=p,y=world.surfaceY(x,z),s=i*739+31;
+  if(kind==='palm'){
+   const top=[x+.44,y+h,z-.21],mid=[x+.10,y+h*.54,z-.09];
+   bark(group,[x,y,z],mid,.25,.16);bark(group,mid,top,.16,.12);
+   for(let j=0;j<13;j++){
+    const a=TAU*(j/13)+rnd(s,j)*.21,dx=Math.cos(a),dz=Math.sin(a),l=2.3+rnd(j,s)*1.5;
+    const at=t=>[top[0]+dx*t*l,y+h+Math.sin(t*Math.PI)*(.38+(j%4)*.17)-t*t*(.3+(j%3)*.65),top[2]+dz*t*l];
+    for(let n=0;n<18;n++){
+     const t=(n+.5)/18,[u,v,w]=at(t),width=.14+.74*Math.sin(t*Math.PI)*(.75+(j%3)*.1);
+     if(n%3===0)bark(group,at(n/18),at(Math.min(1,(n+3)/18)),.025*(1-t)+.008,.009);
+     for(const side of [-1,1])crown.leaf(u-dz*width*.36*side,v-width*.25,w+dx*width*.36*side,width,.105*(1-.38*t),a+side*1.03,-.20,deep[(n+j)%5]);
+    }
+   }
+   continue;
+  }
+  const slim=kind==='upright',radius=slim ? .21 : .41;
+  const trunk=[x-.30,y+h*.82,z+.14];bark(group,[x,y,z],trunk,radius,.06);
+  for(let j=0;j<19;j++){
+   const k=s+j*17,t=j/19,a=j*2.39996+rnd(k,2)*.29,span=(slim ? 2.45 : 8.15)*Math.sin(Math.PI*(.17+.77*t))*(.55+rnd(k,3)*.45);
+   const from=[x-.30*t,y+h*(.32+.51*t),z+.14*t];
+   const end=[x+Math.cos(a)*span,y+h*(.39+.61*t)+rnd(k,8)*.9,z+Math.sin(a)*span];
+   bark(group,from,end,radius*(.40-.26*t),.022);
+   for(let n=0;n<(slim?148:218);n++){
+    const m=k*151+n,u=rnd(m,4)*TAU,d=Math.sqrt(rnd(m,7)),r=(slim?1.20:2.55)*d;
+    const part=.52+.53*rnd(m,6);
+    crown.leaf(from[0]+(end[0]-from[0])*part+Math.cos(u)*r,end[1]+(rnd(m,12)-.5)*(slim?2.45:4.20)*(1-d*.68),from[2]+(end[2]-from[2])*part+Math.sin(u)*r,.24+rnd(m,2)*.40,.11+rnd(m,5)*.24,u,rnd(m,9)*.35-.13,deep[Math.floor(rnd(m,3)*(slim?5:4))]);
+   }
+  }
+ }
+ const mesh=crown.mesh();if(mesh){mesh.castShadow=true;group.add(mesh);}
+}

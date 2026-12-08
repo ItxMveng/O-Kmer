@@ -52,3 +52,16 @@ test('the refined entrance reads narrower, with paved parking outside the servic
   assert.equal(world.blocked(v.x+a,v.z+b),false);
  }
 });
+
+test('the photographic SNI canopy silhouettes stay off mapped lanes and leave the earlier ground plan unchanged',()=>{
+ const old=planSniEntry(world,[],{canopy:false}),p=planSniEntry(world);
+ assert.deepEqual(old.canopies,[]);
+ assert.deepEqual(p.canopies.map(t=>t.kind),['upright','palm','palm','canopy']);
+ assert.deepEqual(p.court,old.court);
+ assert.deepEqual(p.parked,old.parked);
+ for(const t of p.canopies){
+  assert.ok(t.size>7&&t.size<17);
+  assert.ok(roadSegments.every(r=>segmentDistance(t.x,t.z,r.a,r.b)>r.width/2+1.12));
+  assert.equal(world.blocked(t.x,t.z),false);
+ }
+});
