@@ -182,3 +182,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo du constructeur publiée par ENR](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre une cour pavée entre les deux blocs, une allée grise en pied de façade et des bandes plantées. Leur orientation est recoupée avec la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9).
 - Le lot ajoute les revêtements et de petits palmiers et massifs sans remplacer les surfaces routières, les volumes existants ni le relief. Le chemin entre les blocs reste libre ; la circulation automobile n’est pas raccordée à la cour. Position précise des plantations et dessin des joints interprétés. Bassin, fontaine et clôture ne sont pas inclus.
 - Comparer `/?sector=poste-centrale&vue=residences-photo` avec `&cour-residences=avant` et descendre à hauteur de joueur avec `vue=cour-residences`. F8 rend la main au joueur.
+
+### Résidences : bassin et plage
+
+- Le rectangle d’eau et la bordure claire visibles sur la [photo du constructeur publiée par ENR](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) sont placés d’après la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), devant la résidence ouest. Le bassin est horizontal ; les abords rejoignent progressivement le terrain existant.
+- Le passage entre les tours reste inchangé. La plage est praticable à pied, la nage n’est pas implémentée. Dimensions, motif du carrelage et pente des raccords sont approximatifs. Les petits bassins, la fontaine et la clôture ne sont pas inclus.
+- `/?sector=poste-centrale&vue=piscine-ensemble` présente la vue d’ensemble, `vue=cour-piscine` cadre depuis le bord de la plage et `&piscine-residences=avant` remet la cour sans piscine sans changer le cadrage.

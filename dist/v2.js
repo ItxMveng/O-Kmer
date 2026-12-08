@@ -1,3 +1,4 @@
+import {addResidencePool,residencePoolCamera} from './poste-residence-pool.js';
 import {addResidenceCourt,residenceCourtCamera} from './poste-residence-court.js';
 import {residenceMaterials,residenceCamera} from './poste-residences.js';
 import {addEmergenceParvis} from './poste-emergence-parvis.js';
@@ -81,7 +82,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -776,6 +777,17 @@ async function init(){
     world.blocked=(x,z,r=.35)=>blocked(x,z,r)||court.palms.some(p=>Math.hypot(p.x-x,p.z-z)<r+.13);
    }
    if(window.__quartierDebug)window.__quartierDebug.residenceCourt=court;
+   if(courtyard){
+    const showPool=photoParams.get('piscine-residences')!=='avant';
+    const pool=addResidencePool(scene,world,showPool);
+    if(pool&&showPool){
+     const surface=world.surfaceY,blocked=world.blocked;
+     world.surfaceY=(x,z)=>Math.max(surface(x,z),pool.support(x,z));
+     world.blocked=(x,z,r=.35)=>blocked(x,z,r)||pool.blocked(x,z,r);
+    }
+    if(window.__quartierDebug)window.__quartierDebug.residencePool=pool;
+   }
+   if(['cour-piscine','piscine-ensemble'].includes(photoParams.get('vue')))posteFrame=residencePoolCamera(world,photoParams.get('vue')==='piscine-ensemble')??posteFrame;
    if(photoParams.get('vue')==='cour-residences')posteFrame=residenceCourtCamera(world)??posteFrame;
   }
   if(merinaEnabled&&merinaStreet){
