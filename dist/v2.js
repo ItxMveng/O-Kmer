@@ -1,3 +1,4 @@
+import {officeFrontPlan,officePhotoCamera,officeWallMaterials} from './poste-office.js';
 import {MOULIN_GREEN} from './poste-moulin.js';
 import {addPosteShopfronts} from './poste-shopfronts.js';
 import {createPosteElevation} from './poste-relief.js';
@@ -67,7 +68,7 @@ let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteA
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -613,11 +614,16 @@ async function init(){
    moulinAluminum:new T.MeshStandardMaterial({color:'#c8c9bc',roughness:.53})
   });
   const caaEnabled=artEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('caa')!=='avant';
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  const officeEnabled=artEnabled&&photoParams.get('poste')!=='avant';
+  if(officeEnabled)materials.posteTile=officeWallMaterials();
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
   if(artEnabled){
+   const office=world.buildings.find(b=>b.id===POSTE_PILOT.postOffice);
+   if(office?.visualStatus==='poste-historical-front')$('scene').dataset.posteOffice='ptt-1939';
+   if(photoParams.get('vue')==='poste')posteFrame=officePhotoCamera(world,officeFrontPlan(office))??posteFrame;
    const plan=caaFrontPlan(world.buildings);
    if(caaEnabled){
     const caa=addCaaFront(scene,plan,materials);

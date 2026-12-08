@@ -1,3 +1,4 @@
+import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
@@ -94,7 +95,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   b.terrain=terrain;b.baseY=baseY;
   const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
-  const h=design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const office=options.posteOffice?officeFrontPlan(b):null;
+  const h=office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -114,10 +116,12 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const palette=b.tags.shop||b.tags.amenity?[0,2,5,11,12,13,15,17]:[0,1,2,3,4,6,7,8,9,10,14,16];
   if(design)building.visualStatus='poste-'+design.kind+'-facade';
   else if(horizon)building.visualStatus='poste-horizon-estimate';
-  const wallMat=design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
-  const roofMat=design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
+  if(office)building.visualStatus='poste-historical-front';
+  const wallMat=office?materials.posteTile.wall:design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
+  const roofMat=office?materials.posteTile.roof:design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
   for(let i=0;i<p.length-1;i++){
    const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
+   if(office)continue;
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
@@ -186,7 +190,10 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
-  if(design?.kind==='caa'&&!options.posteCaaFront){
+  if(office){
+   addOfficeFront(chunkFor(cx,cz).group,building,office);
+   building.entry={x:office.x,z:office.z,nx:office.nx,nz:office.nz,width:10.8};
+  }else if(design?.kind==='caa'&&!options.posteCaaFront){
    // The rounded tower at the junction of the wings is present in the mapped footprint.
    const cap=p.slice(0,8),capHeight=5.1;
    const tower=new T.Shape(cap.map(([x,z])=>new T.Vector2(x,-z)));
@@ -291,23 +298,25 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  const buildingBlocked=createBuildingCollider(colliders,size,650);
  const stepCorners=(x,z,nx,nz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x-nz*u*w/2+nx*v*d/2,z+nx*u*w/2+nz*v*d/2]);
  for(const building of buildingRecords){
-  const entry=building.entry;if(!entry)continue;const {nx,nz}=entry;
+  const entry=building.entry;if(!entry)continue;const {nx,nz}=entry,w=entry.width??1.10;
   if(Math.abs(entry.x)>645||Math.abs(entry.z)>645)continue;
   const near=groundY(entry.x+nx*.7,entry.z+nz*.7),rise=building.baseY-near;
   if(rise<.18||rise>2.8)continue;
   let spec=null;
   for(let n=1;n<=16;n++){
    const end=.65+n*.30,lastD=.65+(n-.5)*.30,lastX=entry.x+nx*lastD,lastZ=entry.z+nz*lastD;
-   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,1.10,.30).map(([x,z])=>groundY(x,z)))+.025,delta=building.baseY-bottom;
+   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,w,.30).map(([x,z])=>groundY(x,z)))+.025,delta=building.baseY-bottom;
    if(delta<=.1||delta/n>.21||delta/n<.09)continue;
    const steps=[{d:.35,depth:.60,top:building.baseY},...Array.from({length:n},(_,i)=>({d:.65+(i+.5)*.30,depth:.30,top:building.baseY-delta*(i+1)/n}))];
-   let ok=true;for(const st of steps){const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,1.10,st.depth);if(cs.some(([x,z])=>roadLookup(x,z)||buildingBlocked(x,z,.015)||groundY(x,z)>st.top+.035)){ok=false;break;}}
+   let ok=true;for(const st of steps){const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,w,st.depth);if(cs.some(([x,z])=>roadLookup(x,z)||buildingBlocked(x,z,.015)||groundY(x,z)>st.top+.035)){ok=false;break;}}
    if(ok){spec=steps;break;}
   }
   if(!spec)continue;
   for(const st of spec){
-   const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,1.10,st.depth),bottom=Math.min(...cs.map(([x,z])=>groundY(x,z)))-.04;
-   rect(1.10,Math.max(.06,st.top-bottom),st.depth,x,(st.top+Math.min(bottom,st.top-.06))/2,z,materials.concrete,Math.atan2(nx,nz));
+   const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,w,st.depth),bottom=Math.min(...cs.map(([x,z])=>groundY(x,z)))-.04;
+   const treadMat=entry.width?materials.posteTile.steps:materials.concrete,angle=Math.atan2(nx,nz);
+   rect(w,Math.max(.06,st.top-bottom),st.depth-(entry.width ? .002 : 0),x,(st.top+Math.min(bottom,st.top-.06))/2,z,treadMat,angle);
+   if(entry.width){const face=st.depth/2-.022;rect(w-.035,.021,.047,x+nx*face,st.top+.012,z+nz*face,materials.posteTile.nosing,angle);}
    for(const triangle of [[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]]){const a=triangle[0],b=triangle[1],c=triangle[2];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)triangle.reverse();stepEntries.push({triangle,offset:st.top,height:st.top});}
   }
  }
@@ -316,7 +325,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  for(const chunk of chunks.values()){
   for(const [material,geos]of chunk.buckets){
    const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
-   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark;mesh.receiveShadow=true;chunk.group.add(mesh);}
+   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=true;chunk.group.add(mesh);}
   }
   chunk.buckets.clear();
  }
