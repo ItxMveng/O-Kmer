@@ -127,3 +127,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo de jour publiée sur Tripadvisor](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre les cinq bandes de fenêtres, le parement clair, le portail sombre, les vitrages chauds du rez-de-chaussée et l’enseigne dorée. La [galerie officielle de l’hôtel](https://hotel-merina.com/fr/galerie) donne des vues complémentaires de l’entrée. Le repère se trouve de l’autre côté de la rue au niveau de la SNI, sur l’[emprise OSM 192838868](https://www.openstreetmap.org/way/192838868).
 - L’emprise cartographiée est conservée. Le relief et la voirie restent inchangés. La première passe modélise le pan visible sur la photo, pas le détail des ailes latérales ni les intérieurs. La hauteur et la position précise des éléments restent des estimations. Les photos ne sont pas importées dans les ressources du jeu.
 - Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&merina=avant`. `F8` restaure la vue jouable.
+
+### Devant l’Hôtel Mérina : grille, parvis et auvent
+
+- La [photo de jour](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre une grille noire sur un muret bas ponctué de rectangles clairs et un panneau « MERINA HOTEL ». La [galerie officielle](https://hotel-merina.com/fr/galerie) complète la vue du toit translucide et de l’ossature de la terrasse. Le jeu ajoute ces repères et un sol pavé qui suit le terrain. L’ouverture devant le portail est conservée.
+- Les distances du parvis et les matériaux sont estimés à partir des vues, sans empiéter sur le trottoir ni la chaussée. Le parking, les escaliers précis et les intérieurs ne sont pas modélisés dans cette passe.
+- Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&parvis-merina=avant`. La façade ne change pas.

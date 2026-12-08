@@ -1,3 +1,4 @@
+import {addMerinaApron} from './poste-merina-apron.js';
 import {merinaCamera,merinaMaterials} from './poste-merina.js';
 import {sniPoleDistances,sniWireProfile} from './poste-sni-street.js';
 import {realVehicle} from './real-assets.js';
@@ -730,6 +731,15 @@ async function init(){
    $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign,court:entry.court,parked:entry.parked,plants:entry.plants,canopies:entry.canopies,lamp:entry.lamp});
   }
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
+  if(merinaEnabled&&photoParams.get('parvis-merina')!=='avant'){
+   const apron=addMerinaApron(scene,world,[...protectedSites,...hubs,spawn,position]);
+   if(apron){
+    const previous=world.blocked;
+    world.blocked=(x,z,r=.35)=>previous(x,z,r)||apron.blocked(x,z,r);
+    const {fence,paving,awning,gatePoint}=apron;
+    $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint});
+   }
+  }
   if(artEnabled&&photoParams.get('vue')==='merina')posteFrame=merinaCamera(world)??posteFrame;
   if(sniEnabled&&photoParams.get('vue')==='sni-reference')posteFrame=(photoParams.get('cadrage-sni')==='avant'?sniEntryCamera(world):sniReferenceCamera(world)??sniEntryCamera(world))??posteFrame;
 

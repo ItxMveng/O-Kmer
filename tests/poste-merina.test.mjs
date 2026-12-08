@@ -34,3 +34,23 @@ test('the Mérina camera observes the facade from the roadside and not the carri
  assert.equal(world.roadSurfaceAt(p.x,p.z),false);
  assert.equal(merinaCamera({...world,buildings:[]}),null);
 });
+
+test('the forecourt keeps a gap towards the photographed entrance and does not pave a public lane',async()=>{
+ const {planMerinaApron}=await import('../dist/poste-merina-apron.js');
+ const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+ const world={buildings:data.buildings,roadSegments,surfaceY:()=>0,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
+ const p=planMerinaApron(world);
+ assert.ok(p.awning&&p.paving.length>=25);
+ assert.equal(p.fence.length,2);
+ assert.ok(p.gate[1]-p.gate[0]>2.5);
+ const gap=p.at((p.gate[0]+p.gate[1])/2,p.fence[0].d);
+ assert.ok(p.fence.every(s=>segmentDistance(...gap,s.a,s.b)>1.3));
+ for(const [x,z] of [...p.paving.flat(),...p.fence.flatMap(s=>[s.a,s.b]),...p.awning.posts]){
+  assert.equal(world.roadSurfaceAt(x,z),false);
+  assert.equal(world.blocked(x,z),false);
+ }
+ const blockedPlan=planMerinaApron({...world,surfaceAt:()=>({sidewalk:true})});
+ assert.equal(blockedPlan.awning,null);
+ assert.equal(blockedPlan.fence.length,0);
+ assert.equal(blockedPlan.paving.length,0);
+});

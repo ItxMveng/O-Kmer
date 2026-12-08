@@ -1,0 +1,116 @@
+import * as T from 'three';
+import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
+import {MERINA_ID,merinaPlan} from './poste-merina.js';
+import {insidePolygon,segmentDistance} from './world-math.js';
+
+export function planMerinaApron(world,protectedSites=[]){
+ const b=world.buildings.find(o=>String(o.id)===MERINA_ID),model=merinaPlan(b);
+ if(!model)return null;
+ const n=model.length,a=model.points[model.front],e=model.points[model.front+1];
+ const ux=(e[0]-a[0])/n,uz=(e[1]-a[1])/n;
+ const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2;
+ const flip=insidePolygon(mx+uz*.2,mz-ux*.2,b.points)?-1:1;
+ const nx=uz*flip,nz=-ux*flip;
+ const at=(u,d)=>[a[0]+ux*u+nx*d,a[1]+uz*u+nz*d];
+ const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt?.(x,z)?.sidewalk&&!world.blocked(x,z,.12)
+  &&!protectedSites.some(p=>Math.hypot(p.x-x,p.z-z)<2.1);
+ const grid=(u0,u1,d0,d1)=>{
+  const steps=Math.ceil((u1-u0)/.85);
+  return Array.from({length:steps+1},(_,i)=>[at(u0+(u1-u0)*i/steps,d0),at(u0+(u1-u0)*i/steps,d1)]).flat();
+ };
+ const gate=[n*.615,n*.765];
+ const fence=[];
+ for(const d of [6.8,6.1,5.5]){
+  const sections=[[.58,gate[0]],[gate[1],n-.58]];
+  if(!sections.every(([x,y])=>grid(x,y,d-.25,d+.25).every(safe)))continue;
+  for(const [x,y] of sections)fence.push({a:at(x,d),b:at(y,d),u0:x,u1:y,d});
+  break;
+ }
+ const paving=[];
+ for(let u=.48;u<n-1.10;u+=1.2)for(let d=.54;d<6.02;d+=1.0){
+  const q=[at(u,d),at(u+1.20,d),at(u+1.20,d+1.00),at(u,d+1.00)];
+  if([...q,at(u+.60,d+.50)].every(safe))paving.push(q);
+ }
+ // Approximate the terrace cover shown in the hotel's entrance photos.
+ const awning={u0:1.04,u1:n*.508,d0:.23,d1:3.58,y:(b.baseY??world.surfaceY(mx,mz))+3.12};
+ const posts=[awning.u0+.1,awning.u1-.1].map(u=>at(u,awning.d1-.16));
+ const coverClear=grid(awning.u0,awning.u1,awning.d0+.18,awning.d1).every(safe)&&posts.every(([x,z])=>{
+  const h=awning.y-world.surfaceY(x,z);
+  return h>2.2&&h<4.2;
+ });
+ return {at,rotation:Math.atan2(nx,nz),fence,gate,paving,awning:coverClear?{...awning,posts}:null};
+}
+
+export function addMerinaApron(scene,world,protectedSites=[]){
+ const plan=planMerinaApron(world,protectedSites);
+ if(!plan)return null;
+ const {at,rotation,fence,paving,awning}=plan;
+ const root=new T.Group();root.name='Hôtel Mérina – parvis';scene.add(root);
+ const mat=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.83,...props});
+ const steel=mat('#303331'),stone=mat('#424641'),chalk=mat('#e2e0d1'),frame=mat('#785e46'),roof=mat('#92683c',{opacity:.63,transparent:true,side:T.DoubleSide});
+ const joints=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#594d42';ctx.fillRect(0,0,128,128);
+  const shades=['#a6917a','#b3a08c','#a49281','#9e8976','#b0a08b'];
+  for(let j=0;j<8;j++)for(let i=-1;i<8;i++){ctx.fillStyle=shades[(i+1+j*13)%5];ctx.fillRect(i*16+(j%2)*8+.55,j*16+.55,15,15);}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;
+ })();
+ function box(w,h,d,x,y,z,m){const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),m);mesh.position.set(x,y,z);mesh.rotation.y=rotation;mesh.receiveShadow=true;root.add(mesh);}
+ function ppBox(w,h,d,u,depth,y,m){const [x,z]=at(u,depth);box(w,h,d,x,y,z,m);}
+ if(paving.length){
+  const geom=world.drapedGeometry(paving.flatMap(([a,b,c,d])=>[[a,b,c],[a,c,d]]),.145,2.4);
+  if(geom){const mesh=new T.Mesh(geom,mat('#fff',{map:joints,side:T.DoubleSide}));mesh.receiveShadow=true;root.add(mesh);}
+ }
+ for(const s of fence){
+  for(let u=s.u0;u<s.u1-.04;u+=.93){
+   const w=Math.min(.93,s.u1-u),mid=u+w/2,p=at(mid,s.d),y=world.surfaceY(...p);
+   ppBox(w-.025,.34,.29,mid,s.d,y+.17,stone);
+   ppBox(w-.04,.065,.32,mid,s.d,y+.36,stone);
+   if(Math.floor((u-s.u0)/.93)%3===1)ppBox(w*.62,.155,.036,mid,s.d+.157,y+.19,chalk);
+   for(const h of [.48,1.42])ppBox(w+.01,.055,.064,mid,s.d,y+h,steel);
+   const count=Math.max(2,Math.round(w/.14));
+   for(let j=0;j<count;j++){
+    const x=u+(j+.50)*w/count,yp=world.surfaceY(...at(x,s.d));
+    ppBox(.027,1.12,.033,x,s.d,yp+.94,steel);
+    const [a,b]=at(x,s.d),finial=new T.Mesh(new T.ConeGeometry(.035,.12,4),steel);
+    finial.position.set(a,yp+1.55,b);root.add(finial);
+   }
+  }
+  for(const u of [s.u0,s.u1]){
+   const y=world.surfaceY(...at(u,s.d));
+   ppBox(.10,1.64,.12,u,s.d,y+.82,steel);
+  }
+ }
+ if(awning){
+  const {u0,u1,d0,d1,y,posts}=awning,w=u1-u0,d=d1-d0;
+  ppBox(w,.084,d,(u0+u1)/2,(d0+d1)/2,y,roof);
+  for(const depth of [d0,(d0+d1)/2,d1])ppBox(w,.15,.12,(u0+u1)/2,depth,y-.06,frame);
+  for(let i=0;i<6;i++)ppBox(.10,.12,d,u0+(u1-u0)*i/5,(d0+d1)/2,y-.06,frame);
+  for(const [x,z] of posts){const ground=world.surfaceY(x,z);box(.10,y-ground,.10,x,(y+ground)/2,z,frame);}
+ }
+ // The low sign on the photographed railing is distinct from the roof lettering.
+ const s=fence[0];
+ if(s){
+  const c=document.createElement('canvas');c.width=512;c.height=144;const ctx=c.getContext('2d');
+  ctx.fillStyle='#212424';ctx.fillRect(0,0,512,144);ctx.textAlign='center';ctx.fillStyle='#e7ae4b';ctx.font='bold 54px Georgia';ctx.fillText('MERINA HOTEL',256,73);ctx.font='42px Arial';ctx.fillText('★★★★',256,119);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  const [x,z]=at((s.u0+s.u1)/2,s.d+.072);
+  const sign=new T.Mesh(new T.PlaneGeometry(4.0,1.0),mat('#fff',{map:t}));
+  sign.position.set(x,world.surfaceY(x,z)+1.15,z);sign.rotation.y=rotation;root.add(sign);
+ }
+ // The repeated steel bars and finials render in one batch per material.
+ const batches=new Map();
+ for(const object of root.children.slice()){
+  if(object.material!==steel&&object.material!==stone&&object.material!==chalk&&object.material!==frame)continue;
+  object.updateMatrix();
+  const g=object.geometry.index?object.geometry.toNonIndexed():object.geometry;
+  if(g!==object.geometry)object.geometry.dispose();
+  if(!batches.has(object.material))batches.set(object.material,[]);
+  batches.get(object.material).push(g.applyMatrix4(object.matrix));
+  root.remove(object);
+ }
+ for(const [m,gs] of batches){
+  const merged=mergeGeometries(gs);gs.forEach(g=>g.dispose());
+  if(merged){const mesh=new T.Mesh(merged,m);mesh.receiveShadow=true;root.add(mesh);}
+ }
+ return {fence:fence.length,paving:paving.length,awning:!!awning,gatePoint:fence[0]?at((plan.gate[0]+plan.gate[1])/2,fence[0].d):null,
+  blocked:(x,z,r=.35)=>fence.some(s=>segmentDistance(x,z,s.a,s.b)<r+.16)||(awning?.posts??[]).some(([a,b])=>Math.hypot(x-a,z-b)<r+.12)};
+}
