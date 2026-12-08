@@ -5,6 +5,7 @@ import {addPosteContext} from './poste-context.js';
 import {addPosteDetails} from './poste-details.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
+import {addPostePedestrian,posteZebraCamera} from './poste-pedestrian.js';
 import {addCaaFront,caaFrontPlan,caaPhotoCamera} from './poste-caa-front.js';
 import {addCamtelFront} from './poste-camtel-front.js';
 import {POSTE_VIEW, POSTE_RIGHT_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
@@ -66,7 +67,7 @@ let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteA
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -696,6 +697,12 @@ async function init(){
    posteContext=addPosteContext(scene,world,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])]);
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||posteContext.blocked(x,z,r);
    $('scene').dataset.posteContext=JSON.stringify({kiosks:posteContext.kiosks.length,trees:posteContext.trees.length,dashes:posteContext.dashes});
+  }
+  if(artEnabled&&photoParams.get('vue')==='passage')posteFrame=posteZebraCamera(world)??posteFrame;
+  if(artEnabled&&photoParams.get('bordures')!=='avant'){
+   const ped=addPostePedestrian(scene,world,gardenAreas,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])]);
+   const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
+   $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});
   }
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101}:null);
   if(artEnabled){
