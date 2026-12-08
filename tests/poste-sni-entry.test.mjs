@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {register} from 'node:module';
+register('./three-vendor-loader.mjs',import.meta.url);
+const {planSniEntry,sniEntryCamera,SNI_ACCESS}=await import('../dist/poste-sni-entry.js');
+const {insidePolygon,roadWidth,segmentDistance}=await import('../dist/world.js');
+const data=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
+const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+const world={roadSegments,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
+
+test('SNI hedge, wall and paving follow the surveyed frontage off the carriageway',()=>{
+ const p=planSniEntry(world);
+ assert.ok(p.hedge.length>35);
+ assert.ok(p.paving.length>15);
+ assert.ok(p.walls.some(w=>w.sign));
+ for(const q of [...p.hedge.map(h=>h.band),...p.walls.map(h=>h.band),...p.paving])for(const [x,z] of q){
+  assert.equal(world.roadSurfaceAt(x,z),false);
+  assert.equal(world.blocked(x,z),false);
+ }
+});
+test('retains the open access approach and does not add objects over protected gameplay points',()=>{
+ const p=planSniEntry(world), [a,b]=SNI_ACCESS.gap;
+ const q=planSniEntry(world,[{x:112,z:-86.3}]);
+ assert.ok(q.hedge.length<p.hedge.length);
+ assert.ok(roadSegments.some(r=>r.id===SNI_ACCESS.ways[3]&&r.a[0]>a&&r.a[0]<b));
+ for(const h of [...p.hedge,...p.walls])for(const [x,z] of h.band)assert.ok(x<=a||x>=b||z<=-90);
+ for(const r of roadSegments.filter(r=>r.id===SNI_ACCESS.ways[3])){
+  const pts=Array.from({length:11},(_,n)=>[r.a[0]+(r.b[0]-r.a[0])*n/10,r.a[1]+(r.b[1]-r.a[1])*n/10]);
+  for(const [x,z] of pts)assert.ok([...p.hedge,...p.walls].every(h=>segmentDistance(x,z,h.a,h.b)>1.05));
+ }
+});
+test('the entrance can be photographed from a mapped roadside',()=>{
+ const p=sniEntryCamera(world);
+ assert.ok(p);
+ assert.equal(world.blocked(p.x,p.z),false);
+ assert.equal(world.roadSurfaceAt(p.x,p.z),false);
+});

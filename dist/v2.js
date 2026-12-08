@@ -1,3 +1,4 @@
+import {addSniEntry,sniEntryCamera} from './poste-sni-entry.js';
 import {sniCamera,sniMaterials,SNI_ID} from './poste-sni.js';
 import {emergencePhotoCamera,emergenceMaterials,EMERGENCE} from './poste-emergence.js';
 import {officeFrontPlan,officePhotoCamera,officeWallMaterials} from './poste-office.js';
@@ -70,7 +71,7 @@ let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteA
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -702,6 +703,14 @@ async function init(){
    if(photoParams.get('vue')==='moulin')posteFrame=shopfronts.closeFrame??shopfronts.frame??posteFrame;
   }
   const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[]),...(shopfronts?.sites||[])];
+  if(sniEnabled&&photoParams.get('abords-sni')!=='avant'){
+   const entry=addSniEntry(scene,world,[...protectedSites,...hubs,spawn,position]);
+   const previous=world.blocked;
+   world.blocked=(x,z,r=.35)=>previous(x,z,r)||entry.blocked(x,z,r);
+   $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign});
+  }
+  if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
+
   if(artEnabled){
    posteStands=addPosteStands(scene,world,realPerson,[spawn,position,...hubs,...protectedSites],(x,z,r)=>streetLife?.blocked(x,z,r));
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||posteStands.blocked(x,z,r);
