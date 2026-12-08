@@ -1,3 +1,4 @@
+import {merinaCamera,merinaMaterials} from './poste-merina.js';
 import {sniPoleDistances,sniWireProfile} from './poste-sni-street.js';
 import {realVehicle} from './real-assets.js';
 import {addSniEntry,sniEntryCamera,sniReferenceCamera,posteFrameFov} from './poste-sni-entry.js';
@@ -74,7 +75,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -630,7 +631,9 @@ async function init(){
   if(sniEnabled)Object.assign(materials,sniMaterials());
   const officeEnabled=artEnabled&&photoParams.get('poste')!=='avant';
   if(officeEnabled)materials.posteTile=officeWallMaterials();
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
+  if(merinaEnabled)materials.merina=merinaMaterials();
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteMerina:merinaEnabled,posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -727,6 +730,7 @@ async function init(){
    $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign,court:entry.court,parked:entry.parked,plants:entry.plants,canopies:entry.canopies,lamp:entry.lamp});
   }
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
+  if(artEnabled&&photoParams.get('vue')==='merina')posteFrame=merinaCamera(world)??posteFrame;
   if(sniEnabled&&photoParams.get('vue')==='sni-reference')posteFrame=(photoParams.get('cadrage-sni')==='avant'?sniEntryCamera(world):sniReferenceCamera(world)??sniEntryCamera(world))??posteFrame;
 
   if(artEnabled){

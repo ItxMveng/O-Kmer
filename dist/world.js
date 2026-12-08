@@ -1,3 +1,4 @@
+import {merinaPlan,merinaFront} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
 import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
@@ -101,7 +102,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const office=options.posteOffice?officeFrontPlan(b):null;
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
-  const h=sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const merina=options.posteMerina?merinaPlan(b):null;
+  const h=merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -114,6 +116,24 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   add(platform,materials.concrete,cx,cz);
   for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
+  }
+  if(merina){
+   building.visualStatus='poste-merina';
+   const m=materials.merina,q=merina.points;
+   const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h,0);add(roof,m.roof,cx,cz);
+   for(let i=0;i<q.length-1;i++){
+    const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+    wall(a,e,baseY,h,m.shell);
+    if(i!==merina.front)continue;
+    const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+    const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+    for(const f of merinaFront(len,h)){
+     const t=f.x/len;
+     panel(f.w,f.h,a[0]+dx*t,baseY+f.y,a[1]+dz*t,m[f.mat],angle,nx,nz,out,f.depth);
+    }
+   }
+   continue;
   }
   if(sni){
    building.visualStatus='poste-sni';

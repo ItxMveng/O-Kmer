@@ -121,3 +121,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - Dans la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), les fils se lisent comme des lignes fines et relativement horizontales devant l’entrée. Le premier plan du jeu s’en écartait : les fils étaient plus épais et fortement en diagonale. Trois points d’attache du réseau décoratif ont été ajustés en hauteur, sans déplacer leur pied, et les fils autour de ces supports ont été affinés.
 - Le réseau reste relié aux mêmes supports. Ces hauteurs sont des choix de rendu, pas des mesures du réseau réel. Le terrain, le passage routier et le lampadaire ne changent pas. Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&cables-sni=avant`.
+
+## En face de la SNI : façade de l’Hôtel Mérina
+
+- La [photo de jour publiée sur Tripadvisor](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre les cinq bandes de fenêtres, le parement clair, le portail sombre, les vitrages chauds du rez-de-chaussée et l’enseigne dorée. La [galerie officielle de l’hôtel](https://hotel-merina.com/fr/galerie) donne des vues complémentaires de l’entrée. Le repère se trouve de l’autre côté de la rue au niveau de la SNI, sur l’[emprise OSM 192838868](https://www.openstreetmap.org/way/192838868).
+- L’emprise cartographiée est conservée. Le relief et la voirie restent inchangés. La première passe modélise le pan visible sur la photo, pas le détail des ailes latérales ni les intérieurs. La hauteur et la position précise des éléments restent des estimations. Les photos ne sont pas importées dans les ressources du jeu.
+- Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&merina=avant`. `F8` restaure la vue jouable.
