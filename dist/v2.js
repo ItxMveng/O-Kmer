@@ -1,3 +1,4 @@
+import {addMerinaCorner,merinaCornerCamera} from './poste-merina-corner.js';
 import {addMerinaLink,merinaStreetCamera} from './poste-merina-link.js';
 import {addMerinaApron} from './poste-merina-apron.js';
 import {merinaCamera,merinaMaterials} from './poste-merina.js';
@@ -77,7 +78,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -636,7 +637,7 @@ async function init(){
   const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -757,6 +758,13 @@ async function init(){
     }
    }
   }
+  if(merinaEnabled&&merinaStreet){
+   const corner=addMerinaCorner(scene,world,photoParams.get('coin-merina')!=='avant');
+   $('scene').dataset.merinaCorner=String(corner.strips.length);
+   if(window.__quartierDebug)window.__quartierDebug.merinaCorner=corner;
+  }
+  if(artEnabled&&['coin-merina','retour-merina'].includes(photoParams.get('vue')))
+   posteFrame=merinaCornerCamera(world,photoParams.get('vue')==='retour-merina')??merinaStreetCamera(world)??posteFrame;
   if(artEnabled&&photoParams.get('vue')==='merina-rue')posteFrame=merinaStreetCamera(world)??posteFrame;
   if(artEnabled&&photoParams.get('vue')==='merina')posteFrame=merinaCamera(world)??posteFrame;
   if(sniEnabled&&photoParams.get('vue')==='sni-reference')posteFrame=(photoParams.get('cadrage-sni')==='avant'?sniEntryCamera(world):sniReferenceCamera(world)??sniEntryCamera(world))??posteFrame;

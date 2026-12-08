@@ -71,6 +71,13 @@ export function merinaMaterials(){
   }
   g.globalCompositeOperation='destination-over';g.fillStyle='#777b7e';g.fillRect(0,0,w,h);
  });
+ const returnTile=tex(128,128,(g,w,h)=>{
+  g.fillStyle='#9fa0a0';g.fillRect(0,0,w,h);
+  g.fillStyle='#cbc9c0';g.fillRect(1.0,1.0,w-2,h-2);
+  g.fillStyle='#d3d0c8';g.fillRect(2.0,2.0,w-4,2.8);
+ });
+ returnTile.wrapS=returnTile.wrapT=T.RepeatWrapping;
+ returnTile.repeat.set(2.5,1.7);
  const curtains=tex(128,128,(g,w,h)=>{
   g.fillStyle='#52626b';g.fillRect(0,0,w,h);g.fillStyle='#a1aaa5';g.fillRect(4,4,w-8,h-8);
   for(let i=0;i<19;i++){g.fillStyle=i%2?'#bbc2bc':'#87959a';g.fillRect(7+i*6,7,3,111);}
@@ -93,7 +100,7 @@ export function merinaMaterials(){
   g.font='italic bold 150px Georgia, serif';g.strokeText('Mérina',36,109,640);g.fillText('Mérina',36,109,640);
   g.font='bold 79px Arial, sans-serif';g.strokeText('HOTEL',647,128,338);g.fillText('HOTEL',647,128,338);
  });
- return {shell:mat('#c5c3ba',null,{side:T.DoubleSide}),roof:mat('#717473'),
+ return {shell:mat('#c5c3ba',null,{side:T.DoubleSide}),side:mat('#fff',returnTile,{side:T.DoubleSide}),roof:mat('#717473'),
   seams:mat('#fff',seams),cap:mat('#cbc9bd'),trim:mat('#e2d3b9'),glass:mat('#cdd3d0',curtains),
   vents:mat('#ddd6c9',vents),portal:mat('#2a2b28'),warmGlass:mat('#8c684b',lobby),
   lobby:mat('#e7c8a9',lobby),awning:mat('#8c6b4d'),

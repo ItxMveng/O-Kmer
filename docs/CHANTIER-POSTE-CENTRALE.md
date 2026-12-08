@@ -156,3 +156,10 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre de la verdure basse derrière la grille à gauche du portail et des pots près de l’escalier. La [galerie officielle](https://hotel-merina.com/fr/galerie) complète les références végétales. Le prototype matérialise des bacs étroits et des pots à feuilles séparées. Les espèces, dimensions et nombre de plants ne sont pas un inventaire.
 - Les plantations sont limitées à l’espace entre façade et grille. Le trottoir, l’ouverture et les marches restent dégagés. La vue `/?sector=poste-centrale&vue=merina-rue` se compare au même point avec `&plantes-merina=avant`.
+
+### Rue 1.031 : deuxième point de vue et continuité vers Many Ewondo
+
+- L’[image aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) situe le raccord de la [rue 1.031](https://www.openstreetmap.org/way/816266272) à Many Ewondo. La [photo de rue du Mérina](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) sert à choisir le ton chaud et la bordure claire; elle ne documente pas chaque dalle jusqu’au carrefour.
+- Le détail s’applique uniquement au trottoir existant sur le flanc hôtel. Les segments dépourvus de trottoir ne sont pas comblés et aucun passage sur route n’est ajouté. Le tracé, les hauteurs de marche du joueur et la circulation ne changent pas.
+- `/?sector=poste-centrale&vue=coin-merina` regarde de la sortie de Many Ewondo vers l’hôtel; `vue=retour-merina` regarde vers le débouché. `&coin-merina=avant` remet le style précédent depuis le même angle. Garder les deux vues et le parcours au sol dans les vérifications suivantes.
+- Le [retour latéral visible sur la photo](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) conserve l’emprise mais reprend le quadrillage du parement de façade. Cette finition évite la rupture entre façade et mur uni dans la vue en oblique, sans inventer des fenêtres non photographiées.

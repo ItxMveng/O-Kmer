@@ -124,7 +124,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h,0);add(roof,m.roof,cx,cz);
    for(let i=0;i<q.length-1;i++){
     const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
-    wall(a,e,baseY,h,m.shell);
+    const corner=merina.street&&options.posteMerinaWrap&&(i===4||i===5);
+    wall(a,e,baseY,h,corner?m.side:m.shell);
    }
    {
     const a=merina.a,e=merina.end,dx=e[0]-a[0],dz=e[1]-a[1],len=merina.length;

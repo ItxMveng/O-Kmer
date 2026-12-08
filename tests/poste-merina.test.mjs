@@ -124,3 +124,26 @@ test('the street-side planting borders the hotel entrance without obstructing it
  assert.deepEqual(old.fence,p.fence);
  assert.deepEqual(old.steps,p.steps);
 });
+
+test('the street finish follows the correct sidewalk and does not pave a junction gap',async()=>{
+ const {planMerinaCorner}=await import('../dist/poste-merina-corner.js');
+ const r={id:'816266272',a:[180,-49],b:[180,-9],width:5,tags:{sidewalk:'left'}};
+ const world={roadSegments:[r],roadSurfaceAt:(x,z)=>Math.abs(x-180)<2.5||Math.abs(z+27)<1.9,
+  surfaceAt:(x,z)=>x<177.5&&x>=176.15&&Math.abs(z+27)>=1.9?{sidewalk:true,id:r.id}:null};
+ const p=planMerinaCorner(world);
+ assert.ok(p.strips.length>30);
+ assert.equal(p.strips.length,p.curbs.length);
+ assert.ok([...p.strips.map(s=>s.poly),...p.curbs].flat().every(q=>world.surfaceAt(...q)?.sidewalk&&!world.roadSurfaceAt(...q)));
+ assert.equal(planMerinaCorner({...world,surfaceAt:()=>null}).strips.length,0);
+ assert.equal(planMerinaCorner({...world,roadSegments:[{...r,id:'another-street'}]}).strips.length,0);
+});
+
+test('the two tour angles approach the hotel from different ends without occupying the road',async()=>{
+ const {merinaCornerCamera}=await import('../dist/poste-merina-corner.js');
+ const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+ const world={buildings:data.buildings,roadSegments:roads,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roads.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
+ const a=merinaCornerCamera(world),b=merinaCornerCamera(world,true);
+ assert.ok(a&&b&&b.z-a.z>28);
+ assert.ok([a,b].every(p=>!world.blocked(p.x,p.z)&&!world.roadSurfaceAt(p.x,p.z)));
+ assert.equal(merinaCornerCamera({...world,buildings:[]}),null);
+});
