@@ -5,6 +5,7 @@ import {addPosteContext} from './poste-context.js';
 import {addPosteDetails} from './poste-details.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
+import {addCamtelFront} from './poste-camtel-front.js';
 import {POSTE_VIEW, POSTE_RIGHT_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
 import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
 import {createPosteInterior} from './poste-interior.js';
@@ -699,8 +700,9 @@ async function init(){
    }
   }
   if(detailEnabled){
-   posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[]),...(posteContext?.kiosks||[])],contextEnabled);
-   $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,blue:posteDetails.blue,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
+   const camtel=addCamtelFront(scene,world,contextEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('camtel')!=='avant');
+   posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[]),...(posteContext?.kiosks||[])],contextEnabled,!!camtel);
+   $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,blue:posteDetails.blue,camtel,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
   }
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(window.__quartierDebug)window.__quartierDebug.posteTraffic=residents.traffic;

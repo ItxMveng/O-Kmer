@@ -24,16 +24,17 @@ export function posteHorizonHeight(b,x,z){
  const floors=2+Math.abs(n)%3+(rangeX*rangeZ>480&&n%4===0?1:0);
  return 2.92*floors+.52;
 }
-export function addPosteDetails(scene,world,protectedSites=[],blue=false){
+export function addPosteDetails(scene,world,protectedSites=[],blue=false,wallBlue=false){
  const group=new T.Group();scene.add(group);
  const body=new T.MeshStandardMaterial({color:'#3b403d',roughness:.88});
  const edge=new T.MeshStandardMaterial({color:'#222b28',roughness:.69});
  const metal=new T.MeshStandardMaterial({color:'#696d62',roughness:.8});
  const cube=new T.BoxGeometry(1,1,1);
  function box(root,x,y,z,w,h,d,m=body){const q=new T.Mesh(cube,m);q.position.set(x,y,z);q.scale.set(w,h,d);root.add(q);return q;}
- const placements=[],lights=[];let blueVisible=false;
+ const placements=[],lights=[];let blueVisible=wallBlue;
  const away=(x,z,r=1.8)=>!protectedSites.some(p=>Math.hypot(p.x-x,p.z-z)<r);
  for(const [i,previous] of copy.entries()){
+  if(i===0&&wallBlue)continue;
   const s=i===0&&blue?BLUE_BILLBOARD:previous;
   // The posts must stand on a clear verge; elevated sign faces may overhang.
   const p=pilotRoadside(world,[s.x,s.z],{blocked:(x,z)=>!away(x,z,3)||placements.some(q=>Math.hypot(q.x-x,q.z-z)<8),maxDistance:23});
