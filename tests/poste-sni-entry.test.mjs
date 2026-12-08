@@ -36,3 +36,19 @@ test('the entrance can be photographed from a mapped roadside',()=>{
  assert.equal(world.blocked(p.x,p.z),false);
  assert.equal(world.roadSurfaceAt(p.x,p.z),false);
 });
+
+test('the refined entrance reads narrower, with paved parking outside the service lane',()=>{
+ const old=planSniEntry(world,[],{refined:false}),p=planSniEntry(world);
+ const width=q=>{const [l,r]=q.walls;return Math.hypot(l.b[0]-r.a[0],l.b[1]-r.a[1]);};
+ assert.ok(width(p)<width(old)*.72&&width(p)>7);
+ assert.equal(old.court.length,0);assert.equal(old.parked.length,0);
+ assert.ok(p.court.length>100&&p.parked.length>=8&&p.plants.length>=3);
+ assert.ok(p.hedge.some(q=>q.back));
+ for(const q of p.court)for(const [x,z] of q){
+  assert.equal(world.roadSurfaceAt(x,z),false);assert.equal(world.blocked(x,z),false);
+ }
+ for(const v of p.parked)for(const a of [-2.23,0,2.23])for(const b of [-1.03,0,1.03]){
+  assert.equal(world.roadSurfaceAt(v.x+a,v.z+b),false);
+  assert.equal(world.blocked(v.x+a,v.z+b),false);
+ }
+});

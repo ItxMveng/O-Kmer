@@ -1,10 +1,11 @@
 import * as T from 'three';
-import {segmentDistance} from './world-math.js';
+import {insidePolygon,segmentDistance} from './world-math.js';
 import {pilotRoadside} from './poste-pilot.js';
+import {growPosteFoliage} from './poste-foliage.js';
 
 export const SNI_ACCESS=Object.freeze({
  ways:Object.freeze(['221789070','221791142','221791090','1546904658']),
- gap:Object.freeze([172.5,184.8]),
+ gap:Object.freeze([177.6,185.1]),
 });
 const HEDGES=[
  [[101.14,-138.73],[82.56,-120.94],[81.71,-120.13],[81.49,-119.26],[81.49,-118],[81.89,-115.95],[93.44,-92.4],[94.71,-91.18],[96.12,-90.19],[98.55,-89.03],[126.57,-83.79]],
@@ -17,16 +18,28 @@ const WALLS=[
  {a:[162.1,-77.7],b:[172.1,-76.06],low:1.75,high:2.08},
  {a:[187.35,-76.25],b:[194.25,-77.08],low:2.47,high:2.11,sign:true},
 ];
+const REFINED_WALLS=[
+ {a:[165.94,-77.25],b:[176.95,-75.99],low:1.9,high:2.13},
+ {a:[185.89,-76.25],b:[194.25,-77.08],low:2.58,high:2.19,sign:true},
+];
+const BACK_HEDGE=[[158.2,-138.8],[160.64,-144.11],[194.67,-143.01],[202.74,-141.96]];
+const PARK_COURT=[[151,-102],[158,-126],[160,-141],[200,-140.6],[202,-102],[195,-86],[184,-85],[171,-88],[153,-92]];
+const PARK_ROWS=[
+ {x:168.0,z:-99.6,n:9},
+ {x:195.1,z:-95.5,n:12},
+];
+const PARK_PLANTS=[[158,-134.9],[164,-141.2],[179,-137.8],[196.1,-140.7],[200,-132.9],[199,-108.2],[160.1,-91.5],[156.2,-88.9],[183.8,-132.3],[199.4,-88.6]];
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const quad=(a,b)=>{const d=dist(a,b);return d>.001?[(b[1]-a[1])/d,(a[0]-b[0])/d]:[0,0];};
 const off=(p,n,d)=>[p[0]+n[0]*d,p[1]+n[1]*d];
 const toLot=p=>{const x=144-p[0],z=-111-p[1],d=Math.hypot(x,z)||1;return[x/d,z/d];};
 
-export function planSniEntry(world,protectedSites=[]){
- const hedge=[],walls=[],paving=[];
+export function planSniEntry(world,protectedSites=[],{refined=true}={}){
+ const hedge=[],walls=[],paving=[],court=[],parked=[],plants=[];
+ const gap=refined?SNI_ACCESS.gap:[172.5,184.8];
  const safe=p=>!world.roadSurfaceAt(p[0],p[1])&&!world.blocked(p[0],p[1],.10)&&!protectedSites.some(s=>Math.hypot(s.x-p[0],s.z-p[1])<2.8);
- const inAccess=([x,z])=>z>-90&&x>SNI_ACCESS.gap[0]&&x<SNI_ACCESS.gap[1];
+ const inAccess=([x,z])=>z>-90&&x>gap[0]&&x<gap[1];
  function band(a,b,half){
   const n=quad(a,b);
   return [off(a,n,half),off(b,n,half),off(b,n,-half),off(a,n,-half)];
@@ -34,7 +47,8 @@ export function planSniEntry(world,protectedSites=[]){
  function safeBand(a,b,half,denyAccess=true){
   return [a,lerp(a,b,.5),b,...band(a,b,half)].every(p=>safe(p)&&(!denyAccess||!inAccess(p)));
  }
- for(const path of HEDGES){
+ const hedgePaths=refined?[HEDGES[0],[...HEDGES[1].slice(0,-1),[165.73,-77.29]],HEDGES[2],BACK_HEDGE]:HEDGES;
+ for(const [pathId,path] of hedgePaths.entries()){
   for(let i=1;i<path.length;i++){
    const a=path[i-1],b=path[i],l=dist(a,b),count=Math.max(1,Math.ceil(l/1.36));
    for(let j=0;j<count;j++){
@@ -42,7 +56,9 @@ export function planSniEntry(world,protectedSites=[]){
     const shift=[0,.38,.76,1.14].find(d=>safeBand(off(u,toLot(u),d),off(v,toLot(v),d),.63));
     if(shift===undefined)continue;
     const A=off(u,toLot(u),shift),B=off(v,toLot(v),shift),m=lerp(A,B,.5);
-    hedge.push({a:A,b:B,band:band(A,B,.55),h:1.17+.12*Math.sin(m[0]*.43+m[1]*.19)});
+    const back=pathId===3;
+    hedge.push({a:A,b:B,band:band(A,B,.55),back,h:(refined?(back?1.72:1.42):1.17)+(refined ? .07 : .12)*Math.sin(m[0]*.43+m[1]*.19)});
+    if(back)continue;
     // Front paving is modeled only where a clear strip remains between hedge and road.
     const n=quad(A,B),sign=((144-m[0])*n[0]+(-111-m[1])*n[1])>0?-1:1;
     const P=off(A,n,1.28*sign),Q=off(B,n,1.28*sign);
@@ -50,11 +66,31 @@ export function planSniEntry(world,protectedSites=[]){
    }
   }
  }
- for(const w of WALLS){
+ for(const w of (refined?REFINED_WALLS:WALLS)){
   const found=[0,.38,.76,1.14,1.52].find(d=>safeBand(off(w.a,[0,-1],d),off(w.b,[0,-1],d),.33));
   if(found!==undefined){const a=off(w.a,[0,-1],found),b=off(w.b,[0,-1],found);walls.push({...w,a,b,band:band(a,b,.25)});}
  }
- return {hedge,walls,paving};
+ if(refined){
+  const innerSafe=p=>safe(p)&&insidePolygon(p[0],p[1],PARK_COURT)&&
+    !hedge.some(q=>segmentDistance(p[0],p[1],q.a,q.b)<.73)&&
+    !walls.some(q=>segmentDistance(p[0],p[1],q.a,q.b)<.44);
+  for(let x=150;x<202;x+=1.8)for(let z=-140;z< -85;z+=1.8){
+   const q=[[x,z],[x+1.8,z],[x+1.8,z+1.8],[x,z+1.8]],m=[x+.9,z+.9];
+   if([...q,m].every(innerSafe))court.push(q);
+  }
+  for(const [row,g] of PARK_ROWS.entries()){
+   for(let i=0;i<g.n;i++){
+    const x=g.x+(i%2 ? .13 : -.11),z=g.z-i*3.48;
+    const footprint=[-2.23,-1.1,0,1.1,2.23].flatMap(a=>[-1.03,0,1.03].map(b=>[x+a,z+b]));
+    if(footprint.every(innerSafe))parked.push({x,z,seed:[12,6,18,12,6][(i+row*2)%5],yaw:row?Math.PI:0});
+   }
+  }
+  for(const [x,z] of PARK_PLANTS){
+   if([[x,z],[x-.45,z],[x+.45,z],[x,z+.45],[x,z-.45]].every(safe)&&!parked.some(p=>Math.hypot(p.x-x,p.z-z)<3.15))
+    plants.push({x,z});
+  }
+ }
+ return {hedge,walls,paving,court,parked,plants,gap};
 }
 export function sniEntryCamera(world){
  for(const target of [[162,-51],[158,-49],[152,-48],[169,-49],[145,-57]]){
@@ -102,8 +138,8 @@ function signMap(){
   g.fillStyle='#352e27';g.font='bold 14px Arial';g.fillText('SOCIÉTÉ NATIONALE D’INVESTISSEMENT',34,177);
  });
 }
-export function addSniEntry(scene,world,protectedSites=[]){
- const plan=planSniEntry(world,protectedSites);
+export function addSniEntry(scene,world,protectedSites=[],{refined=true,makeCar=null}={}){
+ const plan=planSniEntry(world,protectedSites,{refined});
  const root=new T.Group();root.name='Abords SNI — façade rue Many Ewondo';scene.add(root);
  const geo=()=>({p:[],uv:[]}),shrub=geo(),base=geo(),brick=geo(),leaves=[];
  function face(bucket,a,b,c,d,uv){
@@ -118,8 +154,9 @@ export function addSniEntry(scene,world,protectedSites=[]){
   }
   const w=dist(q[0],q[1]);face(bucket,corners[3],corners[2],corners[1],corners[0],[[0,0],[w,0],[w,1],[0,1]]);
  }
- for(const {a,b,band,h} of plan.hedge){
-  skin(base,band,.31,.31,.015);skin(shrub,band,h,h+.035,.31);
+ for(const {a,b,band,h,back} of plan.hedge){
+  const plinth=back ? .17 : .31;
+  skin(base,band,plinth,plinth,.015);skin(shrub,band,h,h+.035,plinth);
   const ab=dist(a,b),n=quad(a,b);
   for(let k=0;k<Math.ceil(ab*14);k++){
    const s=noise(19*k+31*a[0]+17*b[1]),d=(noise(k*5+a[0])-.5)*1.02,p=off(lerp(a,b,s),n,d);
@@ -128,6 +165,12 @@ export function addSniEntry(scene,world,protectedSites=[]){
  }
  for(const w of plan.walls){
   skin(brick,w.band,w.low,w.high);
+  // Raised wall cap, inset enough to leave the brown faces clean at a grazing angle.
+  if(refined){
+   const q=w.band.map((p,i)=>lerp(p,w.band[3-i],.06));
+   const u=q.map((p,i)=>at(p,(i===0||i===3?w.low:w.high)+.022));
+   face(brick,u[3],u[2],u[1],u[0],[[0,0],[1,0],[1,1],[0,1]]);
+  }
   if(w.sign){
    const mp=lerp(w.a,w.b,.54),n=quad(w.a,w.b);if(n[1]<0){n[0]*=-1;n[1]*=-1;}
    const q=new T.Mesh(new T.PlaneGeometry(3.55,2.06),new T.MeshStandardMaterial({map:signMap(),roughness:.80}));
@@ -157,6 +200,37 @@ export function addSniEntry(scene,world,protectedSites=[]){
   const triangles=plan.paving.flatMap(p=>[[p[0],p[1],p[2]],[p[0],p[2],p[3]]]),g=world.drapedGeometry(triangles,.184,2.8);
   if(g){const o=new T.Mesh(g,new T.MeshStandardMaterial({map:t,color:'#b7ab98',roughness:.89,side:T.DoubleSide}));o.receiveShadow=true;root.add(o);}
  }
- return {hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),
-  blocked:(x,z,r=.35)=>plan.hedge.some(q=>segmentDistance(x,z,q.a,q.b)<r+.54)||plan.walls.some(q=>segmentDistance(x,z,q.a,q.b)<r+.25)};
+ const pavementOffset=.144;
+ if(plan.court.length){
+  const g=world.drapedGeometry(plan.court.flatMap(p=>[[p[0],p[1],p[2]],[p[0],p[2],p[3]]]),pavementOffset,2.65);
+  if(g){
+   const map=texture(256,256,ctx=>{
+    ctx.fillStyle='#8c887c';ctx.fillRect(0,0,256,256);
+    for(let i=0;i<5800;i++){const a=noise(i*3),b=noise(i*3+1),c=noise(i*3+2);ctx.fillStyle=c>.53?'#fff5df1b':'#231f1926';ctx.fillRect(a*256,b*256,.45+c*2.7,.45+c*1.6);}
+   },true);
+   const p=new T.Mesh(g,new T.MeshStandardMaterial({map,roughness:.96,side:T.DoubleSide}));
+   p.receiveShadow=true;root.add(p);
+  }
+ }
+ const parked=[];
+ if(makeCar)for(const p of plan.parked){
+  const car=makeCar(p.seed);if(!car)continue;
+  const {x,z,yaw}=p;
+  const y=(a,b)=>Math.max(world.surfaceY(a,b),world.groundY(a,b)+pavementOffset);
+  const ax=(y(x+1.65,z)-y(x-1.65,z))/3.3,az=(y(x,z+.69)-y(x,z-.69))/1.38;
+  const pitch=T.MathUtils.clamp(ax,-.23,.23),roll=T.MathUtils.clamp(az,-.20,.20),base=y(x,z);
+  const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(-pitch,1,-roll).normalize());
+  const orientation=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),yaw);
+  car.quaternion.copy(rot.multiply(orientation));
+  const lift=Math.max(...[-1,1].flatMap(a=>[-1,1].map(b=>y(x+a*1.65,z+b*.69)-base-a*1.65*pitch-b*.69*roll)));
+  if(lift>.30)continue;
+  car.position.set(x,base+Math.max(0,lift)+.035,z);
+  car.name='Voiture garée – fond SNI';root.add(car);parked.push(p);
+ }
+ if(plan.plants.length)growPosteFoliage(root,world,{
+  shrubs:[],tufts:[],trees:plan.plants.map((p,i)=>({...p,size:[8.0,6.6,7.2,9.0,7.6,7.8,6.4,6.1,7.5,6.6][i]}))
+ });
+ return {hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),court:plan.court.length,parked:parked.length,plants:plan.plants.length,
+  blocked:(x,z,r=.35)=>plan.hedge.some(q=>segmentDistance(x,z,q.a,q.b)<r+.54)||plan.walls.some(q=>segmentDistance(x,z,q.a,q.b)<r+.25)||
+   parked.some(q=>Math.abs(x-q.x)<2.18+r&&Math.abs(z-q.z)<1.02+r)||plan.plants.some(q=>Math.hypot(x-q.x,z-q.z)<r+.23)};
 }

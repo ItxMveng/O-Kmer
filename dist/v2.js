@@ -1,3 +1,4 @@
+import {realVehicle} from './real-assets.js';
 import {addSniEntry,sniEntryCamera} from './poste-sni-entry.js';
 import {sniCamera,sniMaterials,SNI_ID} from './poste-sni.js';
 import {emergencePhotoCamera,emergenceMaterials,EMERGENCE} from './poste-emergence.js';
@@ -704,10 +705,13 @@ async function init(){
   }
   const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[]),...(shopfronts?.sites||[])];
   if(sniEnabled&&photoParams.get('abords-sni')!=='avant'){
-   const entry=addSniEntry(scene,world,[...protectedSites,...hubs,spawn,position]);
+   const entry=addSniEntry(scene,world,[...protectedSites,...hubs,spawn,position],{
+    refined:photoParams.get('fini-sni')!=='avant',
+    makeCar:seed=>realVehicle(seed,false,visualAssets.car,{parked:true})
+   });
    const previous=world.blocked;
    world.blocked=(x,z,r=.35)=>previous(x,z,r)||entry.blocked(x,z,r);
-   $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign});
+   $('scene').dataset.sniEntry=JSON.stringify({hedge:entry.hedge,paving:entry.paving,walls:entry.walls,sign:entry.sign,court:entry.court,parked:entry.parked,plants:entry.plants});
   }
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
 
