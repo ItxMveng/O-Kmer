@@ -59,3 +59,18 @@ test('the Moulin uses six compact planters, varied silhouettes and a bounded mes
  }
  assert.ok(triangles>=3500&&triangles<9500,triangles+' foliage triangles');
 });
+
+const {millRightPlan}=await import('../dist/poste-moulin-edge.js');
+test('the right apron continues from the Moulin and cannot resume past asphalt or a wall',()=>{
+ const entry={x:0,z:0,nx:0,nz:1};
+ const world={blocked:(x,z)=>z<2.1&&x>10.9&&x<11.3,roadSurfaceAt:x=>x>12.2};
+ const p=millRightPlan(entry,world,{x:1.4,z:2.5});
+ assert.ok(p.tiles.length>40);
+ assert.ok(p.umbrella);
+ assert.ok(p.tiles.filter(c=>c.row<=1).every(c=>c.mid.x<10.9));
+ for(const tile of p.tiles)for(const z of tile.q){
+  assert.ok(z.x>=8.82&&!world.roadSurfaceAt(z.x,z.z)&&!world.blocked(z.x,z.z));
+ }
+ assert.equal(millRightPlan(entry,{...world,blocked:()=>true}).tiles.length,0);
+ assert.equal(millRightPlan(entry,{...world,roadSurfaceAt:x=>x>9.4}).umbrella,null);
+});

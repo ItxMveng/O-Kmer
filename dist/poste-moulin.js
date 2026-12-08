@@ -47,7 +47,7 @@ function doorDecal(c){
  c.fillStyle='#c8a47a';c.fillRect(373,42,303,172);c.fillStyle='#513e31';c.textAlign='center';
  c.font='bold 62px sans-serif';c.fillText('BIENVENUE',524,142,252);
 }
-export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan(),detail=true,plantDetail=true){
+export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan(),detail=true,plantDetail=true,edge=false){
  const black=mat('#383332'),frames=mat('#c5c6b8'),green=mat(MOULIN_GREEN);
  const glass=new T.MeshStandardMaterial({color:'#394a47',roughness:.25,metalness:.34});
  const lower=mat('#292b28');
@@ -64,18 +64,20 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
   for(const u of [-1,1])box(g,name.x+u*(name.w/2+.065),1.57,.45,.18,2.91,.37,dark);
  }
  for(const [bay,p] of plan.glass.entries()){
-  box(g,p.x,1.57,.235,p.w,2.63,.105,frames);
-  box(g,p.x,1.57,.295,p.w-.15,2.48,.055,glass);
-  box(g,p.x,1.52,.329,.046,2.54,.02,frames);
-  box(g,p.x,.92,.335,p.w-.13,.046,.026,black);
-  const words=card(p.w-.26,1.63,c=>{
+  const end=edge&&bay===plan.glass.length-1;
+  const q=end?{x:p.x-.56,w:p.w-1.10}:p;
+  box(g,q.x,1.57,.235,q.w,2.63,.105,frames);
+  box(g,q.x,1.57,.295,q.w-.15,2.48,.055,glass);
+  box(g,q.x,1.52,.329,.046,2.54,.02,frames);
+  box(g,q.x,.92,.335,q.w-.13,.046,.026,black);
+  const words=card(q.w-.26,1.63,c=>{
    if(detail){windowLettering(c,bay);return;}
    c.fillStyle='#deded2';c.globalAlpha=.72;c.textAlign='center';c.textBaseline='middle';
    for(const [i,t] of ['VIENNOISERIES  •  PAINS','QUICHES  ·  SANDWICHS','GÂTEAUX  •  PIZZAS','SORBETS  ·  JUS FRAIS'].entries()){
     c.font='bold '+(i===1?52:39)+'px sans-serif';c.fillText(t,384,52+i*53,700);
    }
   });
-  words.position.set(p.x,detail?1.05:1.22,.353);g.add(words);
+  words.position.set(q.x,detail?1.05:1.22,.353);g.add(words);
  }
  const doorway=plan.door;
  box(g,doorway.x,1.63,.372,doorway.w,2.64,.075,frames);
@@ -105,6 +107,14 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
      c.fillStyle='#f0dfc8';c.font='bold 25px sans-serif';c.fillText('boulangerie · pâtisserie · salon de thé',542,196,370);
     }
     c.fillStyle='#e7e4da';c.font='bold 62px sans-serif';c.fillText('de FRANCE',detail?178:382,191,detail?300:700);
+   }else if(edge&&p.role==='tea'){
+    c.fillStyle='#986141';c.fillRect(22,25,120,204);
+    for(let i=0;i<5;i++){c.fillStyle=['#a36b2b','#cf9f43','#6b7b3f'][i%3];c.beginPath();c.ellipse(70+(i%2)*26,60+i*26,36,23,-.3,0,Math.PI*2);c.fill();}
+    c.fillStyle='#e6a14c';c.font='italic bold 75px Georgia';c.fillText('Jus naturels',345,90,390);
+    c.font='italic 73px Georgia';c.fillText('Glaces',345,171,384);
+    c.fillStyle='#e8ca55';c.fillRect(571,24,164,203);
+    c.fillStyle='#39362a';c.font='bold 34px sans-serif';c.fillText('LIVRAISON',653,78,151);c.fillText('À DOMICILE',653,117,151);
+    c.fillRect(583,138,140,38);c.fillStyle='#f6d85b';c.fillText('7 J / 7',653,159,122);
    }else{
     pastry(c,108,116,2.2);pastry(c,681,136,1.7);
     c.fillStyle='#e8a750';c.font='italic bold 77px Georgia';
@@ -141,5 +151,5 @@ export function addMoulinFront(g,box,mat,world,entry,apron,plan=moulinFacadePlan
   }
   planting.push({x:px,z:pz});
  }
- return {signs:plan.signs.length,glass:plan.glass.length,planting,detail,forms};
+ return {signs:plan.signs.length,glass:plan.glass.length,planting,detail,forms,edge};
 }

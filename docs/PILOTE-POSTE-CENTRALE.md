@@ -94,3 +94,9 @@ Suivre le repère vert, entrer dans la boutique avec **E**, prendre le passage �
 
 - La [photo réelle du Moulin](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai) distingue des plantes basses à frondes, des palmes plus hautes et des arbustes à feuilles larges. Les six pots du jeu reprennent ces silhouettes, sans prétendre identifier les espèces. Les feuilles, les rebords et les formes rondes ou carrées sont modélisés, sans nouvelle texture.
 - Dans `/?sector=poste-centrale&vue=moulin`, ajouter `&pots=avant` remet les anciens pots et leur feuillage sans changer le cadrage, le trottoir ni les vitrines. Les positions et l'accès au comptoir restent inchangés.
+
+### Bord droit du Moulin
+
+- À l'extrême droite de la [photo Ayila’a](https://ayilaa.com/fr/restauration/5988-alimentation-le-moulin-de-france-du-boulevard-du-20-mai), on distingue la descente d'eau, une porte sombre à grille et une partie de parasol rouge. Le jeu reprend ces éléments et prolonge le pavage hors chaussée. Le parasol est placé à titre indicatif, sans attribuer un nom au commerce voisin.
+- La photo du constructeur AC Galina montre l'autre Moulin de Yaoundé (Carrefour Bastos), et non le Boulevard du 20 Mai. Elle n'a pas servi de référence. Ni la pharmacie ni de nouveaux volumes arrière n'ont été ajoutés dans cette passe.
+- `/?sector=poste-centrale&vue=moulin&lisiere=avant` remet l'ancien bord droit seulement ; la vue et les pots sont conservés.

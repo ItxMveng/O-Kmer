@@ -1,6 +1,7 @@
 import {addMillPaving} from './poste-paving.js';
+import {addMillRightEdge} from './poste-moulin-edge.js';
 import * as T from 'three';
-import {addMoulinFront, moulinFacadePlan} from './poste-moulin.js';
+import {addMoulinFront, moulinFacadePlan, MOULIN_GREEN} from './poste-moulin.js';
 import {RIGHT_WING} from './poste-facades.js';
 
 export const POSTE_SHOPS=Object.freeze({
@@ -41,10 +42,10 @@ export function moulinPhotoCamera(world,entry){
  }
  return null;
 }
-export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true,millDetails=true,plantDetail=true){
+export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=true,millDetails=true,plantDetail=true,rightEdge=true){
  const root=new T.Group();scene.add(root);
  const unit=new T.BoxGeometry(1,1,1),mats=new Map(),sites=[];
- let count=0,cells=0,frame=null,closeFrame=null,mill=null,pavement=null;
+ let count=0,cells=0,frame=null,closeFrame=null,mill=null,pavement=null,edge=null;
  const mat=(color)=>{if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.83,side:T.DoubleSide}));return mats.get(color);};
  function box(parent,x,y,z,w,h,d,m){
   const o=new T.Mesh(unit,m);o.scale.set(w,h,d);o.position.set(x,y,z);o.receiveShadow=true;parent.add(o);return o;
@@ -68,7 +69,10 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=t
   const exact=id===RIGHT_WING.bakery&&moulin;
   const plan=exact?moulinFacadePlan():null;
   const q=shopApron(e,world,exact?{span:plan.width/2,siteOffset:plan.door.x}:{});
-  if(exact)mill=addMoulinFront(g,box,mat,world,e,q,plan,millDetails,plantDetail);
+  if(exact){
+   mill=addMoulinFront(g,box,mat,world,e,q,plan,millDetails,plantDetail,rightEdge);
+   if(rightEdge)edge=addMillRightEdge(root,g,world,e,q.site,box,mat,mat(MOULIN_GREEN),mat('#383332'),paving);
+  }
   else{
   box(g,0,1.85,.13,8.0,3.7,.16,mat('#b9a688'));
   box(g,0,1.35,.235,1.43,2.69,.06,mat('#253a3a'));
@@ -106,5 +110,5 @@ export function addPosteShopfronts(scene,world,enabled=true,moulin=true,paving=t
   cells+=q.cells.length;
   if(q.site&&style.type==='breakfast')sites.push({...q.site,id:'poste-boulangerie',kind:'shop',type:style.type,name:'Le Moulin de France · commerce simulé'});
  }
- return {count,cells,sites,frame,closeFrame,mill,pavement,blocked:(x,z,r=.35)=>mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false};
+ return {count,cells,sites,frame,closeFrame,mill,pavement,edge,blocked:(x,z,r=.35)=>(mill?.planting.some(p=>Math.hypot(x-p.x,z-p.z)<r+.36)??false)||!!(edge?.umbrella&&Math.hypot(x-edge.umbrella.x,z-edge.umbrella.z)<r+.22)};
 }

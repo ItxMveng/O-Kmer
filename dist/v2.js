@@ -663,9 +663,9 @@ async function init(){
    if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug.postePilot=postePilot;
   }
   if(artEnabled){
-   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant',millEnabled,photoParams.get('trottoir')!=='avant',photoParams.get('vitrines')!=='avant',photoParams.get('pots')!=='avant');
+   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant',millEnabled,photoParams.get('trottoir')!=='avant',photoParams.get('vitrines')!=='avant',photoParams.get('pots')!=='avant',photoParams.get('lisiere')!=='avant');
    for(const shop of shopfronts.sites){lifeSites.push(shop);places.unshift({name:shop.name,type:'Commerce',point:[shop.x,shop.z],tags:{}});}
-   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length,paving:shopfronts.pavement&&{tiles:shopfronts.pavement.tiles,deck:shopfronts.pavement.deck,reach:shopfronts.pavement.reach},moulin:shopfronts.mill&&{signs:shopfronts.mill.signs,glass:shopfronts.mill.glass,planters:shopfronts.mill.planting.length,detail:shopfronts.mill.detail,plantForms:shopfronts.mill.forms}});
+   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length,edge:shopfronts.edge,paving:shopfronts.pavement&&{tiles:shopfronts.pavement.tiles,deck:shopfronts.pavement.deck,reach:shopfronts.pavement.reach},moulin:shopfronts.mill&&{signs:shopfronts.mill.signs,glass:shopfronts.mill.glass,planters:shopfronts.mill.planting.length,detail:shopfronts.mill.detail,plantForms:shopfronts.mill.forms,edge:shopfronts.mill.edge}});
    const before=world.blocked;world.blocked=(x,z,r=.35)=>before(x,z,r)||shopfronts.blocked(x,z,r);
    if(window.__quartierDebug)window.__quartierDebug.posteShops=shopfronts.sites;
    if(photoParams.get('vue')==='facades'&&shopfronts.frame)posteFrame=shopfronts.frame;
