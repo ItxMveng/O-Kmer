@@ -54,3 +54,21 @@ test('the forecourt keeps a gap towards the photographed entrance and does not p
  assert.equal(blockedPlan.fence.length,0);
  assert.equal(blockedPlan.paving.length,0);
 });
+
+test('the Mérina steps ascend from the clear gate and parking stays on the apron',async()=>{
+ const {planMerinaApron}=await import('../dist/poste-merina-apron.js');
+ const roadSegments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+ const world={buildings:data.buildings,roadSegments,surfaceY:()=>0,blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
+ const p=planMerinaApron(world);
+ assert.equal(p.steps.length,6);
+ assert.equal(p.parking.length,2);
+ assert.ok(p.steps.every((s,i)=>s.y>(p.steps[i-1]?.y??0)&&s.corners.every(c=>!world.roadSurfaceAt(...c)&&!world.blocked(...c))));
+ for(const park of p.parking){
+  assert.ok(park.u+park.halfU<p.gate[0]);
+  assert.ok(park.d+park.halfD<p.fence[0].d);
+ }
+ const old=planMerinaApron(world,[],{detail:false});
+ assert.deepEqual(old.steps,[]);
+ assert.deepEqual(old.parking,[]);
+ assert.equal(old.paving.length,p.paving.length);
+});

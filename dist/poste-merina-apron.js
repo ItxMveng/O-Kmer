@@ -3,7 +3,7 @@ import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {MERINA_ID,merinaPlan} from './poste-merina.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
-export function planMerinaApron(world,protectedSites=[]){
+export function planMerinaApron(world,protectedSites=[],{detail=true}={}){
  const b=world.buildings.find(o=>String(o.id)===MERINA_ID),model=merinaPlan(b);
  if(!model)return null;
  const n=model.length,a=model.points[model.front],e=model.points[model.front+1];
@@ -38,13 +38,39 @@ export function planMerinaApron(world,protectedSites=[]){
   const h=awning.y-world.surfaceY(x,z);
   return h>2.2&&h<4.2;
  });
- return {at,rotation:Math.atan2(nx,nz),fence,gate,paving,awning:coverClear?{...awning,posts}:null};
+ const steps=[],parking=[];
+ const local=(x,z)=>[(x-a[0])*ux+(z-a[1])*uz,(x-a[0])*nx+(z-a[1])*nz];
+ if(detail&&fence.length){
+  const u=n*.69,half=1.30,outer=2.76,inner=.33,count=6;
+  const bottom=world.surfaceY(...at(u,outer));
+  const top=Math.max(bottom+.74,Math.min(bottom+.96,(b.baseY??bottom)+.78));
+  const bands=Array.from({length:count},(_,i)=>{
+   const d1=outer-(outer-inner)*i/count,d0=outer-(outer-inner)*(i+1)/count;
+   const corners=[at(u-half,d0),at(u+half,d0),at(u+half,d1),at(u-half,d1)];
+   return {u,half,d0,d1,corners,y:bottom+(top-bottom)*(i+1)/count};
+  });
+  const samples=bands.flatMap(s=>s.corners);
+  // Accept the stairs only if the entire exterior flight stays on the apron.
+  if(samples.every(safe)&&bands.every(s=>world.surfaceY(...at(u,(s.d0+s.d1)/2))<s.y-.02)){
+   for(const s of bands)steps.push({...s,bottom:Math.min(bottom,...s.corners.map(p=>world.surfaceY(...p)))-.04});
+  }
+  for(const [x,seed] of [[2.93,6],[8.14,3]]){
+   const d=fence[0].d-1.28,halfU=2.27,halfD=.95;
+   const footprint=[-halfU,0,halfU].flatMap(a=>[-halfD,0,halfD].map(b=>at(x+a,d+b)));
+   if(x+halfU>gate[0]-.75||x-halfU<.5||d-halfD<3.6||!footprint.every(safe))continue;
+   if(footprint.some(q=>!paving.some(poly=>insidePolygon(...q,poly)||poly.some((p,i)=>segmentDistance(...q,p,poly[(i+1)%poly.length])<.025))))continue;
+   const y=footprint.map(p=>world.surfaceY(...p));
+   if(Math.max(...y)-Math.min(...y)>.29)continue;
+   parking.push({u:x,d,halfU,halfD,seed,point:at(x,d),y:Math.max(...y)+.15});
+  }
+ }
+ return {at,local,rotation:Math.atan2(nx,nz),fence,gate,paving,awning:coverClear?{...awning,posts}:null,steps,parking};
 }
 
-export function addMerinaApron(scene,world,protectedSites=[]){
- const plan=planMerinaApron(world,protectedSites);
+export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCar=null}={}){
+ const plan=planMerinaApron(world,protectedSites,{detail});
  if(!plan)return null;
- const {at,rotation,fence,paving,awning}=plan;
+ const {at,local,rotation,fence,paving,awning,steps}=plan;
  const root=new T.Group();root.name='Hôtel Mérina – parvis';scene.add(root);
  const mat=(color,props={})=>new T.MeshStandardMaterial({color,roughness:.83,...props});
  const steel=mat('#303331'),stone=mat('#424641'),chalk=mat('#e2e0d1'),frame=mat('#785e46'),roof=mat('#92683c',{opacity:.63,transparent:true,side:T.DoubleSide});
@@ -86,6 +112,19 @@ export function addMerinaApron(scene,world,protectedSites=[]){
   for(let i=0;i<6;i++)ppBox(.10,.12,d,u0+(u1-u0)*i/5,(d0+d1)/2,y-.06,frame);
   for(const [x,z] of posts){const ground=world.surfaceY(x,z);box(.10,y-ground,.10,x,(y+ground)/2,z,frame);}
  }
+ const stepStone=mat('#555959'),edgeStone=mat('#b0a389');
+ for(const s of steps){
+  const d=(s.d0+s.d1)/2;
+  ppBox(s.half*2,s.y-s.bottom,s.d1-s.d0,s.u,d,(s.y+s.bottom)/2,stepStone);
+  ppBox(s.half*2,.021,.044,s.u,s.d1-.028,s.y-.010,edgeStone);
+ }
+ const parked=[];
+ if(makeCar)for(const p of plan.parking){
+  const car=makeCar(p.seed);if(!car)continue;
+  const [x,z]=p.point;
+  car.position.set(x,p.y,z);car.rotation.y=rotation;
+  car.name='Voiture garée – Hôtel Mérina';root.add(car);parked.push(p);
+ }
  // The low sign on the photographed railing is distinct from the roof lettering.
  const s=fence[0];
  if(s){
@@ -99,7 +138,7 @@ export function addMerinaApron(scene,world,protectedSites=[]){
  // The repeated steel bars and finials render in one batch per material.
  const batches=new Map();
  for(const object of root.children.slice()){
-  if(object.material!==steel&&object.material!==stone&&object.material!==chalk&&object.material!==frame)continue;
+  if(object.material!==steel&&object.material!==stone&&object.material!==chalk&&object.material!==frame&&object.material!==stepStone&&object.material!==edgeStone)continue;
   object.updateMatrix();
   const g=object.geometry.index?object.geometry.toNonIndexed():object.geometry;
   if(g!==object.geometry)object.geometry.dispose();
@@ -112,5 +151,15 @@ export function addMerinaApron(scene,world,protectedSites=[]){
   if(merged){const mesh=new T.Mesh(merged,m);mesh.receiveShadow=true;root.add(mesh);}
  }
  return {fence:fence.length,paving:paving.length,awning:!!awning,gatePoint:fence[0]?at((plan.gate[0]+plan.gate[1])/2,fence[0].d):null,
-  blocked:(x,z,r=.35)=>fence.some(s=>segmentDistance(x,z,s.a,s.b)<r+.16)||(awning?.posts??[]).some(([a,b])=>Math.hypot(x-a,z-b)<r+.12)};
+  steps:steps.map(s=>({point:at(s.u,(s.d0+s.d1)/2),y:s.y})),parked:parked.map(p=>p.point),
+  support(x,z){
+   const [u,d]=local(x,z);
+   for(const s of steps)if(Math.abs(u-s.u)<=s.half&&d>=s.d0&&d<=s.d1)return s.y;
+   return -Infinity;
+  },
+  blocked(x,z,r=.35){
+   if(fence.some(s=>segmentDistance(x,z,s.a,s.b)<r+.16)||(awning?.posts??[]).some(([a,b])=>Math.hypot(x-a,z-b)<r+.12))return true;
+   const [u,d]=local(x,z);
+   return parked.some(p=>Math.abs(u-p.u)<p.halfU+r&&Math.abs(d-p.d)<p.halfD+r);
+  }};
 }

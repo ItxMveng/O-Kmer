@@ -732,12 +732,17 @@ async function init(){
   }
   if(artEnabled&&photoParams.get('vue')==='entree-sni')posteFrame=sniEntryCamera(world)??posteFrame;
   if(merinaEnabled&&photoParams.get('parvis-merina')!=='avant'){
-   const apron=addMerinaApron(scene,world,[...protectedSites,...hubs,spawn,position]);
+   const apron=addMerinaApron(scene,world,[...protectedSites,...hubs,spawn,position],{
+    detail:photoParams.get('seuil-merina')!=='avant',
+    makeCar:seed=>realVehicle(seed,false,visualAssets.car,{parked:true}),
+   });
    if(apron){
     const previous=world.blocked;
     world.blocked=(x,z,r=.35)=>previous(x,z,r)||apron.blocked(x,z,r);
-    const {fence,paving,awning,gatePoint}=apron;
-    $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint});
+    const baseSurface=world.surfaceY;
+    world.surfaceY=(x,z)=>Math.max(baseSurface(x,z),apron.support(x,z));
+    const {fence,paving,awning,gatePoint,steps,parked}=apron;
+    $('scene').dataset.merinaApron=JSON.stringify({fence,paving,awning,gatePoint,steps,parked});
    }
   }
   if(artEnabled&&photoParams.get('vue')==='merina')posteFrame=merinaCamera(world)??posteFrame;

@@ -133,3 +133,8 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo de jour](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre une grille noire sur un muret bas ponctué de rectangles clairs et un panneau « MERINA HOTEL ». La [galerie officielle](https://hotel-merina.com/fr/galerie) complète la vue du toit translucide et de l’ossature de la terrasse. Le jeu ajoute ces repères et un sol pavé qui suit le terrain. L’ouverture devant le portail est conservée.
 - Les distances du parvis et les matériaux sont estimés à partir des vues, sans empiéter sur le trottoir ni la chaussée. Le parking, les escaliers précis et les intérieurs ne sont pas modélisés dans cette passe.
 - Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&parvis-merina=avant`. La façade ne change pas.
+
+### Hôtel Mérina : marches et voitures stationnées
+
+- La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre un petit escalier sous le portail sombre et des voitures derrière la grille. La [galerie officielle](https://hotel-merina.com/fr/galerie) donne des vues de l’entrée. Le jeu ajoute une volée extérieure et deux voitures de décor, choisies pour remplir la zone visible sans fermer le passage. Le nombre de marches, les dimensions et les véhicules sont des estimations, pas un relevé.
+- Le contact au sol du personnage suit les marches jusqu’au seuil. L’intérieur demeure fermé. Les voitures ne sont ni sur le trottoir, ni sur la chaussée, ni dans l’ouverture de la grille. Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&seuil-merina=avant`.
