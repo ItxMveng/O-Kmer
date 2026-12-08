@@ -1,3 +1,4 @@
+import {addEmergenceParvis} from './poste-emergence-parvis.js';
 import {addMerinaCorner,merinaCornerCamera} from './poste-merina-corner.js';
 import {addMerinaLink,merinaStreetCamera} from './poste-merina-link.js';
 import {addMerinaApron} from './poste-merina-apron.js';
@@ -757,6 +758,11 @@ async function init(){
      }
     }
    }
+  }
+  if(artEnabled){
+   const parvis=addEmergenceParvis(scene,world,photoParams.get('parvis-emergence')!=='avant');
+   $('scene').dataset.emergenceParvis=JSON.stringify(Object.fromEntries(Object.entries(parvis).map(([k,v])=>[k,v.length])));
+   if(window.__quartierDebug)window.__quartierDebug.emergenceParvis=parvis;
   }
   if(merinaEnabled&&merinaStreet){
    const corner=addMerinaCorner(scene,world,photoParams.get('coin-merina')!=='avant');
