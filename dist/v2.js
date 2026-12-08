@@ -1,3 +1,4 @@
+import {addPosteShopfronts} from './poste-shopfronts.js';
 import {createPosteElevation} from './poste-relief.js';
 import {addPosteContext} from './poste-context.js';
 import {addPosteDetails} from './poste-details.js';
@@ -58,11 +59,11 @@ try{
 }catch{}
 
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
-let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null;
+let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null, shopfronts=null;
 const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -655,7 +656,14 @@ async function init(){
    $('scene').dataset.postePilot='ready';
    if(new URLSearchParams(location.search).has('debugWorld'))window.__quartierDebug.postePilot=postePilot;
   }
-  const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[])];
+  if(artEnabled){
+   shopfronts=addPosteShopfronts(scene,world,photoParams.get('devantures')!=='avant');
+   for(const shop of shopfronts.sites){lifeSites.push(shop);places.unshift({name:shop.name,type:'Commerce',point:[shop.x,shop.z],tags:{}});}
+   $('scene').dataset.posteShopfronts=JSON.stringify({count:shopfronts.count,cells:shopfronts.cells,shops:shopfronts.sites.length});
+   if(window.__quartierDebug)window.__quartierDebug.posteShops=shopfronts.sites;
+   if(photoParams.get('vue')==='facades'&&shopfronts.frame)posteFrame=shopfronts.frame;
+  }
+  const protectedSites=[...lifeSites.filter(s=>s.kind!=='shop'),...(postePilot?[postePilot.shop,postePilot.taxi]:[]),...(shopfronts?.sites||[])];
   if(artEnabled){
    posteStands=addPosteStands(scene,world,realPerson,[spawn,position,...hubs,...protectedSites],(x,z,r)=>streetLife?.blocked(x,z,r));
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||posteStands.blocked(x,z,r);
