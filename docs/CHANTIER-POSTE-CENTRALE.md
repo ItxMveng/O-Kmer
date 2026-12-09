@@ -218,3 +218,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - Le [panorama du constructeur publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) documente le bâtiment bas entre la tour résidentielle est et la rue. La [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) contraint son emprise approximative. Le prototype reprend le toit plat, le parement beige, les deux portes rouge sombre et les petites fenêtres visibles côté cour.
 - L’emprise et la hauteur restent des estimations. Les faces non visibles n’ont pas d’ouvertures inventées. Les portes sont décoratives et le rôle du bâtiment n’est pas confirmé. L’allée intérieure et la rue 1.163 restent inchangées.
 - Comparer `/?sector=poste-centrale&vue=annexe-residences` avec `&annexe-residences=avant`. `vue=annexe-residences-sol` présente la façade depuis l’allée. F8 reprend la marche.
+
+### Résidences : du sol de l’allée jusqu’aux portes du bâtiment bas
+
+- Le [panorama du constructeur publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre une bande claire au pied du bâtiment, qui tourne devant les portes rouges, l’allée grise entre les volumes et des points lumineux fins. Cette passe reprend ces éléments visibles, avec largeur, dalles et positions estimées.
+- Les surfaces épousent le relief et s’interrompent avant les surfaces cartographiées et le bâti. Ni nouveau portail, ni traversée vers la rue 1.163, ni modification du trafic ou des collisions du parcours. Les deux portes restent décoratives.
+- Comparer `/?sector=poste-centrale&vue=abords-annexe` avec `&abords-annexe=avant`. `vue=abords-annexe-sol` présente la liaison à hauteur de joueur. F8 reprend la marche.

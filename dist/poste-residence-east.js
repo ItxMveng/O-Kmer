@@ -26,7 +26,7 @@ export function residenceEastPlan(world){
  return result;
 }
 
-function finish(type){
+export function residenceEastFinish(type){
  const size=128,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d');
  if(type==='lane'){
@@ -61,7 +61,7 @@ export function addResidenceEast(scene,world,enabled=true){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
-  const mesh=new T.Mesh(geo,finish(key));mesh.receiveShadow=true;root.add(mesh);
+  const mesh=new T.Mesh(geo,residenceEastFinish(key));mesh.receiveShadow=true;root.add(mesh);
  }
  if(root.children.length)scene.add(root);
  return plan;
