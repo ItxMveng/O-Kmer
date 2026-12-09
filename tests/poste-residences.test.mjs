@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 register('./three-vendor-loader.mjs',import.meta.url);
-const {residencePlan,residenceFields,residenceCamera,RESIDENCE_IDS}=await import('../dist/poste-residences.js');
+const {residencePlan,residenceFields,residenceCamera,residencePortalPlan,residencePortalProfile,residencePortalCamera,RESIDENCE_IDS}=await import('../dist/poste-residences.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const d=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
 
@@ -42,4 +42,25 @@ test('the horizon camera stands off the road and stays between the three referen
  assert.equal(residenceCamera({...world,buildings:[]}),null);
  const aerial=residenceCamera(world,true);
  assert.ok(aerial.z>100&&aerial.eye>20&&aerial.targetZ<aerial.z);
+});
+
+test('Wisdom City portals stay on photographed south fronts and preserve building footprints',()=>{
+ for(const id of RESIDENCE_IDS){
+  const b=d.buildings.find(o=>o.id===id), r=residencePlan(b);
+  const a=r.points[r.front],e=r.points[r.front+1],len=Math.hypot(e[0]-a[0],e[1]-a[1]);
+  const p=residencePortalPlan(len,true);
+  assert.equal(p.center,len/2);
+  assert.ok(p.width>p.opening&&p.spring+p.rise<p.top&&p.top<r.height);
+  assert.equal(residencePortalPlan(len,false),null);
+  const arch=residencePortalProfile(p.opening,.07,p.spring,p.rise);
+  assert.equal(Math.max(...arch.map(point=>point[1])),p.spring+p.rise);
+  assert.ok(arch.every(([x,y])=>Math.abs(x)<=p.opening/2&&y>=.07));
+ }
+});
+test('portal cameras face the eastern residence from the courtyard',()=>{
+ const world={buildings:d.buildings,roadSurfaceAt:()=>false,blocked:()=>false};
+ const normal=residencePortalCamera(world),wide=residencePortalCamera(world,true);
+ assert.ok(normal&&wide&&normal.z>normal.targetZ&&wide.z>normal.z);
+ assert.ok(normal.targetX>260&&normal.targetX<270&&normal.targetZ>30&&normal.targetZ<45);
+ assert.equal(residencePortalCamera({...world,blocked:()=>true}),null);
 });

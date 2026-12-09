@@ -1,4 +1,4 @@
-import {residencePlan,residenceFields} from './poste-residences.js';
+import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile} from './poste-residences.js';
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
@@ -140,8 +140,58 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     flat(len-.016,.65,len/2,4.0,m.parapet,.064);
     flat(len-.016,.55,len/2,h-.31,m.trim,.17);
     const {windows,columns}=residenceFields(len,i===residence.front);
-    for(const u of columns)box(len>28?.77:.54,h-4.1,.29,u,(h+4.0)/2,.05,m.trim);
+    const portal=options.posteResidencePortal!==false?residencePortalPlan(len,i===residence.front):null;
+    const grade=u=>{const [x,z]=pos(u);return groundY(x+nx*out*.33,z+nz*out*.33)-baseY;};
+    const offset=portal?Math.min(0,grade(portal.center))+.02:0;
+    for(const u of columns){
+     const y0=portal&&Math.abs(u-portal.center)<portal.width/2+.38?Math.max(4,portal.top+offset):4.0;
+     box(len>28?.77:.54,h-y0-.10,.29,u,(h+y0)/2,.05,m.trim);
+    }
+    if(portal){
+     const {center:u,width:w,opening,spring,rise,top}=portal;
+     // Clothe the exposed foundation where the existing ground slopes below the
+     // building base. This does not change grade, support surfaces or collision.
+     const apron=[];
+     for(let j=0;j<20;j++){
+      const lo=len*j/20,hi=len*(j+1)/20,g0=Math.min(.09,grade(lo)-.04),g1=Math.min(.09,grade(hi)-.04);
+      for(const [t,h] of [[lo,g0],[hi,g1],[hi,.11],[lo,g0],[hi,.11],[lo,.11]]){
+       const [x,z]=pos(t);apron.push(x+nx*out*.038,baseY+h,z+nz*out*.038);
+      }
+     }
+     const apronGeo=new T.BufferGeometry();
+     apronGeo.setAttribute('position',new T.Float32BufferAttribute(apron,3));apronGeo.computeVertexNormals();
+     add(apronGeo,m.plinth,mx,mz);
+     const portalBox=(w,h,d,x,y,z,mat)=>box(w,h,d,x,y+offset,z,mat);
+     const portalFlat=(w,h,x,y,mat,z)=>flat(w,h,x,y+offset,mat,z);
+     const arch=(w,s,y,base,depth,mat)=>{
+      const vertices=residencePortalProfile(w,base,s,y).map(([v,h])=>new T.Vector2(v,h));
+      const geometry=new T.ShapeGeometry(new T.Shape(vertices));const [x,z]=pos(u);
+      geometry.rotateY(angle);
+      geometry.translate(x+nx*out*depth,baseY+offset,z+nz*out*depth);
+      add(geometry,mat,x,z);
+     };
+     portalBox(w,top-.12,.21,u,(top-.12)/2,.16,m.portalStone);
+     portalBox(w+.42,.21,.23,u,top+.035,.18,m.portalTrim);
+     portalBox(w+.20,.13,.22,u,top-.19,.18,m.portalTrim);
+     for(const side of [-1,1]){
+      const pier=u+side*(w/2-.47);
+      portalBox(.48,top-.55,.16,pier,(top-.55)/2,.245,m.portalTrim);
+      portalBox(.66,.27,.15,pier,top-.52,.25,m.portalTrim);
+      portalBox(.63,.32,.16,pier,.16,.245,m.portalTrim);
+     }
+     arch(opening+.43,spring,rise+.24,.06,.277,m.portalTrim);
+     arch(opening+.05,spring,rise+.045,.10,.291,m.portalJoint);
+     arch(opening-.12,spring,rise-.045,.13,.303,m.glass);
+     portalFlat(opening-.15,.063,u,spring,m.portalJoint,.313);
+     portalFlat(opening-.15,.086,u,2.52,m.portalJoint,.313);
+     for(const f of [-.26,0,.26]){
+      const xx=f*opening,y=spring+(rise-.045)*Math.sqrt(1-(xx/((opening-.12)/2))**2)-.08;
+      portalFlat(.063,y-.23,u+xx,(y+.23)/2,m.portalJoint,.313);
+     }
+     for(const d of [-.34,.34])portalFlat(.13,.027,u+d,1.19,m.portalTrim,.319);
+    }
     for(const f of windows){
+     if(portal&&f.y-f.h/2<portal.top+offset&&Math.abs(f.u-portal.center)<(portal.width+f.w)/2+.14)continue;
      flat(f.w+.16,f.h+.17,f.u,f.y,m.breaks,.065);
      flat(f.w,f.h,f.u,f.y,m.glass,.075);
      if(f.balcony)box(f.w+.25,.32,.54,f.u,f.y-.78,.20,m.breaks);
