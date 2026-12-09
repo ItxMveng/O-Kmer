@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {RESIDENCE_IDS} from './poste-residences.js';
+import {southGardenLimit} from './poste-residence-boundary.js';
 import {poolXZ} from './poste-residence-pool.js';
 import {fountainXZ} from './poste-residence-fountain.js';
 
@@ -30,7 +31,7 @@ export function planResidenceGarden(world){
  for(const [key,plots] of [['lawn',lawns],['paving',paving]]){
   for(const plot of plots){
    const loop=plot.map(([x,z])=>new T.Vector2(x,z));
-   for(const t of T.ShapeUtils.triangulateShape(loop,[]))subdivide(t.map(i=>plot[i]),safe,result[key]);
+   for(const t of T.ShapeUtils.triangulateShape(loop,[]))subdivide(t.map(i=>plot[i]),p=>safe(p)&&(key!=='lawn'||p[1]<=southGardenLimit(p[0])-.08),result[key]);
   }
  }
  return result;
