@@ -1,0 +1,137 @@
+import * as T from 'three';
+import {POSTE_PILOT} from './poste-pilot.js';
+
+export const POSTE_OFFICE_HEIGHT=10.4;
+
+// The 2024 street photo shows the entrance on the chamfer between the two wings.
+// Take the street-side chain from the mapped footprint; the private rear is not reconstructed.
+export function officeFrontPlan(b){
+ if(!b||String(b.id)!==POSTE_PILOT.postOffice||b.points.length!==14)return null;
+ const path=b.points.slice(2,7).reverse(), lengths=[0];
+ for(let i=1;i<path.length;i++)lengths.push(lengths[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+ const center=(lengths[1]+lengths[3])/2, total=lengths.at(-1);
+ const [lx,lz]=path[0], [rx,rz]=path.at(-1), l=Math.hypot(rx-lx,rz-lz);
+ const nx=-(rz-lz)/l, nz=(rx-lx)/l;
+ function at(s){
+  const u=Math.max(0,Math.min(s,total));
+  const i=Math.min(path.length-2,lengths.findIndex((v,j)=>j>0&&v>=u)-1);
+  const a=path[i],j=path[i+1],d=lengths[i+1]-lengths[i],t=(u-lengths[i])/d;
+  return {x:a[0]+(j[0]-a[0])*t,z:a[1]+(j[1]-a[1])*t,nx:-(j[1]-a[1])/d,nz:(j[0]-a[0])/d};
+ }
+ const {x,z}=at(center);
+ return {path,lengths,center,total,at,nx,nz,x,z};
+}
+
+export function officePhotoCamera(world,p){
+ if(!p)return null;
+ for(const d of [45,50,56,62,69])for(const u of [10,17,5,0,-9,-14]){
+  const x=p.x+p.nx*d-p.nz*u,z=p.z+p.nz*d+p.nx*u;
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.56))return {x,z,eye:1.75,targetX:p.x+1,targetZ:p.z+.4,rise:5.2,fov:43};
+ }
+ return null;
+}
+
+function canvas(w,h,draw){
+ const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
+ const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;return texture;
+}
+const material=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.83,...options});
+export function officeWallMaterials(){
+ const tex=canvas(256,256,c=>{
+  for(let i=0;i<256;i++){
+   const k=213+((i*37)%13);c.fillStyle=`rgb(${k},${k-2},${k-12})`;c.fillRect(i%16*16,Math.floor(i/16)*16,16,16);
+  }
+  c.strokeStyle='#a5a398';c.lineWidth=.85;
+  for(let i=0;i<256;i+=16){c.beginPath();c.moveTo(i,0);c.lineTo(i,256);c.moveTo(0,i);c.lineTo(256,i);c.stroke();}
+ });
+ tex.wrapS=tex.wrapT=T.RepeatWrapping;
+ return {wall:material('#ffffff',{map:tex,side:T.DoubleSide}),roof:material('#c2b9a2'),steps:material('#756b5a'),nosing:material('#c4b598')};
+}
+
+export function addOfficeFront(parent,b,p){
+ const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
+ const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
+ const boxGeo=new T.BoxGeometry(1,1,1);
+ function box(x,y,z,w,h,d,mat,yaw=0){
+  const o=new T.Mesh(boxGeo,mat);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.y=yaw;o.receiveShadow=true;root.add(o);return o;
+ }
+ function on(s,y,w,h,d,mat,offset=d/2){
+  const a=p.at(s);return box(a.x+a.nx*offset,y,a.z+a.nz*offset,w,h,d,mat,Math.atan2(a.nx,a.nz));
+ }
+ // Make wrapping ribbons, sharing edge endpoints and the photo lettering's UVs across the chamfer.
+ function ribbon(s0,s1,y0,y1,mat,offset){
+  const marks=[s0,...p.lengths.filter(s=>s>s0&&s<s1),s1];
+  const pos=[],uv=[];
+  const point=s=>{
+   const a=p.at(s),j=p.lengths.indexOf(s);let {nx,nz}=a;
+   if(j>0&&j<p.lengths.length-1){
+    const l=p.at(s-.01),r=p.at(s+.01),k=1+l.nx*r.nx+l.nz*r.nz;
+    nx=(l.nx+r.nx)/k;nz=(l.nz+r.nz)/k;
+   }
+   return [a.x+nx*offset,a.z+nz*offset];
+  };
+  for(let i=0;i<marks.length-1;i++){
+   const [a,e]=[marks[i],marks[i+1]],L=point(a),R=point(e);
+   for(const [x,z,y,s] of [[...L,y0,a],[...R,y0,e],[...R,y1,e],[...L,y0,a],[...R,y1,e],[...L,y1,a]]){
+    pos.push(x,y,z);uv.push((s-s0)/(s1-s0),(y-y0)/(y1-y0));
+   }
+  }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+  const o=new T.Mesh(geo,mat);o.receiveShadow=true;root.add(o);
+ }
+ ochre.side=pale.side=T.DoubleSide;
+ ribbon(.04,p.total-.04,0,1.05,ochre,.03);
+ const basePaint=material('#234e68',{side:T.DoubleSide});
+ for(const [a,e] of [[.06,p.center-6.1],[p.center+6.1,p.total-.06]])ribbon(a,e,-b.foundation.depth+.03,.02,basePaint,.032);
+ ribbon(.04,p.total-.04,b.h-.10,b.h+.16,pale,.055);
+ const sign=canvas(2048,512,c=>{
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#252b2a';
+  c.font='900 100px Arial';c.fillText('POSTES – TELEGRAPHE – TELEPHONE',1024,76,1970);
+  c.font='bold 92px Arial';c.fillText('1939',1024,419);
+  c.strokeStyle='#67675b';c.lineWidth=7;c.strokeRect(987,232,74,63);
+  c.beginPath();c.moveTo(1024,214);c.lineTo(1024,311);c.moveTo(974,264);c.lineTo(1074,264);c.stroke();
+ });
+ ribbon(p.center-9.2,p.center+9.2,5.25,9.30,material('#ffffff',{map:sign,alphaTest:.32,side:T.DoubleSide}),.045);
+ for(const side of [-1,1]){
+  const group=p.center+side*11.1;
+  for(let i=0;i<4;i++){
+   const s=group+(i-1.5)*.51;
+   on(s,5.18,.24,7.9,.45,shade,.10);
+   on(s,5.18,.19,7.9,.37,pale,.35);
+   on(s,.65,.27,1.28,.55,ochre,.25);
+  }
+  const a=side<0?1.0:p.center+13.3,e=side<0?p.center-13.3:p.total-1.0;
+  if(e-a>2){
+   ribbon(a,e,5.8,8.35,material('#77654d',{side:T.DoubleSide}),.05);
+   const count=Math.floor((e-a)/2.75);
+   for(let i=0;i<=count;i++)on(a+(e-a)*i/count,7.04,.20,2.50,.38,blue,.25);
+   for(let i=0;i<count;i++)on(a+(e-a)*(i+.5)/count,6.64,1.10,1.68,.09,pane,.078);
+   const mid=p.at((a+e)/2);
+   for(const [y,h,d] of [[5.78,.16,.50],[8.39,.17,.94]])box(mid.x+mid.nx*d/2,y,mid.z+mid.nz*d/2,e-a,h,d,pale,Math.atan2(mid.nx,mid.nz));
+   const n=Math.max(2,Math.min(4,Math.round((e-a)/4)));
+   const geo=new T.CircleGeometry(.80,24);
+   for(let i=0;i<n;i++){
+    const s=a+(e-a)*(i+.5)/n,o=p.at(s);
+    const rim=new T.Mesh(new T.RingGeometry(.69,.86,24),blue),glass=new T.Mesh(geo,pane);
+    for(const [q,d] of [[rim,.09],[glass,.075]]){q.position.set(o.x+o.nx*d,2.88,o.z+o.nz*d);q.rotation.y=Math.atan2(o.nx,o.nz);root.add(q);}
+    on(s,2.88,.055,1.38,.05,pale,.12);on(s,2.88,1.38,.047,.05,pale,.12);
+   }
+  }
+ }
+ // The three blue bays are inset visually; no shop or interior is invented.
+ for(const s of [-3.6,0,3.6]){
+  on(p.center+s,1.58,2.23,3.13,.12,pale,.075);
+  on(p.center+s,1.54,1.71,2.95,.065,blue,.16);
+  on(p.center+s,1.63,1.39,2.42,.045,pane,.205);
+  for(const y of [.68,1.36,2.04,2.72])on(p.center+s,y,1.7,.07,.07,blue,.235);
+ }
+ const awning=box(p.x+p.nx*.62,4.46,p.z+p.nz*.62,14.4,.21,2.95,gold,Math.atan2(p.nx,p.nz));awning.castShadow=true;
+ box(p.x+p.nx*.62,4.55,p.z+p.nz*.62,14.42,.07,2.97,pale,Math.atan2(p.nx,p.nz));
+ const letters=canvas(512,96,c=>{c.font='900 75px Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#283334';['P','T','T'].forEach((a,i)=>c.fillText(a,103+i*153,51));});
+ ribbon(p.center-5.8,p.center+5.8,3.40,4.20,material('#fff',{map:letters,alphaTest:.35,side:T.DoubleSide}),.05);
+ for(const u of [-5.45,-1.82,1.82,5.45]){
+  const x=p.x-p.nz*u+p.nx*1.20,z=p.z+p.nx*u+p.nz*1.20;
+  box(x,2.17,z,.42,4.32,.42,pale,Math.atan2(p.nx,p.nz));
+ }
+ return root;
+}

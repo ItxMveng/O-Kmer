@@ -1,0 +1,97 @@
+import * as T from 'three';
+import {pilotRoadside} from './poste-pilot.js';
+
+export const EMERGENCE=Object.freeze({
+ tower:'198990014',
+ wing:'192839551',
+ towerHeight:62.4,
+ wingHeights:Object.freeze([15.8,20.5,24.8]),
+});
+
+// Divide the existing stepped wing, without replacing the OSM polygon or its collider.
+// The projection axis points from the prominent lower street block toward the rear.
+export function emergenceVolumes(b){
+ if(!b)return null;
+ const id=String(b.id),raw=b.points;
+ if(id!==EMERGENCE.tower&&id!==EMERGENCE.wing)return null;
+ if(raw?.length!==(id===EMERGENCE.tower?5:13))return null;
+ const p=raw.slice(0,-1);
+ const close=q=>[...q,q[0]];
+ if(id===EMERGENCE.tower)return [{points:close(p),height:EMERGENCE.towerHeight,tower:true}];
+ const a=p[5],d=p[6],dx=d[0]-a[0],dz=d[1]-a[1],l=Math.hypot(dx,dz);
+ if(l<1)return null;
+ const project=([x,z])=>((x-a[0])*dx+(z-a[1])*dz)/l;
+ function clip(q,cut,side){
+  const out=[];
+  for(let i=0;i<q.length;i++){
+   const u=q[i],v=q[(i+1)%q.length],x=project(u)-cut,y=project(v)-cut;
+   if(x*side>=0)out.push(u);
+   if(x*y<0){const t=x/(x-y);out.push([u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t]);}
+  }
+  return out;
+ }
+ const cuts=[19.35,37.65];
+ const shapes=[clip(p,cuts[0],-1),clip(clip(p,cuts[0],1),cuts[1],-1),clip(p,cuts[1],1)];
+ return shapes.every(q=>q.length>=3)?shapes.map((q,i)=>({points:close(q),height:EMERGENCE.wingHeights[i],tower:false})):null;
+}
+
+export function bronzeBands(len,h,tower=false){
+ if(len<2.1)return [];
+ const bands=[], margin=Math.min(tower?1.52:1.04,len*.16),span=len-margin*2;
+ const add=(y0,y1,rows,cols)=>{
+  const d=y1-y0;
+  if(d<.3||span<.8)return;
+  bands.push({x:len/2,y:(y0+y1)/2,w:span,h:d,rows,cols});
+ };
+ if(tower){
+  const end=h-3.54,start=3.88,gap=2.18,bay=(end-start-gap*2)/3;
+  for(let i=0;i<3;i++){const low=start+i*(bay+gap);add(low,low+bay,12,Math.max(4,Math.round(span/1.82)));}
+ }else{
+  add(.76,3.8,2,Math.max(2,Math.round(span/3)));
+  if(h>19){
+   add(5.15,h-5.0,7,Math.max(3,Math.round(span/1.55)));
+   add(h-3.9,h-1.6,2,Math.max(3,Math.round(span/1.55)));
+  }else add(4.85,h-1.55,7,Math.max(3,Math.round(span/1.55)));
+ }
+ return bands;
+}
+
+export function emergencePhotoCamera(world){
+ const b=world.buildings.find(o=>String(o.id)===EMERGENCE.tower);
+ if(!b)return null;
+ for(const target of [[-94,-35],[-99,-42],[-92,-47],[-105,-54]]){
+  const p=pilotRoadside(world,target,{maxDistance:23});
+  if(p)return {x:p.x,z:p.z,eye:1.72,targetX:75,targetZ:-1,rise:17,fov:42};
+ }
+ return null;
+}
+
+export function emergenceMaterials(){
+ const cache=new Map();
+ function emergenceWindow({rows,cols},warm,plinth){
+  const key=[rows,cols,+warm,+plinth].join(':');
+  if(cache.has(key))return cache.get(key);
+  // One mipmapped surface per glazed bay keeps the mullions legible from far away.
+  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const ctx=c.getContext('2d'),cw=512/cols,ch=512/rows;
+  ctx.fillStyle=plinth?'#554740':'#574037';ctx.fillRect(0,0,512,512);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+   const k=((col*37+row*13)%21-10)*.80, x=col*cw,y=row*ch;
+   const shade=plinth?[48,44,41]:warm?[169,104,63]:[146,91,67];
+   const rgb=delta=>'rgb('+shade.map(v=>Math.max(0,Math.round(v+k+delta))).join(',')+')';
+   const grad=ctx.createLinearGradient(x,y,x+cw,y+ch);
+   grad.addColorStop(0,rgb(plinth?3:12));grad.addColorStop(1,rgb(plinth?-6:-7));
+   ctx.fillStyle=grad;
+   const gap=plinth?3:1.55;
+   ctx.fillRect(x+gap/2,y+gap/2,cw-gap,ch-gap);
+  }
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=6;
+  const m=new T.MeshStandardMaterial({map,roughness:plinth ? .53 : .35,metalness:.08,emissive:'#874d32',emissiveIntensity:plinth?0:.09});
+  m.userData.noFacadeShadow=true;cache.set(key,m);return m;
+ }
+ return {
+  emergenceConcrete:new T.MeshStandardMaterial({color:'#66584f',roughness:.83,side:T.DoubleSide}),
+  emergenceCrown:new T.MeshStandardMaterial({color:'#443d38',roughness:.84}),
+  emergenceWindow,
+ };
+}

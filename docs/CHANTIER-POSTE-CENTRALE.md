@@ -1,0 +1,226 @@
+# O-Kmer · Chantier visuel de la Poste Centrale de Yaoundé
+
+Travail sur `prototype/poste-centrale` uniquement. La branche principale, Vercel et la copie historique du joueur ne font pas partie du chantier. Voir [le guide du pilote](PILOTE-POSTE-CENTRALE.md) pour les commandes, les sources et les passes antérieures.
+
+## Ordre du chantier
+
+| Lot | État | Contrôle restant ou prochain geste |
+| --- | --- | --- |
+| 1. Camtel et CAA, vus du rond-point | Le bandeau Blue recouvre l'aile basse cartographiée. La CAA a sa rotonde vitrée sous le toit et un socle redessiné. | Vérifier les proportions et les raccords du podium aux abords. La tour Camtel et les parties arrière restent à vérifier. |
+| 2. Terre-pleins, chaussée et angles du carrefour | Bordures des îlots, barrières basses et traversée de la rue 3.010 ajoutées. | Examiner les autres traversées et vérifier la continuité piétonne sur les angles encore non documentés. |
+| 3. Façade et abords de la Poste | Façade PTT reconstruite d'après deux photos. Le perron suit le terrain du jeu. | Confirmer les abords latéraux, les garde-corps et le relief à hauteur de rue. |
+| 4. Boulevard du 20 Mai, côté Moulin et pharmacie | Moulin comparé à sa vraie photo ; pavage raccordé sur le côté visible. | Rechercher une vue de l'autre côté et de la pharmacie. Le fond indéterminé ne doit pas être présenté comme fidèle. |
+| 5. Ambiance et validation d'ensemble | Taxis, étals et passants déjà présents dans le pilote. | Essai en mouvement et contrôle des volumes, des angles, du trafic et de la lisibilité à hauteur de joueur. |
+| 6. Extension de rue en rue | À ouvrir après la revue du cœur. | Partir du carrefour et aller jusqu'au premier repère identifiable par rue. Commencer par le boulevard du 20 Mai, puis vérifier les raccords OSM côté avenue Ahmadou Ahidjo, avenue Mgr François Xavier Vogt et rue Many Ewondo avant de traiter leurs sections. |
+
+Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour chaque lot, conserver photo réelle et source, dater la référence lorsque c'est possible, distinguer les détails visibles des interprétations, contrôler la circulation et les points jouables. Une zone bloquée par les images n'empêche pas de commencer une autre zone documentée. Ne pas élargir le périmètre au-delà du premier repère par voie sans un bilan du pilote.
+
+## Lot du 8 décembre : aile basse de Camtel
+
+- La [photo du 9 janvier 2026](https://commons.wikimedia.org/wiki/File:Poste_Centrale_Yaound%C3%A9_-_9_janvier_2026.jpg), Tchoumegni, montre une bâche Blue solidaire du volume bas. La [vue rapprochée publiée par SankofArchives](https://fr.linkedin.com/posts/sankofa-archives-afrique_architecturecamerounaise-patrimoinemoderne-activity-7392316058436751360-BIn3) permet de lire le bandeau pâle à pointes et la galerie de colonnes.
+- Le visuel publicitaire du jeu est redessiné. L'emprise reste cartographique ; la hauteur du bandeau et les proportions de la galerie sont interprétées. L'ancien panneau indépendant disparaît quand la façade est active.
+- `/?sector=poste-centrale&vue=photo&camtel=avant` remet l'ancien panneau et la façade précédente à la même caméra. `F8` revient aux commandes.
+
+### Références préparées pour le lot suivant
+
+- CAA : [photo sur Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Caisse_Autonome_d%27Amortissement,_Yaounde.jpg), [photo du siège en couverture du rapport CAA](https://caa.cm/wp-content/uploads/2025/01/Rapport-Annuel-CAA-2023.pdf#page=1), et [angle sur le socle, Cameroon Tribune](https://www.cameroon-tribune.cm/article.html/72069/fr.html/details_2). Comparer les dates et ne pas recopier une décoration événementielle comme si elle était permanente.
+
+
+## Lot du 8 décembre : CAA côté boulevard
+
+- La [photo de Bile rene du 27 novembre 2026](https://commons.wikimedia.org/wiki/File:Caisse_Autonome_d%27Amortissement,_Yaounde.jpg), CC BY-SA 4.0, et la [photo publiée par Cameroon Tribune en août 2025](https://www.cameroon-tribune.cm/article.html/72069/fr.html/details_2) montrent le volume vitré en saillie **sous** le haut de l'immeuble. Le jeu le plaçait au-dessus du toit. La nouvelle géométrie l'accroche au coin côté boulevard, avec un pilier clair, le repère CAA, un cadre de toiture épaissi et un bandeau au-dessus du socle.
+- Les proportions et la position précise du détail restent des estimations. L'emprise cartographique, la chaussée et les commerces adjacents sont inchangés. Le pied de l'immeuble reste une interprétation, notamment les accès de part et d'autre.
+- Revoir le même cadre avec `/?sector=poste-centrale&vue=caa` et ajouter `&caa=avant` pour retrouver l'ancien volume. Le prochain lot concerne les bordures, le mobilier et la continuité piétonne du rond-point.
+
+## Lot du 8 décembre : bordures et traversée cartographiée
+
+- La [photo du 9 janvier 2026](https://commons.wikimedia.org/wiki/File:Poste_Centrale_Yaound%C3%A9_-_9_janvier_2026.jpg), Tchoumegni, montre une bordure claire et, derrière le terre-plein, des barrières basses à croisillons. Une [vue aérienne publiée par Le360 Afrique](https://afrique.le360.ma/societe/cameroun-plus-de-44-milliards-de-francs-cfa-de-prejudice-en-2021-du-fait-de-la-corruption_QHUWYUD6X5EKRDIZCL4QIJCJB4/) complète la lecture du profil rouge et clair. Les bordures sont ajustées aux trois polygones de jardin existants ; les barrières sont limitées au bord extérieur et ne ferment pas les accès.
+- Un seul passage zébré est ajouté : [nœud OSM 11761383759](https://www.openstreetmap.org/node/11761383759) sur la rue 3.010, marqué `crossing:markings=zebra`. Les bandes sont uniquement projetées sur sa chaussée. Cette localisation vient du relevé OSM, pas de la photo de janvier. Pas de marquage déduit aux autres entrées.
+- `/?sector=poste-centrale&vue=photo&bordures=avant` remet l'ancien état ; `vue=passage` cadre la traversée. Les marquages ne modifient pas les priorités des véhicules. Le prochain lot traite la façade de la Poste à partir d'une photo identifiable.
+
+## Lot du 8 décembre : la Poste centrale, façade PTT
+
+- Les [photos publiées par Le360 Afrique en décembre 2024](https://afrique.le360.ma/societe/cameroun-la-capitale-politique-yaounde-a-135-ans_GLIVI3R3OVHRJLKOQ2FHK5WZPY/) et la [vue de rue publiée par Cameroon Tribune](https://www.cameroon-tribune.cm/article.html/35604/fr.html/boites-postales-un-service-en-quete-dattractivite) montrent le bâtiment postal arrondi, le carrelage clair, l'inscription « POSTES – TELEGRAPHE – TELEPHONE » et la date 1939, les baies rondes, les piliers et l'auvent. Le siège vitré de CAMPOST, le bureau d'épargne et les bâtiments voisins ne sont pas des références pour cette façade.
+- Les éléments sont modélisés sur l'[emprise OSM 192838410](https://www.openstreetmap.org/way/192838410) conservée. Le perron est adapté au sol du jeu et n'empiète pas sur les voies. Les dimensions et le nombre de marches ne sont pas relevés. Les photos ne couvrent pas les arrières, ni l'aménagement actuel des abords ; aucune photo n'est utilisée comme texture ou intégrée aux assets.
+- Comparer avec `/?sector=poste-centrale&vue=poste` et ajouter `&poste=avant` pour voir l'ancien bâtiment dans le même cadre. `F8` restaure la vue jouable. La photo publiée en 2024 et la caméra du jeu ont des angles proches, sans coïncider exactement.
+
+## Lot du 8 décembre : l'Émergence derrière la Poste
+
+- La [vue de rue de Jean-Paul Mbia, publiée par Le360 Afrique en décembre 2024](https://afrique.le360.ma/societe/cameroun-la-capitale-politique-yaounde-a-135-ans_GLIVI3R3OVHRJLKOQ2FHK5WZPY/) révèle la tour cuivrée et les volumes étagés à gauche. La [CNPS, dossier immobilier p. 12–13](https://www.cnps.cm/images/icnps/I-CNPS_SPECIAL_IMMOBILIER.pdf#page=12) identifie l'ensemble comme l'immeuble ministériel n°1, dit de l'Émergence. Les deux photos permettent de distinguer les trois grands champs vitrés de la tour et la ligne de toiture des ailes.
+- Le jeu conserve les emprises [tour OSM 198990014](https://www.openstreetmap.org/way/198990014) et [bâtiment B OSM 192839551](https://www.openstreetmap.org/way/192839551). L'aile est répartie en trois volumes étagés à l'intérieur de son emprise. Les hauteurs ne sont pas un relevé : elles sont ajustées à la lecture des photos. Les façades sont géométriques, sans image importée dans le jeu. Les chaussées, collisions et points jouables restent inchangés.
+- Comparaison : `/?sector=poste-centrale&vue=emergence`, et `&emergence=avant` pour retrouver les volumes génériques depuis le même angle jeu. Les photos et la caméra du jeu ne sont pas prises au point exact. La tour claire à gauche et le mobilier des abords ne font pas partie de cette passe.
+
+## Lot du 8 décembre : tour de la SNI
+
+- La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), CC BY-SA 4.0, et la [vue du siège publiée par Osidimbea](https://www.osidimbea.cm/entreprises/a-capitaux-publics/sni/) confirment les ailettes claires qui dépassent du toit, les vitrages sombres en retrait et le long socle à deux registres. La [vue de rue publiée par Le360 Afrique en 2024](https://afrique.le360.ma/societe/cameroun-la-capitale-politique-yaounde-a-135-ans_GLIVI3R3OVHRJLKOQ2FHK5WZPY/) situe la tour par rapport à la Poste et à l'Émergence.
+- Le socle conserve l'[emprise OSM 192839074](https://www.openstreetmap.org/way/192839074), où se trouve la SNI. La tour en retrait et ses hauteurs sont des estimations visuelles, pas un relevé des étages. Les ailettes sont des volumes 3D et les vitrages sont générés par le jeu, sans photo importée. Les accès, les clôtures et les abords ne sont pas modifiés dans ce lot.
+- Comparer `/?sector=poste-centrale&vue=sni` au même cadrage avec `&sni=avant`. `F8` restaure la vue jouable. Le point de vue du jeu et celui de la photo ne coïncident pas.
+
+## Lot du 8 décembre : haies et entrée de la SNI
+
+- Dans la [photo de rue de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), CC BY-SA 4.0, une haie taillée et un soubassement sombre bordent la rue. Un muret brun porte un panneau blanc, à côté de l'ouverture du parking. Le panneau est redessiné et le feuillage est généré par le jeu.
+- Les brins de haie s'appuient sur les tracés [221789070](https://www.openstreetmap.org/way/221789070) et [221791142](https://www.openstreetmap.org/way/221791142) ; leur continuité et la reprise près de l'entrée sont des interprétations de la photo, en préservant la [voie de service 1546904658](https://www.openstreetmap.org/way/1546904658). Les portions qui empiètent sur les surfaces routières ou les points jouables sont écartées. Les pavés suivent le relief déjà présent, sans modifier la pente ni la largeur des voies.
+- Vue de comparaison : `/?sector=poste-centrale&vue=entree-sni`. Ajouter `&abords-sni=avant` remet l'ancien sol autour de la SNI, sans retirer la tour. L'alignement exact, l'intérieur du parking et l'état actuel ne sont pas certifiés par la photo.
+
+### Reprise des proportions et de la profondeur
+
+- En comparant à nouveau l'[image de rue de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), le vide entre les murets était trop grand et la terre nue se prolongeait derrière l'entrée. Le jeu réduit l'ouverture d'environ 15 à 9 m, épaissit visuellement le front et ajoute le fond végétal et une cour minérale avec des véhicules garés. Ce sont des proportions de jeu, pas des dimensions mesurées sur place.
+- La haie arrière reprend une partie du tracé [188703334](https://www.openstreetmap.org/way/188703334). Les voitures et le sol sont bornés par les emprises et voies existantes : ni stationnement ni décor bloquant sur la voie de service. Nombre et modèles des véhicules, revêtement et plantations sont des interprétations de ce que la photo montre, et non un inventaire.
+- Comparer `/?sector=poste-centrale&vue=entree-sni` à `&fini-sni=avant` pour retrouver la version antérieure, au même point de vue du jeu. La pente de la rue n'a pas été modifiée en l'absence de relevé assez fin. Tester la voie de service, le retour en jeu (`F8`) et la boutique pilote.
+
+## Lot du 8 décembre : circulation devant la SNI
+
+- Le premier plan de la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre surtout des taxis jaunes parmi d'autres voitures. La simulation place des véhicules au départ sur les deux chaussées à sens unique cartographiées de la rue Many Ewondo ([OSM 48801969](https://www.openstreetmap.org/way/48801969), [OSM 204406544](https://www.openstreetmap.org/way/204406544)). Ils suivent les voies existantes et ne stationnent pas en décor sur la chaussée. Le budget de circulation du secteur reste inchangé.
+- Les trottoirs déjà tracés sur ces deux voies sont rendus moins clairs, sans nouvelle géométrie. Le relevé OSM les décrit comme pavés. Ni le profil du sol ni l'accès au parking ne sont modifiés ; la photo seule ne donne pas une mesure de la pente.
+- Comparer `/?sector=poste-centrale&vue=entree-sni` et `&flux-sni=avant` au même cadrage. La position des véhicules évolue ; ne pas lire l'instantané du jeu comme un comptage réel.
+
+## Rue Many Ewondo : piétons devant la SNI
+
+- Le premier plan de la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre aussi des personnes près de l'entrée et des taxis. Des habitants fictifs animent désormais les trottoirs déjà cartographiés. Leur nombre, leurs tenues et leurs déplacements ne reproduisent pas les individus de la photo.
+- Les départs et chemins sont échantillonnés sur le pavage existant. Les piétons ne coupent pas par une chaussée ou une portion manquante du trottoir. Ils comptent dans le budget de population existant. Aucun passage piéton ni aménagement privé n'est inventé.
+- `/?sector=poste-centrale&vue=entree-sni` montre le nouveau rendu. Ajouter `&pietons-sni=avant` remet la population précédente dans le même cadre, sans retirer le trafic ni les aménagements de la SNI. Le profil de la rue reste inchangé.
+
+### Tenues du premier plan
+
+- La [photo réelle de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre notamment une tenue jaune parmi d'autres plus sombres. Les passants fictifs utilisent désormais une gamme ocre, crème, bordeaux, denim bleu et costume sombre, à partir de trois modèles déjà distribués. Les couleurs servent de repères visuels et ne cherchent pas à reproduire les personnes photographiées.
+- Les variantes ciblent les zones de tissu des textures, sans modifier les visages ni teinter l'ensemble du personnage. Les trajets, le nombre de passants et le trafic restent identiques. Dans `/?sector=poste-centrale&vue=entree-sni`, ajouter `&tenues-sni=avant` remet les vêtements précédents sans masquer les passants. Le relief n'a pas été modifié.
+
+### Les arbres qui cadrent l'entrée
+
+- La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre un arbre haut et étroit devant le bord de la tour, des palmes visibles derrière l'entrée et une masse de feuillage plus large à droite. Le jeu ajoute ces silhouettes avec des troncs, des branches et des feuilles; les anciennes petites plantations cèdent la place seulement lorsqu'elles doublonnent.
+- Les emplacements et hauteurs sont des estimations pour restituer la silhouette, pas un inventaire d'arbres ou d'espèces. Les troncs sont écartés des voies et de l'entrée; ni le terrain, ni les murets, ni la circulation ne sont modifiés.
+- Comparer `/?sector=poste-centrale&vue=entree-sni` à `&arbres-sni=avant` depuis la même caméra. Les deux chaussées et le parking restent identiques. La pente demande encore une source indépendante de l'angle de prise de vue.
+
+### Une vue de rue calée sur la photo
+
+- La [photo 4:3 de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) montre à la fois la crête et le pied de la tour, ainsi que l'enseigne de l'entrée. L'ancienne caméra cadrait surtout la chaussée et coupait la tour. La nouvelle vue de référence se décale sur le bord de la rue et relève son regard pour retrouver ces repères ensemble. Elle préserve l'écart horizontal entre tour et enseigne même sur un écran vertical.
+- Les points de repère de la photo sont projetés sur les volumes déjà modélisés. Le cadrage améliore la comparaison, mais ne certifie ni la position du photographe ni la pente réelle. Aucun maillage, bâtiment ou profil de voirie n'a été changé.
+- Ouvrir `/?sector=poste-centrale&vue=sni-reference`. Ajouter `&cadrage-sni=avant` pour voir exactement l'ancien cadrage, ou utiliser `vue=entree-sni` pour garder la vue de détail. `F8` revient aux commandes.
+
+### Dégager l’enseigne SNI
+
+- Dans la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), CC BY-SA 4.0, l’enseigne blanche n’est pas coupée par un poteau. Un poteau généré par le jeu la masquait. Il est décalé le long du même bord de rue; sa position est une correction visuelle, pas un relevé du mobilier. Les câbles suivent le poteau déplacé. Le pied du poteau reste hors voie, et la voie de service et le relief ne changent pas.
+- Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&poteaux-sni=avant`. La largeur apparente de la tour et la pente réelle demandent encore une vérification indépendante.
+
+### Tour SNI : façade principale et flanc
+
+- Sur la [vue de rue de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) (CC BY-SA 4.0) et la [photo de la tour publiée par Osidimbea](https://www.osidimbea.cm/entreprises/a-capitaux-publics/sni/), les grandes travées vitrées occupent la façade et le flanc à droite se lit en retrait. Le prototype donnait l’impression inverse. Le volume supérieur est redistribué à l’intérieur du même socle : façade à travées plus large, retour plus court. Les proportions sont ajustées à la lecture des photos, pas issues d’un relevé des étages.
+- Le socle cartographié, la hauteur, le terrain, la voirie et l’enseigne sont inchangés. Dans `/?sector=poste-centrale&vue=sni-reference`, ajouter `&tour-sni=avant` pour comparer la version précédente à caméra identique.
+
+### Tour SNI : contraste des vitres et des ailettes
+
+- La [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg) et la [vue publiée par Osidimbea](https://www.osidimbea.cm/entreprises/a-capitaux-publics/sni/) montrent des vitres sombres, de petites variations de teinte par étage et les ailettes claires. Le jeu réduit les reflets des vitres, redessine ces variations et amincit les ailettes pour mieux lire les travées. Cela ne reproduit pas toutes les conditions de lumière des photos. Les textures restent générées, sans photo importée.
+- Dans `/?sector=poste-centrale&vue=sni-reference`, ajouter `&vitrage-sni=avant` pour retrouver le rendu précédent, sans modifier la caméra, le socle ni la géométrie principale de la tour.
+
+### Rue Many Ewondo : lampadaire à deux bras
+
+- À gauche sur la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), un lampadaire à deux bras se détache devant la haie. Le prototype reprend son mât fin et ses deux bras courbes. Son implantation est une estimation visuelle, limitée à l’accotement sans encombrer le trottoir, la chaussée ni l’accès au parking. L’état réel de fonctionnement du lampadaire n’est pas établi par la photo.
+- Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&mobilier-sni=avant`. Les câbles et le relief ne changent pas.
+
+### Rue Many Ewondo : câbles devant la SNI
+
+- Dans la [photo de Martyns Notemi](https://commons.wikimedia.org/wiki/File:Immeuble_SNI_a_Yaound%C3%A9.jpg), les fils se lisent comme des lignes fines et relativement horizontales devant l’entrée. Le premier plan du jeu s’en écartait : les fils étaient plus épais et fortement en diagonale. Trois points d’attache du réseau décoratif ont été ajustés en hauteur, sans déplacer leur pied, et les fils autour de ces supports ont été affinés.
+- Le réseau reste relié aux mêmes supports. Ces hauteurs sont des choix de rendu, pas des mesures du réseau réel. Le terrain, le passage routier et le lampadaire ne changent pas. Comparer `/?sector=poste-centrale&vue=sni-reference` et le même lien avec `&cables-sni=avant`.
+
+## En face de la SNI : façade de l’Hôtel Mérina
+
+- La [photo de jour publiée sur Tripadvisor](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre les cinq bandes de fenêtres, le parement clair, le portail sombre, les vitrages chauds du rez-de-chaussée et l’enseigne dorée. La [galerie officielle de l’hôtel](https://hotel-merina.com/fr/galerie) donne des vues complémentaires de l’entrée. Le repère se trouve de l’autre côté de la rue au niveau de la SNI, sur l’[emprise OSM 192838868](https://www.openstreetmap.org/way/192838868).
+- L’emprise cartographiée est conservée. Le relief et la voirie restent inchangés. La première passe modélise le pan visible sur la photo, pas le détail des ailes latérales ni les intérieurs. La hauteur et la position précise des éléments restent des estimations. Les photos ne sont pas importées dans les ressources du jeu.
+- Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&merina=avant`. `F8` restaure la vue jouable.
+
+### Devant l’Hôtel Mérina : grille, parvis et auvent
+
+- La [photo de jour](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre une grille noire sur un muret bas ponctué de rectangles clairs et un panneau « MERINA HOTEL ». La [galerie officielle](https://hotel-merina.com/fr/galerie) complète la vue du toit translucide et de l’ossature de la terrasse. Le jeu ajoute ces repères et un sol pavé qui suit le terrain. L’ouverture devant le portail est conservée.
+- Les distances du parvis et les matériaux sont estimés à partir des vues, sans empiéter sur le trottoir ni la chaussée. Le parking, les escaliers précis et les intérieurs ne sont pas modélisés dans cette passe.
+- Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&parvis-merina=avant`. La façade ne change pas.
+
+### Hôtel Mérina : marches et voitures stationnées
+
+- La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre un petit escalier sous le portail sombre et des voitures derrière la grille. La [galerie officielle](https://hotel-merina.com/fr/galerie) donne des vues de l’entrée. Le jeu ajoute une volée extérieure et deux voitures de décor, choisies pour remplir la zone visible sans fermer le passage. Le nombre de marches, les dimensions et les véhicules sont des estimations, pas un relevé.
+- Le contact au sol du personnage suit les marches jusqu’au seuil. L’intérieur demeure fermé. Les voitures ne sont ni sur le trottoir, ni sur la chaussée, ni dans l’ouverture de la grille. Comparer `/?sector=poste-centrale&vue=merina` au même cadrage avec `&seuil-merina=avant`.
+
+### Du parvis du Mérina au bord de la rue
+
+- La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre une bordure pâle et une bande de trottoir chaude au pied de la grille. Le jeu prolonge ce motif jusqu’à une courte portion de la [chaussée Many Ewondo cartographiée](https://www.openstreetmap.org/way/204406544) et relie cette bande à l’ouverture du parvis à pied.
+- La longueur, la bande de liaison et le bord du trottoir sont interprétés à partir de la photo et bornés par les surfaces existantes. Aucun passage sur la chaussée n’est ajouté. Le trottoir suit le relief du jeu, sans modifier la pente de la rue.
+- La vue `/?sector=poste-centrale&vue=merina-rue` cadre l’approche du trottoir; ajouter `&liaison-merina=avant` remet les abords antérieurs sans changer la façade.
+
+### Mérina : correction de l’orientation après lecture aérienne
+
+- **Cette passe corrige l’implantation des sections Mérina précédentes.** Le [fond satellite Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), comparé à l’[emprise OSM 192838868](https://www.openstreetmap.org/way/192838868) et à la [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000), montre qu’une rue latérale longe le flanc ouest, alors que le premier modèle présentait la façade vers le fond en retrait de Many Ewondo. Le pan photographié est réinterprété côté [rue 1.031](https://www.openstreetmap.org/way/816266272), sans modifier ni l’emprise ni la route.
+- Les abords s’appuient désormais sur le trottoir existant de la rue latérale. La bande inventée vers Many Ewondo n’apparaît plus dans le rendu par défaut. Les distances et l’identification précise du seuil restent une lecture d’images, pas un relevé.
+- `/?sector=poste-centrale&vue=merina-rue` permet d’inspecter le côté rue. Ajouter `&implantation-merina=avant` pour voir l’ancienne implantation depuis ce même point.
+- La version compacte conserve la grille, l’auvent, les marches et l’accès piéton. Les voitures de la passe précédente sont retirées : leur placement n’est pas validé dans la bande plus étroite.
+
+### Mérina : plantations basses au bord de l’entrée
+
+- La [photo de rue](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) montre de la verdure basse derrière la grille à gauche du portail et des pots près de l’escalier. La [galerie officielle](https://hotel-merina.com/fr/galerie) complète les références végétales. Le prototype matérialise des bacs étroits et des pots à feuilles séparées. Les espèces, dimensions et nombre de plants ne sont pas un inventaire.
+- Les plantations sont limitées à l’espace entre façade et grille. Le trottoir, l’ouverture et les marches restent dégagés. La vue `/?sector=poste-centrale&vue=merina-rue` se compare au même point avec `&plantes-merina=avant`.
+
+### Rue 1.031 : deuxième point de vue et continuité vers Many Ewondo
+
+- L’[image aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) situe le raccord de la [rue 1.031](https://www.openstreetmap.org/way/816266272) à Many Ewondo. La [photo de rue du Mérina](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) sert à choisir le ton chaud et la bordure claire; elle ne documente pas chaque dalle jusqu’au carrefour.
+- Le détail s’applique uniquement au trottoir existant sur le flanc hôtel. Les segments dépourvus de trottoir ne sont pas comblés et aucun passage sur route n’est ajouté. Le tracé, les hauteurs de marche du joueur et la circulation ne changent pas.
+- `/?sector=poste-centrale&vue=coin-merina` regarde de la sortie de Many Ewondo vers l’hôtel; `vue=retour-merina` regarde vers le débouché. `&coin-merina=avant` remet le style précédent depuis le même angle. Garder les deux vues et le parcours au sol dans les vérifications suivantes.
+- Le [retour latéral visible sur la photo](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/b7/ca/14/caption.jpg?h=-1&s=1&w=1000) conserve l’emprise mais reprend le quadrillage du parement de façade. Cette finition évite la rupture entre façade et mur uni dans la vue en oblique, sans inventer des fenêtres non photographiées.
+
+### Rue 1.031 : parvis de l’Émergence en face du Mérina
+
+- L’[image aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), recoupée avec les emprises de [l’Immeuble ministériel n°1](https://www.openstreetmap.org/way/198990014), du [Mérina](https://www.openstreetmap.org/way/192838868) et la [rue 1.031](https://www.openstreetmap.org/way/816266272), montre que le terrain nu du prototype est en réalité majoritairement couvert de surfaces claires structurées avec des bandes végétalisées.
+- Le prototype remplace l’aplat de terre sur ce versant par un sol minéral continu avec des bandes vertes basses. Il suit le relief existant, sans recouvrir la chaussée, les trottoirs, les marches déjà jouables ni le bâti. Le dessin du dallage est interprété : la photo aérienne ne permet pas de confirmer sa finition, les hauteurs, le mobilier ou d’éventuelles clôtures au niveau de la rue.
+- Comparer `/?sector=poste-centrale&vue=retour-merina` au même cadrage avec `&parvis-emergence=avant`. Vérifier aussi `vue=coin-merina` depuis Many Ewondo pour voir le raccord dans l’autre sens.
+
+### Rue 1.031 : les deux résidences referment l’horizon derrière le Mérina
+
+- La [photo du constructeur publiée par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre deux bâtiments clairs de même gabarit devant la tour cuivrée de l’Émergence et la SNI. La disposition des volumes et du bassin sur la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) permet de recouper les emprises distinctes [816266271](https://www.openstreetmap.org/way/816266271) et [816266270](https://www.openstreetmap.org/way/816266270).
+- Les deux blocs bas génériques reprennent leur rôle de repères verticaux : soubassement beige, piliers clairs, rangées de baies et volumes de toiture. La hauteur est une estimation (environ 35 m hors couronnement). Les balcons de la photo sont repris côté sud uniquement ; les faces côté rue restent simplifiées. Aucun troisième bâtiment, aménagement intérieur, ou accès résidentiel n’est ajouté. Les deux emprises au sol et la circulation ne changent pas.
+- `/?sector=poste-centrale&vue=horizon-merina` cadre les deux gabarits depuis le parvis. Ajouter `&residences=avant` remet les volumes génériques depuis le même angle. Vérifier également l’approche `vue=coin-merina` depuis Many Ewondo.
+- `vue=residences-photo` est une vue d’inspection en hauteur, orientée depuis le sud pour comparer la silhouette à la photo du constructeur ; le bassin et le jardin du complexe ne sont pas reconstruits dans ce lot.
+
+### Résidences : passage central et jardin au pied des façades
+
+- La [photo du constructeur publiée par ENR](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre une cour pavée entre les deux blocs, une allée grise en pied de façade et des bandes plantées. Leur orientation est recoupée avec la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9).
+- Le lot ajoute les revêtements et de petits palmiers et massifs sans remplacer les surfaces routières, les volumes existants ni le relief. Le chemin entre les blocs reste libre ; la circulation automobile n’est pas raccordée à la cour. Position précise des plantations et dessin des joints interprétés. Bassin, fontaine et clôture ne sont pas inclus.
+- Comparer `/?sector=poste-centrale&vue=residences-photo` avec `&cour-residences=avant` et descendre à hauteur de joueur avec `vue=cour-residences`. F8 rend la main au joueur.
+
+### Résidences : bassin et plage
+
+- Le rectangle d’eau et la bordure claire visibles sur la [photo du constructeur publiée par ENR](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) sont placés d’après la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9), devant la résidence ouest. Le bassin est horizontal ; les abords rejoignent progressivement le terrain existant.
+- Le passage entre les tours reste inchangé. La plage est praticable à pied, la nage n’est pas implémentée. Dimensions, motif du carrelage et pente des raccords sont approximatifs. Les petits bassins, la fontaine et la clôture ne sont pas inclus.
+- `/?sector=poste-centrale&vue=piscine-ensemble` présente la vue d’ensemble, `vue=cour-piscine` cadre depuis le bord de la plage et `&piscine-residences=avant` remet la cour sans piscine sans changer le cadrage.
+
+### Résidences : fontaine octogonale et allée côté piscine
+
+- Le [panorama du constructeur publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre un bassin bas octogonal, une vasque au centre, une haie basse et une allée claire à l'est de la piscine. La [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) confirme l'emplacement et l'orientation. Le bassin, sa vasque et la largeur du chemin restent des estimations ; l'eau est statique.
+- Le pourtour rejoint le relief de la cour. La collision protège le bassin et sa haie, pas l'allée, la chaussée ni le passage entre les tours. L'allée ouest s'arrête avant la plage de la piscine, sans nouvelle entrée. La clôture, les raccords du côté est et la limite sud restent à traiter.
+- Comparer `/?sector=poste-centrale&vue=fontaine-ensemble` avec `&fontaine-residences=avant` ; `vue=cour-fontaine` montre l'approche à hauteur de joueur. F8 reprend la marche.
+
+### Résidences : esplanade entre la piscine et la fontaine
+
+- La [photo du constructeur publiée par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) et la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) montrent une esplanade claire au bout de la piscine, une liaison vers la fontaine et des bandes plantées. On raccorde les deux parcours avec un sol clair et on pose les pelouses basses en bordure, sans avancer sur les routes ni les bassins.
+- Le revêtement suit le relief jouable existant : aucune nouvelle hauteur de marche ou collision. Les limites précises des massifs et le dessin des dalles sont interprétés. Clôture, plantations hautes et accès côté est non couverts par ce lot.
+- Comparer `/?sector=poste-centrale&vue=fontaine-ensemble` avec `&jardin-residences=avant`. `vue=jardin-residences` montre le raccord depuis la plage de la piscine. F8 reprend la marche.
+
+### Résidences : limite sud du jardin d’après le panorama de 2022
+
+- Le [panorama du constructeur, publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre des panneaux gris-bleu et des montants réguliers au premier plan. La [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) permet de situer la limite sud. La permanence de ces panneaux et le détail des accès aux deux bouts ne sont pas établis. Le prototype reprend uniquement le tronçon visible, sans inventer de portail ni fermer un retour.
+- Les panneaux suivent la pente au sol ; les pelouses s’arrêtent avant la limite. Seul le panneau représenté bloque le passage. Le trajet piscine-fontaine, le passage entre les tours et les voies cartographiées restent libres. Hauteur et trame estimées.
+- Comparer `/?sector=poste-centrale&vue=fontaine-ensemble` avec `&cloture-residences=avant`. `vue=cloture-residences` montre le tronçon depuis l’extérieur de la cour ; F8 reprend la marche.
+
+### Résidences : allée intérieure du côté de la rue 1.163
+
+- Le [panorama du constructeur, publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre une voie grise derrière le jardin de la fontaine, à l'intérieur du complexe, parallèle à la rue publique. La [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) permet de recouper le tracé visible. L'allée apparaît sur le relief actuel, avec un court raccord clair depuis la fontaine.
+- Le revêtement est approximatif, limité aux surfaces dégagées. Il ne modifie ni la hauteur de marche, ni le trafic, ni la [rue 1.163](https://www.openstreetmap.org/way/613790631). Aucun portail, raccord automobile à la rue ou annexe bâtie n'est ajouté dans ce lot.
+- Comparer `/?sector=poste-centrale&vue=residences-est` avec `&allee-est-residences=avant`. `vue=residences-est-sol` montre le tracé à hauteur de joueur. F8 reprend la marche.
+
+### Résidences : bâtiment bas à l’est
+
+- Le [panorama du constructeur publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) documente le bâtiment bas entre la tour résidentielle est et la rue. La [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) contraint son emprise approximative. Le prototype reprend le toit plat, le parement beige, les deux portes rouge sombre et les petites fenêtres visibles côté cour.
+- L’emprise et la hauteur restent des estimations. Les faces non visibles n’ont pas d’ouvertures inventées. Les portes sont décoratives et le rôle du bâtiment n’est pas confirmé. L’allée intérieure et la rue 1.163 restent inchangées.
+- Comparer `/?sector=poste-centrale&vue=annexe-residences` avec `&annexe-residences=avant`. `vue=annexe-residences-sol` présente la façade depuis l’allée. F8 reprend la marche.
+
+### Résidences : du sol de l’allée jusqu’aux portes du bâtiment bas
+
+- Le [panorama du constructeur publié par ENR en 2022](https://www.enr.com/articles/55556-award-of-merit-retail-mixed-use-development-cameroon-yaounde-urban-complex-phase-1) montre une bande claire au pied du bâtiment, qui tourne devant les portes rouges, l’allée grise entre les volumes et des points lumineux fins. Cette passe reprend ces éléments visibles, avec largeur, dalles et positions estimées.
+- Les surfaces épousent le relief et s’interrompent avant les surfaces cartographiées et le bâti. Ni nouveau portail, ni traversée vers la rue 1.163, ni modification du trafic ou des collisions du parcours. Les deux portes restent décoratives.
+- Comparer `/?sector=poste-centrale&vue=abords-annexe` avec `&abords-annexe=avant`. `vue=abords-annexe-sol` présente la liaison à hauteur de joueur. F8 reprend la marche.

@@ -1,3 +1,11 @@
+import {residencePlan,residenceFields} from './poste-residences.js';
+import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
+import {isSniCarriageway} from './poste-sni-street.js';
+import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
+import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
+import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
+import {posteHorizonHeight} from './poste-details.js';
+import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
 import {fitLandmark} from './asset-pack.js';
 import * as T from 'three';
@@ -90,7 +98,14 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const foundation=foundationForFootprint(terrain.min,terrain.max);
   const baseY=foundation.baseY;
   b.terrain=terrain;b.baseY=baseY;
-  const h=Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
+  const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
+  const office=options.posteOffice?officeFrontPlan(b):null;
+  const bronze=options.posteEmergence?emergenceVolumes(b):null;
+  const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
+  const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
+  const residence=options.posteResidences?residencePlan(b):null;
+  const h=residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -104,17 +119,165 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
   }
+  if(residence){
+   building.visualStatus='poste-residences';
+   const q=residence.points,m=materials.residences;
+   const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h,0);add(roof,m.parapet,cx,cz);
+   // Distinct crown shared by both blocks, inset within the mapped outline.
+   const angle=-Math.atan2(q[2][1]-q[1][1],q[2][0]-q[1][0]);
+   rect(13.6,2.4,12.9,cx,baseY+h+1.18,cz,m.trim,angle);
+   rect(8.7,.3,13.2,cx,baseY+h+2.42,cz,m.parapet,angle);
+   for(let i=0;i<q.length-1;i++){
+    const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+    const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+    const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+    const pos=u=>[a[0]+dx*u/len,a[1]+dz*u/len];
+    const flat=(w,hh,u,y,mat,depth)=>{const [x,z]=pos(u);panel(w,hh,x,baseY+y,z,mat,angle,nx,nz,out,depth);};
+    const box=(w,hh,d,u,y,depth,mat)=>{const [x,z]=pos(u);rect(w,hh,d,x+nx*out*depth,baseY+y,z+nz*out*depth,mat,angle);};
+    wall(a,e,baseY,h,m.stone);
+    flat(len-.016,3.8,len/2,1.9,m.plinth,.035);
+    flat(len-.016,.65,len/2,4.0,m.parapet,.064);
+    flat(len-.016,.55,len/2,h-.31,m.trim,.17);
+    const {windows,columns}=residenceFields(len,i===residence.front);
+    for(const u of columns)box(len>28?.77:.54,h-4.1,.29,u,(h+4.0)/2,.05,m.trim);
+    for(const f of windows){
+     flat(f.w+.16,f.h+.17,f.u,f.y,m.breaks,.065);
+     flat(f.w,f.h,f.u,f.y,m.glass,.075);
+     if(f.balcony)box(f.w+.25,.32,.54,f.u,f.y-.78,.20,m.breaks);
+    }
+   }
+   continue;
+  }
+  if(merina){
+   building.visualStatus='poste-merina';
+   const m=materials.merina,q=merina.points;
+   const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h,0);add(roof,m.roof,cx,cz);
+   for(let i=0;i<q.length-1;i++){
+    const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+    const corner=merina.street&&options.posteMerinaWrap&&(i===4||i===5);
+    wall(a,e,baseY,h,corner?m.side:m.shell);
+   }
+   {
+    const a=merina.a,e=merina.end,dx=e[0]-a[0],dz=e[1]-a[1],len=merina.length;
+    const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+    const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+    for(const f of merinaFront(len,h)){
+     const u=merina.street?len-f.x:f.x,lo=u-f.w/2,hi=u+f.w/2;
+     const cuts=merina.street&&f.mat!=='sign'?[lo,...[17.78,23.25].filter(v=>v>lo&&v<hi),hi]:[lo,hi];
+     for(let j=1;j<cuts.length;j++){
+      const left=cuts[j-1],right=cuts[j],mid=(left+right)/2,t=mid/len;
+      const d=merina.street?(f.mat==='sign'?1.25:merinaStreetProjection(mid)+.065):0;
+      const geo=new T.PlaneGeometry(right-left,f.h);
+      const uv=geo.attributes.uv;
+      if(cuts.length>2)for(let k=0;k<uv.count;k++){
+       const q=uv.getX(k),offset=out===1?left-lo:hi-right;
+       uv.setX(k,(offset+q*(right-left))/f.w);
+      }
+      geo.rotateY(angle+(out<0?Math.PI:0));
+      geo.translate(a[0]+dx*t+nx*out*(f.depth+d),baseY+f.y,a[1]+dz*t+nz*out*(f.depth+d));
+      add(geo,m[f.mat],mx,mz);
+     }
+    }
+   }
+   continue;
+  }
+  if(sni){
+   building.visualStatus='poste-sni';
+   for(const [q,y,H,isPodium] of [[sni.base,baseY,sni.podium,true],[sni.tower,baseY+sni.podium,sni.height-sni.podium,false]]){
+    const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+    roof.rotateX(-Math.PI/2);roof.translate(0,y+H,0);add(roof,materials.sniRoof,cx,cz);
+    for(let i=0;i<q.length-1;i++){
+     const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+     wall(a,e,y,H,isPodium?materials.sniPlinth:materials.sniSolid);
+     const f=sniPanelPlan(len,H,isPodium);if(!f)continue;
+     const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+     const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+     const finish=sniTowerFinish(isPodium,options.posteSniDarkGlass!==false);
+     const low=f.bottom,high=f.top-(isPodium ? .26 : .17);
+     panel(len-.16,high-low,mx,y+(high+low)/2,mz,materials.sniGlass(f,nx*out<-.15||nz*out>.2,finish.darkGlass),angle,nx,nz,out,.105);
+     // Continuous painted fins are volumes, not bands baked into the windows.
+     const bottom=isPodium ? .47 : -.12,top=H+(isPodium?-.18:sni.crest);
+     for(let j=0;j<=f.n;j++){
+      if(j===0&&isPodium)continue; // do not stack two plinth fins at a shared corner.
+      const along=Math.max(.16,Math.min(len-.16,f.margin+j*f.step)),t=along/len;
+      rect(finish.width,top-bottom,finish.depth,a[0]+t*dx+nx*out*finish.standOff,y+(top+bottom)/2,a[1]+t*dz+nz*out*finish.standOff,materials.sniFin,angle);
+     }
+    }
+   }
+   const [a,e,f,g]=sni.tower,tx=(a[0]+e[0]+f[0]+g[0])/4,tz=(a[1]+e[1]+f[1]+g[1])/4;
+   rect(5.3,1.3,4.0,tx,baseY+sni.height+.65,tz,materials.sniRoof);
+   continue;
+  }
+  if(bronze){
+   building.visualStatus='poste-emergence';
+   for(const v of bronze){
+    const q=v.points;
+    const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+    roof.rotateX(-Math.PI/2);roof.translate(0,baseY+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
+    for(let i=0;i<q.length-1;i++){
+     const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
+     wall(a,e,baseY,v.height,materials.emergenceConcrete);
+     if(len<2.1)continue;
+     const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+     const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
+     const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,baseY+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
+     const sunSide=nx*out<-.25;
+     for(const g of bronzeBands(len,v.height,v.tower)){
+      const plinth=!v.tower&&g.y<3;
+      place(g.w+.40,g.h+.36,g.x,g.y,materials.emergenceCrown,.10);
+      place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth),.26);
+     }
+     place(len-.025,v.tower?1.24:.55,len/2,v.height-(v.tower ? .70 : .33),materials.emergenceCrown,.155);
+     for(const u of [.42,len-.42])if(len>5)place(.28,v.height-.28,u,v.height/2,materials.emergenceCrown,.103);
+    }
+   }
+   continue;
+  }
   const custom=options.landmarks?.find(e=>String(e.osmId)===String(b.id));
   if(custom){const model=fitLandmark(custom,building);if(model){chunkFor(cx,cz).group.add(model);continue;}}
   const landmark=landmarkStyle(b.tags);building.visualStatus=landmark?'procedural-typology':'procedural';
   const palette=b.tags.shop||b.tags.amenity?[0,2,5,11,12,13,15,17]:[0,1,2,3,4,6,7,8,9,10,14,16];
-  const wallMat=landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
-  const roofMat=materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
+  if(design)building.visualStatus='poste-'+design.kind+'-facade';
+  else if(horizon)building.visualStatus='poste-horizon-estimate';
+  if(office)building.visualStatus='poste-historical-front';
+  const wallMat=office?materials.posteTile.wall:design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
+  const roofMat=office?materials.posteTile.roof:design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
   for(let i=0;i<p.length-1;i++){
    const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
+   if(office)continue;
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
+   if(design){
+    for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){
+     const t=m.along/len;
+     panel(m.w,m.h,a[0]+(end[0]-a[0])*t,baseY+m.y,a[1]+(end[1]-a[1])*t,materials[m.material],angle,nx0,nz0,out,m.depth);
+    }
+    if(i===doorSide)building.entry={x:(a[0]+end[0])/2,z:(a[1]+end[1])/2,nx:nx0*out,nz:nz0*out,angle};
+    continue;
+   }
+   if(options.camtelFacadeId&&b.id===options.camtelFacadeId&&len>=3){
+    building.visualStatus='photo-inspired-typology';
+    const mx=(a[0]+end[0])/2,mz=(a[1]+end[1])/2;
+    panel(len-.12,h-.15,mx,baseY+h/2,mz,materials.camtelBrick,angle,nx0,nz0,out,.075);
+    const cols=Math.max(2,Math.round(len/2.5)),floors=Math.max(2,Math.round(h/3.2));
+    for(let f=1;f<floors;f++){
+     const y=baseY+h*f/floors;
+     panel(len-.12,.12,mx,y,mz,materials.camtelGrid,angle,nx0,nz0,out,.098);
+     for(let c=0;c<cols;c++){
+      const t=(c+.5)/cols;
+      panel(len/cols*.77,h/floors*.63,a[0]+(end[0]-a[0])*t,y+h/floors*.44,a[1]+(end[1]-a[1])*t,materials.camtelGlass,angle,nx0,nz0,out,.095);
+     }
+    }
+    for(let c=0;c<=cols;c++){
+     const t=c/cols;
+     panel(c===0||c===cols?.28:.095,h-.15,a[0]+(end[0]-a[0])*t,baseY+h/2,a[1]+(end[1]-a[1])*t,materials.camtelGrid,angle,nx0,nz0,out,.108);
+    }
+    rect(len,.24,.14,mx,baseY+h+.04,mz,roofMat,angle);
+    continue;
+   }
    const style=Math.abs(Number(b.id)||index)%7;
    const count=Math.max(1,Math.floor(len/(landmark?.spacing??(style===1?4.3:style===2?2.8:3.3))));
    for(let n=0;n<count;n++){
@@ -152,6 +315,36 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
+  if(office){
+   addOfficeFront(chunkFor(cx,cz).group,building,office);
+   building.entry={x:office.x,z:office.z,nx:office.nx,nz:office.nz,width:10.8};
+  }else if(design?.kind==='caa'&&!options.posteCaaFront){
+   // The rounded tower at the junction of the wings is present in the mapped footprint.
+   const cap=p.slice(0,8),capHeight=5.1;
+   const tower=new T.Shape(cap.map(([x,z])=>new T.Vector2(x,-z)));
+   const top=new T.ShapeGeometry(tower);
+   top.rotateX(-Math.PI/2);top.translate(0,baseY+h+capHeight,0);add(top,roofMat,cx,cz);
+   for(let j=0;j<cap.length;j++){
+    const a=cap[j],b=cap[(j+1)%cap.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    wall(a,b,baseY+h,capHeight,materials.caaStone);
+    if(len<2)continue;
+    const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]),nx=Math.sin(angle),nz=Math.cos(angle);
+    const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,out=insidePolygon(x+nx*.2,z+nz*.2,cap)?-1:1;
+    panel(len*.73,2.5,x,baseY+h+2.7,z,materials.caaGlass,angle,nx,nz,out,.10);
+   }
+  }else if(design?.kind==='rose-tower'){
+   const y=baseY+h,x=cx,z=cz;
+   if(insidePolygon(x,z,p)){
+    rect(9,2.1,7,x,y+1.05,z,materials.towerRose);
+    rect(7.7,.32,5.7,x,y+2.18,z,materials.towerIvory);
+   }
+  }else if(design?.kind==='camtel'){
+   const [x,z]=p[0],y=baseY+h;
+   rect(2.4,.58,2.1,x-3,y+.30,z,materials.camtelGrid);
+   rect(.19,5.1,.19,x-3,y+3.1,z,materials.camtelGrid);
+   rect(2.05,.12,.12,x-3,y+4.4,z,materials.camtelGrid);
+   rect(.68,.77,.23,x-3.45,y+4.03,z,materials.camtelGrid);
+  }
   // Hipped/pitched roof approximation only on near-rectangular low buildings.
   const corners=p.slice(0,-1),style=Math.abs(Number(b.id)||index)%5;
   if(!landmark?.flat&&!b.reconstructed&&corners.length===4&&h<5&&style!==0){
@@ -211,7 +404,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  for(const e of surfaceEntries){
   const t=e.triangle,g=drapedGeometry([t],e.offset,e.sidewalk?1.5:e.paved?4.5:2.5);if(!g)continue;
   const x=t.reduce((s,p)=>s+p[0],0)/3,z=t.reduce((s,p)=>s+p[1],0)/3;
-  const mat=e.sidewalk?(materials.sidewalk||materials.concrete):e.shoulder?(materials.shoulder||materials.dirt):e.paved?materials.asphalt:(materials.unpaved||materials.dirt);
+  const mat=e.sidewalk?((isSniCarriageway(e.id)&&materials.sniSidewalk)||materials.sidewalk||materials.concrete):e.shoulder?(materials.shoulder||materials.dirt):e.paved?materials.asphalt:(materials.unpaved||materials.dirt);
   add(g,mat,x,z);
  }
  // Approximate worn lane paint only for mapped multi-lane main roads. Decorative,
@@ -230,23 +423,25 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  const buildingBlocked=createBuildingCollider(colliders,size,650);
  const stepCorners=(x,z,nx,nz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x-nz*u*w/2+nx*v*d/2,z+nx*u*w/2+nz*v*d/2]);
  for(const building of buildingRecords){
-  const entry=building.entry;if(!entry)continue;const {nx,nz}=entry;
+  const entry=building.entry;if(!entry)continue;const {nx,nz}=entry,w=entry.width??1.10;
   if(Math.abs(entry.x)>645||Math.abs(entry.z)>645)continue;
   const near=groundY(entry.x+nx*.7,entry.z+nz*.7),rise=building.baseY-near;
   if(rise<.18||rise>2.8)continue;
   let spec=null;
   for(let n=1;n<=16;n++){
    const end=.65+n*.30,lastD=.65+(n-.5)*.30,lastX=entry.x+nx*lastD,lastZ=entry.z+nz*lastD;
-   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,1.10,.30).map(([x,z])=>groundY(x,z)))+.025,delta=building.baseY-bottom;
+   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,w,.30).map(([x,z])=>groundY(x,z)))+.025,delta=building.baseY-bottom;
    if(delta<=.1||delta/n>.21||delta/n<.09)continue;
    const steps=[{d:.35,depth:.60,top:building.baseY},...Array.from({length:n},(_,i)=>({d:.65+(i+.5)*.30,depth:.30,top:building.baseY-delta*(i+1)/n}))];
-   let ok=true;for(const st of steps){const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,1.10,st.depth);if(cs.some(([x,z])=>roadLookup(x,z)||buildingBlocked(x,z,.015)||groundY(x,z)>st.top+.035)){ok=false;break;}}
+   let ok=true;for(const st of steps){const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,w,st.depth);if(cs.some(([x,z])=>roadLookup(x,z)||buildingBlocked(x,z,.015)||groundY(x,z)>st.top+.035)){ok=false;break;}}
    if(ok){spec=steps;break;}
   }
   if(!spec)continue;
   for(const st of spec){
-   const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,1.10,st.depth),bottom=Math.min(...cs.map(([x,z])=>groundY(x,z)))-.04;
-   rect(1.10,Math.max(.06,st.top-bottom),st.depth,x,(st.top+Math.min(bottom,st.top-.06))/2,z,materials.concrete,Math.atan2(nx,nz));
+   const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,w,st.depth),bottom=Math.min(...cs.map(([x,z])=>groundY(x,z)))-.04;
+   const treadMat=entry.width?materials.posteTile.steps:materials.concrete,angle=Math.atan2(nx,nz);
+   rect(w,Math.max(.06,st.top-bottom),st.depth-(entry.width ? .002 : 0),x,(st.top+Math.min(bottom,st.top-.06))/2,z,treadMat,angle);
+   if(entry.width){const face=st.depth/2-.022;rect(w-.035,.021,.047,x+nx*face,st.top+.012,z+nz*face,materials.posteTile.nosing,angle);}
    for(const triangle of [[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]]){const a=triangle[0],b=triangle[1],c=triangle[2];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)triangle.reverse();stepEntries.push({triangle,offset:st.top,height:st.top});}
   }
  }
@@ -255,7 +450,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  for(const chunk of chunks.values()){
   for(const [material,geos]of chunk.buckets){
    const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
-   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark;mesh.receiveShadow=true;chunk.group.add(mesh);}
+   if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=!material.userData.noFacadeShadow&&material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=material!==materials.sniFin&&!material.userData.noFacadeShadow;chunk.group.add(mesh);}
   }
   chunk.buckets.clear();
  }

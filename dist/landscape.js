@@ -90,7 +90,7 @@ export function addLandscape(scene,world,materials,data,parcels){
  };
 }
 
-export async function addGroundCover(scene,world,data,preloadedAsset=null){
+export async function addGroundCover(scene,world,data,preloadedAsset=null,excluded=()=>false){
  const asset=preloadedAsset||await new GLTFLoader().loadAsync('assets/shrub-lod.glb');
  const root=asset.scene.clone(true);
  const box=new T.Box3().setFromObject(root),s=.9/box.getSize(new T.Vector3()).y;
@@ -100,7 +100,7 @@ export async function addGroundCover(scene,world,data,preloadedAsset=null){
  const chunks=new Map();let count=0;
  for(let x=-630;x<630;x+=9)for(let z=-630;z<630;z+=9){
   const px=x+Math.sin(x*13+z*7)*3,pz=z+Math.cos(x*3-z*11)*3;
-  if(!green.some(a=>inPolygon(px,pz,a.points))||water.some(a=>inPolygon(px,pz,a.points))||world.blocked(px,pz,1)||world.roadSurfaceAt(px,pz)||world.surfaceAt?.(px,pz)?.sidewalk)continue;
+  if(excluded(px,pz)||!green.some(a=>inPolygon(px,pz,a.points))||water.some(a=>inPolygon(px,pz,a.points))||world.blocked(px,pz,1)||world.roadSurfaceAt(px,pz)||world.surfaceAt?.(px,pz)?.sidewalk)continue;
   const road=world.nearestRoad(px,pz);if(road&&distanceToSegment(px,pz,road.a,road.b)<road.width/2+1.6)continue;
   const key=Math.floor(px/60)+','+Math.floor(pz/60);if(!chunks.has(key))chunks.set(key,[]);chunks.get(key).push([px,pz]);count++;
  }

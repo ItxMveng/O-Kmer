@@ -1,3 +1,4 @@
+import {sniJacketPixel} from './poste-sni-wardrobe.js';
 import {canonicalBoneName} from './avatar-rig.js';
 import {loadExpansion,selectAsset} from './asset-pack.js';
 import * as T from 'three';
@@ -5,7 +6,7 @@ import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {clone} from './vendor/utils/SkeletonUtils.js';
 let library,previewPromise;
 export function loadPreviewAssets(){return previewPromise||=(async()=>{const loader=new GLTFLoader();const [person,expansion]=await Promise.all([loader.loadAsync('assets/person-animated.glb'),loadExpansion({charactersOnly:true})]);return library={person,hero:person,textures:{},expansion};})();}
-export async function loadRealAssets(){const loader=new GLTFLoader();const [person,car,bike,tree,shrub]=await Promise.all(['person-animated','taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`)));const hero=typeof Image!=='undefined'?await loader.loadAsync('assets/person-hero.glb').catch(()=>person):person;const textures={};if(typeof Image!=='undefined'){const tl=new T.TextureLoader();await Promise.all(['person-blue','person-green','person-red','person-cream','person-grey','person-violet','sedan-silver','sedan-white','sedan-blue','sedan-red'].map(async name=>{try{const tex=await tl.loadAsync(`assets/variants/${name}.webp`);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;textures[name]=tex;}catch(e){console.warn('Variante texture indisponible',name,e);}}));}return library={person,hero,car,bike,tree,shrub,textures,expansion:await loadExpansion()};}
+export async function loadRealAssets({sector=null}={}){const preview=await previewPromise?.catch(()=>null);const loader=new GLTFLoader();const [person,car,bike,tree,shrub]=await Promise.all([preview?.person||loader.loadAsync('assets/person-animated.glb'),...['taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`))]);const hero=typeof Image!=='undefined'?await loader.loadAsync('assets/person-hero.glb').catch(()=>person):person;const textures={};if(typeof Image!=='undefined'){const tl=new T.TextureLoader();await Promise.all(['person-blue','person-green','person-red','person-cream','person-grey','person-violet','sedan-silver','sedan-white','sedan-blue','sedan-red'].map(async name=>{try{const tex=await tl.loadAsync(`assets/variants/${name}.webp`);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;textures[name]=tex;}catch(e){console.warn('Variante texture indisponible',name,e);}}));}return library={person,hero,car,bike,tree,shrub,textures,expansion:await loadExpansion({sector})};}
 export function realAssets(){return library;}
 function normalize(model,height,axis='y',rotation=0){const root=new T.Group();root.add(model);model.rotation.y+=rotation;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),s=height/Math.max(.001,size[axis]);model.scale.multiplyScalar(s);root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),c=b.getCenter(new T.Vector3());model.position.sub(new T.Vector3(c.x,b.min.y,c.z));root.updateMatrixWorld(true);return root;}
 function tint(model,color,map=null){const mats=new Map();model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const convert=m=>{if(!mats.has(m)){const n=m.clone();if(color)n.color.multiply(new T.Color(color));if(map)n.map=map;mats.set(m,n);}return mats.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});}
@@ -13,17 +14,18 @@ function tint(model,color,map=null){const mats=new Map();model.traverse(o=>{if(!
 // Only interior clothing pixels are recolored; skin, hands, shoes and accessories remain intact.
 const clothingCache=new WeakMap();
 const bodyMasks={
+ f007_body:sniJacketPixel,
  m007_body:(x,y,r,g,b)=>y<.79&&b>r*1.04&&g>r*.96,
  cm012_body:(x,y,r,g,b)=>((x>.33&&x<.67&&y>.05&&y<.82)||((x<.29||x>.71)&&y>.43&&y<.56))&&r>g*1.35&&g>b*1.12&&r>85,
  m102_body:(x,y,r,g,b)=>y<.80&&b>r*1.6&&b>g*1.13&&b>45,
  m016_body:(x,y,r,g,b)=>y<.78&&Math.max(r,g,b)<105&&Math.max(r,g,b)-Math.min(r,g,b)<18&&Math.max(r,g,b)>18
 };
 function clothingTexture(map,name,style){
- const mask=bodyMasks[name],color={blue:[80,125,185],cream:[186,170,135],green:[77,123,82],red:[155,65,57],violet:[120,85,155],grey:[92,98,105]}[style];
+ const mask=bodyMasks[name],color={blue:[80,125,185],cream:[186,170,135],green:[77,123,82],red:[155,65,57],violet:[120,85,155],grey:[92,98,105],ochre:[209,157,48]}[style];
  if(!mask||!color||!map?.image||typeof document==='undefined')return null;
  let cached=clothingCache.get(map);if(!cached){cached=new Map();clothingCache.set(map,cached);}if(cached.has(style))return cached.get(style);
  try{const img=map.image,w=img.width,h=img.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(!mask(x/w,y/h,r,g,b))continue;const l=(.2126*r+.7152*g+.0722*b)/100;for(let k=0;k<3;k++)d[i+k]=Math.min(255,Math.round(.22*d[i+k]+.78*color[k]*l));}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(!mask(x/w,y/h,r,g,b))continue;const luminance=(.2126*r+.7152*g+.0722*b)/100,l=name==='f007_body'?Math.min(1.08,.46+luminance*1.22):luminance;for(let k=0;k<3;k++)d[i+k]=Math.min(255,Math.round(.22*d[i+k]+.78*color[k]*l));}
  ctx.putImageData(pixels,0,0);const tex=map.clone();tex.source=new T.Source(canvas);tex.needsUpdate=true;cached.set(style,tex);return tex;}catch{return null;}
 }
 // Rocketbox assets have Bip01/Bip02 bones but no embedded clips.
@@ -80,7 +82,7 @@ export function realPerson(seed,options={},asset=library?.person){
  const extra=options.baseOnly?null:explicit||candidates[Math.abs(Math.trunc(seed))%candidates.length]||(!options.stationary?playableModels().filter(e=>e.role==='man')[Math.abs(Math.trunc(seed))%playableModels().filter(e=>e.role==='man').length]:null);
  if(extra?.asset)asset=extra.asset;if(!asset)throw Error('Personnage GLB non chargé');
  const model=clone(asset.scene),names=['blue','green','red','cream','grey','violet'],style=options.style||names[Math.abs(seed)%names.length];
- tint(model,null,extra?null:library?.textures['person-'+style]);
+ tint(model,null,extra?null:library?.textures['person-'+(style==='ochre'?'cream':style)]);
  // Preserve skin, face and baked details. Only separately identified garment materials can be tinted.
  let garmentCount=0;const palette={blue:'#739bd5',cream:'#e9d8b7',green:'#80a87a',red:'#ca7777',violet:'#a68abf',grey:'#858990'};
  if(extra){const seen=new Set();model.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);if(bodyMasks[m.name]){garmentCount++;if(options.style){const tex=clothingTexture(m.map,m.name,style);if(tex)m.map=tex;}continue;}if(!/(shirt|trouser|pants|jacket|clothing|garment|uniform|dress|skirt|vest|jeans)/i.test(m.name||''))continue;if(/skin|face|head|body|atlas/i.test(m.name||''))continue;garmentCount++;if(options.style&&palette[style])m.color.multiply(new T.Color(palette[style]));}});}

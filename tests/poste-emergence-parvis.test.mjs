@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {register} from 'node:module';
+import {readFileSync} from 'node:fs';
+register('./three-vendor-loader.mjs',import.meta.url);
+const {planEmergenceParvis}=await import('../dist/poste-emergence-parvis.js');
+const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
+const data=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
+const nearby=b=>b.points.some(([x,z])=>x>110&&x<230&&z>-70&&z<50);
+const roads=data.roads.filter(nearby).flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,buffer:roadWidth(r.tags)/2+1.4})));
+const buildings=data.buildings.filter(nearby);
+const road=(x,z)=>roads.some(r=>segmentDistance(x,z,r.a,r.b)<r.buffer);
+const inside=(x,z)=>buildings.some(b=>insidePolygon(x,z,b.points));
+const world={buildings,surfaceAt:road,roadSurfaceAt:road,blocked:inside,
+ groundY:()=>0,surfaceY:()=>0};
+const area=([[x,z],[a,b],[c,d]])=>Math.abs((a-x)*(d-z)-(b-z)*(c-x))*.5;
+
+test('the Émergence parvis reads as continuous hardscape on the hotel-facing side',()=>{
+ const {verge,paving,planted}=planEmergenceParvis(world);
+ assert.ok(paving.reduce((total,t)=>total+area(t),0)>700);
+ assert.ok(planted.reduce((total,t)=>total+area(t),0)>70);
+ for(const triangle of [...verge,...paving,...planted])for(const [x,z] of triangle){
+  assert.ok(x>=136&&x<=212&&z>=-48&&z<=29);
+  assert.ok(!inside(x,z)&&!road(x,z));
+ }
+ assert.deepEqual(planEmergenceParvis({...world,buildings:[]}),{verge:[],paving:[],planted:[]});
+});
+
+test('the photographed ground finish yields to existing supports and steps',()=>{
+ const step=(x,z)=>x>154&&x<181&&z>-29&&z<-12;
+ const {verge,paving,planted}=planEmergenceParvis({...world,surfaceY:(x,z)=>step(x,z)?.15:0});
+ for(const t of [...verge,...paving,...planted])assert.ok(t.every(p=>!step(...p)));
+});

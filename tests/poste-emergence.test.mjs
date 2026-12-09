@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {register} from 'node:module';
+register('./three-vendor-loader.mjs',import.meta.url);
+const {EMERGENCE,emergenceVolumes,bronzeBands,emergencePhotoCamera}=await import('../dist/poste-emergence.js');
+const {insidePolygon,roadWidth,segmentDistance}=await import('../dist/world.js');
+const d=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
+const area=p=>Math.abs(p.slice(0,-1).reduce((s,[x,z],i)=>s+x*p[i+1][1]-z*p[i+1][0],0))/2;
+const tower=d.buildings.find(o=>o.id===EMERGENCE.tower),wing=d.buildings.find(o=>o.id===EMERGENCE.wing);
+test('the checked-in tower and the three wing volumes keep their mapped footprint',()=>{
+ assert.equal(tower.tags['building:levels'],'18');
+ assert.deepEqual(emergenceVolumes(tower)[0].points,tower.points);
+ const volumes=emergenceVolumes(wing);
+ assert.equal(volumes.length,3);
+ assert.deepEqual(volumes.map(v=>v.height),[15.8,20.5,24.8]);
+ assert.ok(volumes.every(v=>area(v.points)>290));
+ assert.ok(Math.abs(volumes.reduce((s,v)=>s+area(v.points),0)-area(wing.points))<.0001);
+ assert.equal(emergenceVolumes({...wing,id:'100'}),null);
+});
+test('the tower has three separate gridded fields, set in from every edge',()=>{
+ const bands=bronzeBands(21,62.4,true);
+ assert.equal(bands.length,3);
+ bands.forEach(b=>{assert.ok(b.w<21&&b.w>16);assert.equal(b.rows,12);assert.ok(b.y-b.h/2>0&&b.y+b.h/2<62.4)});
+ for(let i=1;i<bands.length;i++)assert.ok(bands[i].y-bands[i].h/2>bands[i-1].y+bands[i-1].h/2+2);
+ assert.deepEqual(bronzeBands(1.7,20),[]);
+});
+test('the context view is on a clear mapped roadside',()=>{
+ const roadSegments=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+ const world={buildings:d.buildings,roadSegments,blocked:(x,z)=>d.buildings.some(b=>insidePolygon(x,z,b.points)),roadSurfaceAt:(x,z)=>roadSegments.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2)};
+ const v=emergencePhotoCamera(world);
+ assert.ok(v&&v.x<0&&v.z<0&&v.targetX>0);
+ assert.equal(world.blocked(v.x,v.z),false);
+ assert.equal(world.roadSurfaceAt(v.x,v.z),false);
+});
