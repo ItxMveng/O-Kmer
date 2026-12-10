@@ -5,7 +5,7 @@ import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
-import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
+import {emergenceVolumes,bronzeBands,emergencePodiumPlan} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
@@ -310,8 +310,26 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
      const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
      const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,baseY+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
      const sunSide=nx*out<-.25;
+     const arcade=options.posteEmergencePodium?emergencePodiumPlan(b.id,v.height,a,e):null;
+     if(arcade){
+      // A recessed-looking arcade; the rear skin and mapped building collision stay intact.
+      const m=materials, beamY=4.47;
+      const box=(w,h,depth,u,y,offset,mat)=>rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,baseY+y,a[1]+dz*u/len+nz*out*offset,mat,angle);
+      box(len-.1,.57,.45,len/2,beamY,.2,m.emergencePodiumBeam);
+      for(const {u,width} of arcade.bays){
+       const h=arcade.top-arcade.bottom, y=arcade.bottom+h/2;
+       place(width,h,u,y,m.emergencePodiumShadow,.05);
+       for(const side of [-1,1])box(.095,h,.31,u+side*width/2,y,.19,m.emergencePodiumPier);
+       box(width,.10,.41,u,arcade.bottom,.17,m.emergencePodiumBeam);
+      }
+      for(let j=1;j<arcade.bays.length;j++){
+       const l=arcade.bays[j-1],r=arcade.bays[j],start=l.u+l.width/2,end=r.u-r.width/2;
+       box(end-start-.10,arcade.top,.46,(start+end)/2,arcade.top/2,.21,m.emergencePodiumPier);
+      }
+     }
      for(const g of bronzeBands(len,v.height,v.tower)){
       const plinth=!v.tower&&g.y<3;
+      if(plinth&&arcade)continue;
       place(g.w+.40,g.h+.36,g.x,g.y,materials.emergenceCrown,.10);
       place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth,v.tower),.26);
       if(options.posteEmergenceFrames&&v.tower){

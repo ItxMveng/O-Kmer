@@ -56,6 +56,26 @@ export function bronzeBands(len,h,tower=false){
  return bands;
 }
 
+// Observed under the bronze windows of the lowest block, from the Poste side.
+// On short stepped returns and on unphotographed faces, keep the old treatment.
+export function emergencePodiumPlan(id,height,[ax,az],[bx,bz]){
+ if(String(id)!==EMERGENCE.wing||height!==EMERGENCE.wingHeights[0])return null;
+ const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+ const side=az>-38&&bz>-38&&len>17?'place':ax<=91.14&&bx<=91.14&&len>17?'ouest':null;
+ if(!side)return null;
+ const start=side==='place'?1.0:.88,end=len-1.0,count=side==='place'?4:3;
+ const step=(end-start)/count;
+ return {side,len,bottom:.6,top:4.16,bays:Array.from({length:count},(_,j)=>({
+  u:start+step*(j+.5),width:step-(j===0?.73:.51),
+ }))};
+}
+
+export function emergencePodiumCamera(world){
+ if(!world.buildings.some(o=>String(o.id)===EMERGENCE.wing))return null;
+ const p=pilotRoadside(world,[46,-14],{maxDistance:23});
+ return p?{x:p.x,z:p.z,eye:1.75,targetX:108,targetZ:-36,rise:7.6,fov:43}:null;
+}
+
 export function emergencePhotoCamera(world){
  const b=world.buildings.find(o=>String(o.id)===EMERGENCE.tower);
  if(!b)return null;
@@ -102,6 +122,9 @@ export function emergenceMaterials(refined=true){
  }
  return {
   emergenceConcrete:new T.MeshStandardMaterial({color:'#66584f',roughness:.83,side:T.DoubleSide}),
+  emergencePodiumBeam:new T.MeshStandardMaterial({color:'#70645a',roughness:.93}),
+  emergencePodiumPier:new T.MeshStandardMaterial({color:'#897c70',roughness:.89}),
+  emergencePodiumShadow:new T.MeshStandardMaterial({color:'#262621',roughness:1}),
   emergenceFrame:new T.MeshStandardMaterial({color:'#443631',roughness:.88,side:T.DoubleSide}),
   emergenceCrown:new T.MeshStandardMaterial({color:'#443d38',roughness:.84}),
   emergenceWindow,

@@ -43,3 +43,14 @@ test('the three glass bands use height-dependent copper, with a darker side and 
  assert.ok(warm.every(([r,g],i)=>r>cool[i][0]&&g>cool[i][1]));
  assert.deepEqual(bronzeGlazingProfile(2,true,true).base,bronzeGlazingProfile(0,false,true).base);
 });
+test('the Émergence low-wing arcade stays on the two documented faces',async()=>{
+ const {emergencePodiumPlan}=await import('../dist/poste-emergence.js');
+ const plans=emergenceVolumes(wing).flatMap(v=>v.points.slice(1).map((b,i)=>emergencePodiumPlan(wing.id,v.height,v.points[i],b))).filter(Boolean);
+ assert.deepEqual(plans.map(p=>[p.side,p.bays.length]),[['place',4],['ouest',3]]);
+ for(const p of plans){
+  assert.ok(p.top<4.85&&p.bottom>0);
+  assert.ok(p.bays.every(({u,width})=>width>3&&u-width/2>0&&u+width/2<p.len));
+  assert.ok(p.bays.every(({u,width},i)=>!i||u-width/2>p.bays[i-1].u+p.bays[i-1].width/2));
+ }
+ assert.equal(emergencePodiumPlan(tower.id,15.8,[109.19,-37.54],[91.13,-32.94]),null);
+});
