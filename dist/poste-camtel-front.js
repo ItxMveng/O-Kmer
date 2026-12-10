@@ -59,7 +59,15 @@ function skin(returnSide){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
 }
 
-export function addCamtelFront(scene,world,enabled=true){
+// The long frontage sits on a slope. Keep the existing architectural top
+// and use the local forecourt, not the highest footprint corner, for each bay.
+export function camtelGalleryBay(face,baseY,groundY,u,top){
+ const x=face.x+face.nz*u+face.nx*.26,z=face.z-face.nx*u+face.nz*.26;
+ const sill=Math.min(top-.8,groundY(x,z)-baseY+.11);
+ return {sill,top,height:top-sill};
+}
+
+export function addCamtelFront(scene,world,enabled=true,gradeFrontage=true){
  if(!enabled)return null;
  const plan=camtelFrontPlan(world.buildings);
  if(!plan)return null;
@@ -94,11 +102,31 @@ export function addCamtelFront(scene,world,enabled=true){
     const ux=x+offset*stride,half=stride*.249;
     triangles.push(ux-half,bottom-.91,.283,ux+half,bottom-.91,.283,ux,bottom-1.32,.283);
    }
-   box(x,lowerHeight*.5,.087,stride*.97,lowerHeight,.07,palette.stone);
-   box(x,lowerHeight*.45,.129,stride*.66,lowerHeight*.78,.045,palette.glass);
-   box(x,lowerHeight*.45,.164,.058,lowerHeight*.78,.026,palette.frame);
-   box(x-stride*.46,lowerHeight*.53,.205,.28,lowerHeight*1.10,.36,palette.frame);
-   box(x,.20,.153,stride*.89,.29,.12,palette.frame);
+   if(!gradeFrontage){
+    box(x,lowerHeight*.5,.087,stride*.97,lowerHeight,.07,palette.stone);
+    box(x,lowerHeight*.45,.129,stride*.66,lowerHeight*.78,.045,palette.glass);
+    box(x,lowerHeight*.45,.164,.058,lowerHeight*.78,.026,palette.frame);
+    box(x-stride*.46,lowerHeight*.53,.205,.28,lowerHeight*1.10,.36,palette.frame);
+    box(x,.20,.153,stride*.89,.29,.12,palette.frame);
+    bays++;continue;
+   }
+   const bay=camtelGalleryBay(f,plan.baseY,world.groundY,x,lowerHeight);
+   const p=x-stride*.46;
+   const post=camtelGalleryBay(f,plan.baseY,world.groundY,p,bottom-1.10);
+   // Subdivide the opaque infill so the visible bottom sits against the slope,
+   // without cutting the original building foundation or moving the façade.
+   const slices=4;
+   for(let j=0;j<slices;j++){
+    const u=x+((j+.5)/slices-.5)*stride*.998;
+    const g=camtelGalleryBay(f,plan.baseY,world.groundY,u,lowerHeight);
+    box(u,g.sill+g.height*.5-.035,.087,stride*.998/slices+.006,g.height+.07,.07,palette.stone);
+   }
+   const opening=Math.min(2.84,bay.height-.45);
+   const openingY=bay.sill+.20+opening*.5;
+   box(x,openingY,.129,stride*.69,opening,.045,palette.glass);
+   box(x,openingY,.164,.058,opening,.026,palette.frame);
+   box(p,post.sill+post.height*.5+.095,.205,.28,post.height+.32,.36,palette.frame);
+   box(x,bay.sill+.14,.153,stride*.77,.24,.12,palette.frame);
    bays++;
   }
   for(const [m,matrices] of batches){

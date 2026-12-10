@@ -39,13 +39,13 @@ export function planCamtelApron(world){
  return {face,at,foot,court,depths};
 }
 
-export function camtelApronCamera(world){
+export function camtelApronCamera(world,near=false){
  const f=camtelFrontPlan(world.buildings)?.face;
  if(!f)return null;
- for(const d of [40,44,48,53,37])for(const u of [-15,-9,0,9,-21]){
+ for(const d of (near?[14,12,16,10]:[40,44,48,53,37]))for(const u of (near?[-17,-10,-20,-6,0]:[-15,-9,0,9,-21])){
   const x=f.x+f.nx*d+f.nz*u,z=f.z+f.nz*d-f.nx*u;
   if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.48))
-   return {x,z,eye:1.75,targetX:f.x+f.nx*4,targetZ:f.z+f.nz*4,rise:3.85,fov:57,minAspect:4/3};
+   return {x,z,eye:1.75,targetX:f.x+f.nx*4,targetZ:f.z+f.nz*4,rise:near?2.16:3.85,fov:near?61:57,minAspect:4/3};
  }
  return null;
 }
