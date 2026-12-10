@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {pilotRoadside} from './poste-pilot.js';
 
 const HOTEL='192838868', MINISTRY='198990014';
 const AREAS=[
@@ -36,12 +37,55 @@ export function planEmergenceParvis(world){
  return plan;
 }
 
-function parvisTexture(tiled){
+// The light mineral surface in World Imagery, between the wing and the tower.
+// No assumed stair profile: the visual finish follows the existing terrain.
+const TERRACE=[[134.77,-22.57],[144.3,-30.61],[153.53,-34.48],
+ [164.56,-42.82],[167.54,-33.89],[169.03,-25.54],[163.66,-19.88],
+ [158,-14.52],[152.64,-7.07],[147.28,-2.01],[140.43,-7.07],[129.4,-17.2]];
+const inside=([x,z],p)=>p.reduce((hit,[ax,az],i)=>{
+ const [bx,bz]=p[(i+1)%p.length];
+ return ((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)?!hit:hit;
+},false);
+
+export function planEmergenceTerrace(world){
+ if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return [];
+ const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&
+  !world.blocked(x,z,.4)&&Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.02&&
+  !AREAS.some(([kind,p])=>kind==='planted'&&inside([x,z],p));
+ const result=[];
+ const indices=T.ShapeUtils.triangulateShape(TERRACE.map(([x,z])=>new T.Vector2(x,z)),[]);
+ for(const tri of indices)subdivide(tri.map(i=>TERRACE[i]),result,safe);
+ return result;
+}
+
+export function emergenceTerraceCamera(world){
+ if(!world.buildings.some(b=>String(b.id)===MINISTRY))return null;
+ const p=pilotRoadside(world,[194,-25],{roadId:'816266272',maxDistance:23});
+ return p?{x:p.x,z:p.z,eye:16,targetX:144,targetZ:-19,rise:.8,fov:42}:null;
+}
+
+export function addEmergenceTerrace(scene,world,enabled=true){
+ if(!enabled)return [];
+ const plan=planEmergenceTerrace(world);
+ if(!plan.length)return plan;
+ const geometry=world.drapedGeometry(plan,.043,12);
+ if(!geometry)return plan;
+ const map=parvisTexture(true,true);
+ map.rotation=-.48;
+ const material=new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.96});
+ const mesh=new T.Mesh(geometry,material);
+ mesh.name='Émergence – dallage de la terrasse entre l’aile et la tour';
+ mesh.receiveShadow=true;
+ scene.add(mesh);
+ return plan;
+}
+
+function parvisTexture(tiled,terrace=false){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=256;
  const g=canvas.getContext('2d');
- const tones=['#918674','#9b8e79','#9a8b76','#938775','#9a8e7a','#9a8f7e','#958773'];
- g.fillStyle=tiled?'#867b69':'#857969';g.fillRect(0,0,256,256);
+ const tones=terrace?['#b4a083','#b8a683','#b2a288','#b4a589','#bbaa8c','#ad9d81','#b2a589']:['#918674','#9b8e79','#9a8b76','#938775','#9a8e7a','#9a8f7e','#958773'];
+ g.fillStyle=terrace?'#a6987e':tiled?'#867b69':'#857969';g.fillRect(0,0,256,256);
  if(tiled)for(let j=0;j<8;j++)for(let i=0;i<8;i++){
   g.fillStyle=tones[(i*13+j*23+(i*j)%13)%tones.length];
   g.fillRect(i*32+.6,j*32+.6,30.8,30.8);

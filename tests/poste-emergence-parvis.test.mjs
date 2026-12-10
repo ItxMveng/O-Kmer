@@ -31,3 +31,17 @@ test('the photographed ground finish yields to existing supports and steps',()=>
  const {verge,paving,planted}=planEmergenceParvis({...world,surfaceY:(x,z)=>step(x,z)?.15:0});
  for(const t of [...verge,...paving,...planted])assert.ok(t.every(p=>!step(...p)));
 });
+
+test('the photographed terrace adds mineral finish between the tower and wing only',async()=>{
+ const {planEmergenceTerrace}=await import('../dist/poste-emergence-parvis.js');
+ const protectedStep=(x,z)=>x>154&&x<181&&z>-29&&z<-12;
+ const source={...world,surfaceY:(x,z)=>protectedStep(x,z)?.15:0};
+ const plan=planEmergenceTerrace(source);
+ assert.ok(plan.reduce((total,t)=>total+area(t),0)>100);
+ assert.ok(plan.some(t=>t.some(([x])=>x<139)));
+ for(const tri of plan)for(const [x,z] of tri){
+  assert.ok(x>=129&&x<=170&&z>=-43&&z<=0);
+  assert.ok(!inside(x,z)&&!road(x,z)&&!protectedStep(x,z));
+ }
+ assert.deepEqual(planEmergenceTerrace({...world,buildings:buildings.filter(b=>b.id!=='192839551')}),[]);
+});
