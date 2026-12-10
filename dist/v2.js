@@ -31,6 +31,7 @@ import {addPosteDetails} from './poste-details.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
 import {addPostePedestrian,posteZebraCamera} from './poste-pedestrian.js';
+import {addCaaApron,caaApronCamera} from './poste-caa-apron.js';
 import {addCaaFront,caaFrontPlan,caaPhotoCamera} from './poste-caa-front.js';
 import {addCamtelFront} from './poste-camtel-front.js';
 import {POSTE_VIEW, POSTE_RIGHT_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
@@ -93,7 +94,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','raccord-camtel'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','raccord-camtel','raccord-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -701,6 +702,11 @@ async function init(){
    if(caaEnabled){
     const caa=addCaaFront(scene,plan,materials);
     if(caa)$('scene').dataset.posteCaa=JSON.stringify(caa);
+   }
+   if(photoParams.get('vue')==='raccord-caa')posteFrame=caaApronCamera(world)??posteFrame;
+   if(caaEnabled&&photoParams.get('raccord-caa')!=='avant'){
+    const apron=addCaaApron(scene,world,sidewalkTex);
+    if(apron?.court.length)$('scene').dataset.posteCaaApron=String(apron.court.length+apron.seam.length);
    }
    if(photoParams.get('vue')==='caa')posteFrame=caaPhotoCamera(world,plan)??posteFrame;
   }
