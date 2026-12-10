@@ -5,7 +5,7 @@ import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
-import {emergenceVolumes,bronzeBands,emergencePodiumPlan} from './poste-emergence.js';
+import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceLowVolumeDatum} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
@@ -150,10 +150,15 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   for(let i=0;i<p.length-1;i++){const a=p[i],q=p[i+1],len=Math.hypot(q[0]-a[0],q[1]-a[1]);if(len<2||len>90)continue;const d=entry?Math.hypot((a[0]+q[0])/2-entry.x,(a[1]+q[1])/2-entry.z):-len;if(d<best){best=d;doorSide=i;}}
 
   // Correct rotation: shape (x,-z), -PI/2 maps to (x,+z). Extrusion rises from below ground.
-  const foundationShape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
-  const platform=new T.ExtrudeGeometry(foundationShape,{depth:foundation.depth,bevelEnabled:false});
-  platform.rotateX(-Math.PI/2);platform.translate(0,baseY-foundation.depth,0);
-  add(platform,materials.concrete,cx,cz);
+  function addFoundation(points,top,bottom){
+   const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
+   const platform=new T.ExtrudeGeometry(shape,{depth:Math.max(.15,top-bottom),bevelEnabled:false});
+   platform.rotateX(-Math.PI/2);platform.translate(0,bottom,0);
+   add(platform,materials.concrete,cx,cz);
+  }
+  const splitEmergence=options.posteEmergenceGrounded&&bronze?.length===3;
+  const foundationBottom=baseY-foundation.depth;
+  if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
   if(residence){
    building.visualStatus='poste-residences';
@@ -300,21 +305,29 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    building.visualStatus='poste-emergence';
    for(const v of bronze){
     const q=v.points;
+    let visualBase=baseY;
+    if(splitEmergence){
+     if(v===bronze[0]){
+      const samples=footprintTriangles(q).flatMap(t=>terrainPieces(t,extent,gridSize)).flat();
+      visualBase=emergenceLowVolumeDatum(b.id,v.height,baseY,Math.max(...(samples.length?samples:q).map(p=>groundY(...p))));
+     }
+     addFoundation(q,visualBase,foundationBottom);
+    }
     const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
-    roof.rotateX(-Math.PI/2);roof.translate(0,baseY+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
+    roof.rotateX(-Math.PI/2);roof.translate(0,visualBase+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
     for(let i=0;i<q.length-1;i++){
      const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
-     wall(a,e,baseY,v.height,materials.emergenceConcrete);
+     wall(a,e,visualBase,v.height,materials.emergenceConcrete);
      if(len<2.1)continue;
      const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
      const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
-     const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,baseY+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
+     const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,visualBase+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
      const sunSide=nx*out<-.25;
      const arcade=options.posteEmergencePodium?emergencePodiumPlan(b.id,v.height,a,e):null;
      if(arcade){
       // A recessed-looking arcade; the rear skin and mapped building collision stay intact.
       const m=materials, beamY=4.47;
-      const box=(w,h,depth,u,y,offset,mat)=>rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,baseY+y,a[1]+dz*u/len+nz*out*offset,mat,angle);
+      const box=(w,h,depth,u,y,offset,mat)=>rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,visualBase+y,a[1]+dz*u/len+nz*out*offset,mat,angle);
       box(len-.1,.57,.45,len/2,beamY,.2,m.emergencePodiumBeam);
       for(const {u,width} of arcade.bays){
        const h=arcade.top-arcade.bottom, y=arcade.bottom+h/2;

@@ -70,6 +70,15 @@ export function emergencePodiumPlan(id,height,[ax,az],[bx,bz]){
  }))};
 }
 
+// The common high datum used for the entire stepped wing makes the front
+// appear suspended. Re-seat only the photographed lowest block on its slope.
+// This capped adjustment uses the in-game terrain, not a surveyed floor level.
+export function emergenceLowVolumeDatum(id,height,sharedBase,localMax){
+ if(String(id)!==EMERGENCE.wing||height!==EMERGENCE.wingHeights[0]||
+    !Number.isFinite(sharedBase)||!Number.isFinite(localMax))return sharedBase;
+ return Math.min(sharedBase,Math.max(localMax+.08,sharedBase-2.8));
+}
+
 export function emergencePodiumCamera(world){
  if(!world.buildings.some(o=>String(o.id)===EMERGENCE.wing))return null;
  const p=pilotRoadside(world,[46,-14],{maxDistance:23});

@@ -54,3 +54,11 @@ test('the Émergence low-wing arcade stays on the two documented faces',async()=
  }
  assert.equal(emergencePodiumPlan(tower.id,15.8,[109.19,-37.54],[91.13,-32.94]),null);
 });
+test('only the photographed low wing is re-seated, never through local terrain',async()=>{
+ const {emergenceLowVolumeDatum}=await import('../dist/poste-emergence.js');
+ assert.ok(Math.abs(emergenceLowVolumeDatum(wing.id,15.8,18.6,13.67)-15.8)<1e-8);
+ assert.equal(emergenceLowVolumeDatum(wing.id,15.8,18.6,18),18.08);
+ assert.equal(emergenceLowVolumeDatum(wing.id,15.8,18.6,18.55),18.6);
+ assert.equal(emergenceLowVolumeDatum(wing.id,20.5,18.6,15),18.6);
+ assert.equal(emergenceLowVolumeDatum(tower.id,15.8,18.6,15),18.6);
+});
