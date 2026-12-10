@@ -1,3 +1,4 @@
+import {addLeclercTerrace} from './poste-leclerc-terrace.js';
 import {addLeclerc,leclercCamera} from './poste-leclerc.js';
 import {addResidenceThreshold,residenceThresholdCamera} from './poste-residence-threshold.js';
 import {addResidenceAnnex,residenceAnnexCamera} from './poste-residence-annex.js';
@@ -658,9 +659,12 @@ async function init(){
    const showLeclerc=photoParams.get('monument-leclerc')!=='avant';
    const leclerc=addLeclerc(scene,world,data.places,showLeclerc);
    if(leclerc&&showLeclerc){
+    const showTerrace=photoParams.get('terrasse-leclerc')!=='avant';
+    const terrace=addLeclercTerrace(scene,world,leclerc,showTerrace);
     const previous=world.blocked;
-    world.blocked=(x,z,r=.35)=>previous(x,z,r)||leclerc.blocked(x,z,r);
+    world.blocked=(x,z,r=.35)=>previous(x,z,r)||leclerc.blocked(x,z,r)||(showTerrace&&terrace?.blocked(x,z,r)===true);
     $('scene').dataset.posteLeclerc='obelisque';
+    if(showTerrace&&terrace)$('scene').dataset.posteLeclercTerrace=String(terrace.tiles.length);
    }
    if(['monument-leclerc','monument-leclerc-rue'].includes(photoParams.get('vue')))
     posteFrame=leclercCamera(world,leclerc,photoParams.get('vue')==='monument-leclerc-rue')??posteFrame;
