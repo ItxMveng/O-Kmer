@@ -647,7 +647,7 @@ async function init(){
   const caaEnabled=artEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('caa')!=='avant';
   const emergenceEnabled=artEnabled&&photoParams.get('emergence')!=='avant';
   if(emergenceEnabled){
-   Object.assign(materials,emergenceMaterials());
+   Object.assign(materials,emergenceMaterials(photoParams.get('vitrage-emergence')!=='avant'));
   }
   const residencesEnabled=artEnabled&&photoParams.get('residences')!=='avant';
   if(residencesEnabled)materials.residences=residenceMaterials();
@@ -660,7 +660,7 @@ async function init(){
   const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteOffice:officeEnabled,posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteOffice:officeEnabled,posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);

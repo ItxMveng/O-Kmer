@@ -313,7 +313,12 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
      for(const g of bronzeBands(len,v.height,v.tower)){
       const plinth=!v.tower&&g.y<3;
       place(g.w+.40,g.h+.36,g.x,g.y,materials.emergenceCrown,.10);
-      place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth),.26);
+      place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth,v.tower),.26);
+      if(options.posteEmergenceFrames&&v.tower){
+       const rim=.33;
+       for(const y of [g.y-g.h/2-rim/2,g.y+g.h/2+rim/2])place(g.w+rim*2,rim,g.x,y,materials.emergenceFrame,.39);
+       for(const u of [g.x-g.w/2-rim/2,g.x+g.w/2+rim/2])place(rim,g.h,u,g.y,materials.emergenceFrame,.39);
+      }
      }
      place(len-.025,v.tower?1.24:.55,len/2,v.height-(v.tower ? .70 : .33),materials.emergenceCrown,.155);
      for(const u of [.42,len-.42])if(len>5)place(.28,v.height-.28,u,v.height/2,materials.emergenceCrown,.103);

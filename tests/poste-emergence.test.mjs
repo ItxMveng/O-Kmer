@@ -33,3 +33,13 @@ test('the context view is on a clear mapped roadside',()=>{
  assert.equal(world.blocked(v.x,v.z),false);
  assert.equal(world.roadSurfaceAt(v.x,v.z),false);
 });
+test('the three glass bands use height-dependent copper, with a darker side and unchanged plinth',async()=>{
+ const {bronzeGlazingProfile}=await import('../dist/poste-emergence.js');
+ const bands=bronzeBands(21,62.4,true);
+ assert.deepEqual(bands.map(b=>b.tier),[0,1,2]);
+ const warm=bands.map(b=>bronzeGlazingProfile(b.tier,true).base);
+ const cool=bands.map(b=>bronzeGlazingProfile(b.tier,false).base);
+ assert.ok(warm[0][0]<warm[1][0]&&warm[1][0]<warm[2][0]);
+ assert.ok(warm.every(([r,g],i)=>r>cool[i][0]&&g>cool[i][1]));
+ assert.deepEqual(bronzeGlazingProfile(2,true,true).base,bronzeGlazingProfile(0,false,true).base);
+});

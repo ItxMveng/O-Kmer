@@ -38,14 +38,14 @@ export function emergenceVolumes(b){
 export function bronzeBands(len,h,tower=false){
  if(len<2.1)return [];
  const bands=[], margin=Math.min(tower?1.52:1.04,len*.16),span=len-margin*2;
- const add=(y0,y1,rows,cols)=>{
+ const add=(y0,y1,rows,cols,tier=0)=>{
   const d=y1-y0;
   if(d<.3||span<.8)return;
-  bands.push({x:len/2,y:(y0+y1)/2,w:span,h:d,rows,cols});
+  bands.push({x:len/2,y:(y0+y1)/2,w:span,h:d,rows,cols,tier});
  };
  if(tower){
   const end=h-3.54,start=3.88,gap=2.18,bay=(end-start-gap*2)/3;
-  for(let i=0;i<3;i++){const low=start+i*(bay+gap);add(low,low+bay,12,Math.max(4,Math.round(span/1.82)));}
+  for(let i=0;i<3;i++){const low=start+i*(bay+gap);add(low,low+bay,12,Math.max(4,Math.round(span/1.82)),i);}
  }else{
   add(.76,3.8,2,Math.max(2,Math.round(span/3)));
   if(h>19){
@@ -66,10 +66,19 @@ export function emergencePhotoCamera(world){
  return null;
 }
 
-export function emergenceMaterials(){
+// The November 2020 photo separates the amber face from the rust-grey
+// return. Tiers have distinct lightness; the tint is not an environment claim.
+export function bronzeGlazingProfile(tier,warm,plinth=false){
+ if(plinth)return {base:[48,44,41],roughness:.53,metalness:.08};
+ const values=warm?[[158,88,54],[192,113,63],[218,143,77]]:[[116,72,61],[130,80,68],[145,95,84]];
+ return {base:values[Math.max(0,Math.min(2,tier))],roughness:.27,metalness:.15};
+}
+
+export function emergenceMaterials(refined=true){
  const cache=new Map();
- function emergenceWindow({rows,cols},warm,plinth){
-  const key=[rows,cols,+warm,+plinth].join(':');
+ function emergenceWindow({rows,cols,tier},warm,plinth,tower=false){
+  const profile=bronzeGlazingProfile(tower?tier:1,warm,plinth);
+  const key=[rows,cols,+warm,+plinth,refined&&tower?tier:0,+tower].join(':');
   if(cache.has(key))return cache.get(key);
   // One mipmapped surface per glazed bay keeps the mullions legible from far away.
   const c=document.createElement('canvas');c.width=512;c.height=512;
@@ -77,8 +86,10 @@ export function emergenceMaterials(){
   ctx.fillStyle=plinth?'#554740':'#574037';ctx.fillRect(0,0,512,512);
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
    const k=((col*37+row*13)%21-10)*.80, x=col*cw,y=row*ch;
-   const shade=plinth?[48,44,41]:warm?[169,104,63]:[146,91,67];
-   const rgb=delta=>'rgb('+shade.map(v=>Math.max(0,Math.round(v+k+delta))).join(',')+')';
+   const shade=refined?profile.base:plinth?[48,44,41]:warm?[169,104,63]:[146,91,67];
+   // Broad streaks, not pane-by-pane random colours, read as weak reflection.
+   const streak=refined&&!plinth?11*Math.sin(col/cols*4.2+row/rows*1.1)-13*Math.max(0,row/rows-.51):0;
+   const rgb=delta=>'rgb('+shade.map(v=>Math.min(255,Math.max(0,Math.round(v+k+delta+streak)))).join(',')+')';
    const grad=ctx.createLinearGradient(x,y,x+cw,y+ch);
    grad.addColorStop(0,rgb(plinth?3:12));grad.addColorStop(1,rgb(plinth?-6:-7));
    ctx.fillStyle=grad;
@@ -86,11 +97,12 @@ export function emergenceMaterials(){
    ctx.fillRect(x+gap/2,y+gap/2,cw-gap,ch-gap);
   }
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=6;
-  const m=new T.MeshStandardMaterial({map,roughness:plinth ? .53 : .35,metalness:.08,emissive:'#874d32',emissiveIntensity:plinth?0:.09});
+  const m=new T.MeshStandardMaterial({map,roughness:refined?profile.roughness:plinth ? .53 : .35,metalness:refined?profile.metalness:.08,emissive:'#874d32',emissiveIntensity:plinth?0:.09});
   m.userData.noFacadeShadow=true;cache.set(key,m);return m;
  }
  return {
   emergenceConcrete:new T.MeshStandardMaterial({color:'#66584f',roughness:.83,side:T.DoubleSide}),
+  emergenceFrame:new T.MeshStandardMaterial({color:'#443631',roughness:.88,side:T.DoubleSide}),
   emergenceCrown:new T.MeshStandardMaterial({color:'#443d38',roughness:.84}),
   emergenceWindow,
  };
