@@ -1,3 +1,4 @@
+import {addOfficeApron} from './poste-office-apron.js';
 import {addLeclercLawn} from './poste-leclerc-lawn.js';
 import {addLeclercTerrace} from './poste-leclerc-terrace.js';
 import {addLeclerc,leclercCamera} from './poste-leclerc.js';
@@ -648,11 +649,12 @@ async function init(){
   const sniEnabled=artEnabled&&photoParams.get('sni')!=='avant';
   if(sniEnabled)Object.assign(materials,sniMaterials());
   const officeEnabled=artEnabled&&photoParams.get('poste')!=='avant';
+  const officeApronEnabled=officeEnabled&&photoParams.get('raccord-poste')!=='avant';
   if(officeEnabled)materials.posteTile=officeWallMaterials();
   const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteOffice:officeEnabled,posteOfficeApron:officeApronEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteEmergence:emergenceEnabled,posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
@@ -679,7 +681,14 @@ async function init(){
    if(photoParams.get('vue')==='emergence')posteFrame=emergencePhotoCamera(world)??posteFrame;
    if(world.buildings.some(b=>b.id===EMERGENCE.tower&&b.visualStatus==='poste-emergence'))$('scene').dataset.posteEmergence='tour-et-aile';
    const office=world.buildings.find(b=>b.id===POSTE_PILOT.postOffice);
-   if(office?.visualStatus==='poste-historical-front')$('scene').dataset.posteOffice='ptt-1939';
+   if(office?.visualStatus==='poste-historical-front'){
+    $('scene').dataset.posteOffice='ptt-1939';
+    if(officeApronEnabled){
+     const apron=addOfficeApron(scene,world,office,sidewalkTex);
+     if(apron?.triangles.length)$('scene').dataset.posteOfficeApron=String(apron.triangles.length);
+     if(window.__quartierDebug)window.__quartierDebug.officeApron=apron;
+    }
+   }
    if(photoParams.get('vue')==='poste')posteFrame=officePhotoCamera(world,officeFrontPlan(office))??posteFrame;
    const plan=caaFrontPlan(world.buildings);
    if(caaEnabled){

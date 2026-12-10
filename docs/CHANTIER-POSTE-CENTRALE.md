@@ -248,3 +248,10 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo de Z (2013, CC BY-SA 3.0)](https://commons.wikimedia.org/wiki/File:Monument_Leclerc-Ebou%C3%A9_02.JPG) montre une large pelouse en pente à gauche de l’approche et un second massif de l’autre côté ; la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) contraint leur emplacement. Le tracé détaillé et les nuances d’herbe sont interprétés.
 - Deux surfaces végétales épousent le relief existant et s’arrêtent avant le dallage et la rue. Aucune collision, nouvelle marche ou modification du terrain de jeu. L’escalier, le portail et le terminus restent hors de cette passe.
 - Comparer `/?sector=poste-centrale&vue=monument-leclerc-rue` avec `&pelouses-leclerc=avant`.
+
+### Contrôle 360° : raccord du perron PTT avec la chaussée
+
+- Voir le [plan 360° → 1 km → 2 km](POSTE-CENTRALE-360.md) : la progression sur les rues est mise après le contrôle complet du carrefour.
+- Les [deux vues de Jean-Paul Mbia publiées en décembre 2024](https://afrique.le360.ma/societe/cameroun-la-capitale-politique-yaounde-a-135-ans_GLIVI3R3OVHRJLKOQ2FHK5WZPY/) montrent un espace minéral entre le perron et la chaussée. Le recul du bâtiment est conservé. Le revêtement est prolongé jusqu’au trottoir ou à la bordure existante ; texture et teinte sont des approximations, pas un relevé des dalles.
+- Les trottoirs de la double chaussée Rue 3.007 sont rendus du bon côté du sens de référence OSM (l’axe Z du jeu augmente vers le sud). Aucun déplacement d’axe, de façade ni de marches. Cette correction est limitée aux deux voies documentées.
+- Comparer `/?sector=poste-centrale&vue=poste` avec `&raccord-poste=avant`.
