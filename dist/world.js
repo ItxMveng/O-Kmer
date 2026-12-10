@@ -1,3 +1,4 @@
+import {caaCanopyPlan} from './poste-caa-canopy.js';
 import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
 import {OFFICE_SIDEWALK_WAYS,rightSideOfWay} from './poste-office-apron.js';
 import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile} from './poste-residences.js';
@@ -91,6 +92,41 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const p=b.points,xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
   const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
   if(maxX< -extent||minX>extent||maxZ< -extent||minZ>extent)continue;
+  function registerSolid(o){
+   for(let ix=Math.floor(o.minX/size);ix<=Math.floor(o.maxX/size);ix++)for(let iz=Math.floor(o.minZ/size);iz<=Math.floor(o.maxZ/size);iz++){
+    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(o);
+   }
+  }
+  const canopy=options.posteCaaCanopy?caaCanopyPlan(b,groundY):null;
+  if(canopy){
+   const {points,posts,underside,thickness}=canopy;
+   buildingRecords.push({...b,minX,maxX,minZ,maxZ,h:3.87,baseY:groundY(cx,cz),visualStatus:'poste-caa-open-canopy'});
+   const skin=(vertices,material)=>{
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[x*.22,(z+y)*.22]),2));
+    g.computeVertexNormals();add(g,material,cx,cz);
+   };
+   const vertex=(p,up=0)=>[p[0],underside(...p)+up,p[1]];
+   for(const t of footprintTriangles(b.points)){
+    skin(t.map(p=>vertex(p,thickness)),materials.caaStone);
+    skin(t.map(p=>vertex(p)).reverse(),materials.caaGround);
+   }
+   for(let i=0;i<points.length;i++){
+    const a=points[i],e=points[(i+1)%points.length];
+    const A=vertex(a),B=vertex(e),C=vertex(e,thickness),D=vertex(a,thickness);
+    skin([A,B,C,A,C,D],materials.caaStone);
+   }
+   for(const post of posts){
+    const {x,z,bottom,top,angle,corners}=post;
+    rect(.32,top-bottom,.32,x,(bottom+top)/2,z,materials.caaStone,angle);
+    const [a,e,f,g]=corners;
+    buildingFootprints.push({triangle:[a,e,f]},{triangle:[a,f,g]});
+    registerSolid({points:corners,minX:Math.min(...corners.map(p=>p[0])),maxX:Math.max(...corners.map(p=>p[0])),
+     minZ:Math.min(...corners.map(p=>p[1])),maxZ:Math.max(...corners.map(p=>p[1]))});
+   }
+   continue;
+  }
   let terrain=terrainFootprint(groundY,p);
   // Include all clipped footprint vertices: extrema of the actual planar terrain.
   const triangles=footprintTriangles(p);for(const triangle of triangles)buildingFootprints.push({triangle});
@@ -118,9 +154,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const platform=new T.ExtrudeGeometry(foundationShape,{depth:foundation.depth,bevelEnabled:false});
   platform.rotateX(-Math.PI/2);platform.translate(0,baseY-foundation.depth,0);
   add(platform,materials.concrete,cx,cz);
-  for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
-   const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
-  }
+  registerSolid(building);
   if(residence){
    building.visualStatus='poste-residences';
    const q=residence.points,m=materials.residences;
