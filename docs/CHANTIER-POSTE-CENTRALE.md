@@ -242,3 +242,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo de Kondah (2017)](https://commons.wikimedia.org/wiki/File:Monument_du_Colonel_Leclerc-Yaound%C3%A9.jpg) montre un parvis terracotta et des massifs de chaque côté de l’approche. La [vue de Z (2013)](https://commons.wikimedia.org/wiki/File:Monument_Leclerc-Ebou%C3%A9_02.JPG) documente la disposition des haies et l’escalier, et la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) situe les surfaces autour du monument.
 - Cette passe modélise le dallage, une bordure pâle et des haies basses par tronçons. Les proportions, joints de dalles et plantations sont des estimations. Le dallage suit le terrain existant et laisse l’axe piéton libre. L’escalier complet, le portail et la clôture ne sont pas inclus ; la rue 3.014 et le terminus ne changent pas.
 - Comparer `/?sector=poste-centrale&vue=monument-leclerc` avec `&terrasse-leclerc=avant`. `vue=monument-leclerc-rue` permet de juger les abords en retrait.
+
+### Jardin Leclerc–Éboué : talus engazonnés
+
+- La [photo de Z (2013, CC BY-SA 3.0)](https://commons.wikimedia.org/wiki/File:Monument_Leclerc-Ebou%C3%A9_02.JPG) montre une large pelouse en pente à gauche de l’approche et un second massif de l’autre côté ; la [vue aérienne Esri](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) contraint leur emplacement. Le tracé détaillé et les nuances d’herbe sont interprétés.
+- Deux surfaces végétales épousent le relief existant et s’arrêtent avant le dallage et la rue. Aucune collision, nouvelle marche ou modification du terrain de jeu. L’escalier, le portail et le terminus restent hors de cette passe.
+- Comparer `/?sector=poste-centrale&vue=monument-leclerc-rue` avec `&pelouses-leclerc=avant`.

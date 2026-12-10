@@ -1,3 +1,4 @@
+import {addLeclercLawn} from './poste-leclerc-lawn.js';
 import {addLeclercTerrace} from './poste-leclerc-terrace.js';
 import {addLeclerc,leclercCamera} from './poste-leclerc.js';
 import {addResidenceThreshold,residenceThresholdCamera} from './poste-residence-threshold.js';
@@ -661,6 +662,11 @@ async function init(){
    if(leclerc&&showLeclerc){
     const showTerrace=photoParams.get('terrasse-leclerc')!=='avant';
     const terrace=addLeclercTerrace(scene,world,leclerc,showTerrace);
+    const showLawn=showTerrace&&photoParams.get('pelouses-leclerc')!=='avant';
+    if(showLawn){
+     const lawn=addLeclercLawn(scene,world,leclerc,true,grassTex);
+     if(lawn?.triangles.length)$('scene').dataset.posteLeclercLawn=String(lawn.triangles.length);
+    }
     const previous=world.blocked;
     world.blocked=(x,z,r=.35)=>previous(x,z,r)||leclerc.blocked(x,z,r)||(showTerrace&&terrace?.blocked(x,z,r)===true);
     $('scene').dataset.posteLeclerc='obelisque';
