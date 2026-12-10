@@ -64,13 +64,22 @@ export function emergenceTerraceCamera(world){
  return p?{x:p.x,z:p.z,eye:16,targetX:144,targetZ:-19,rise:.8,fov:42}:null;
 }
 
-export function addEmergenceTerrace(scene,world,enabled=true){
+// Ground-level motif only: reference tiles are light mineral with scattered
+// warm insets, not uniformly tan. No copied photo texture or restaurant logo.
+export function emergenceTerraceTile(col,row){
+ const index=(col*13+row*23+(col*row)%13)%7;
+ const base=['#b9b9ae','#c5c6b7','#c1c2b9','#c9c7bc','#bfc1b6','#c4c5bb','#b6baae'];
+ const inset=(col===2&&row===1)||(col===5&&row===4)||(col===0&&row===6)||(col===6&&row===7);
+ return inset?(row%2?'#a38c75':'#ad9b80'):base[index];
+}
+
+export function addEmergenceTerrace(scene,world,enabled=true,refined=true){
  if(!enabled)return [];
  const plan=planEmergenceTerrace(world);
  if(!plan.length)return plan;
  const geometry=world.drapedGeometry(plan,.043,12);
  if(!geometry)return plan;
- const map=parvisTexture(true,true);
+ const map=parvisTexture(true,true,refined);
  map.rotation=-.48;
  const material=new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.96});
  const mesh=new T.Mesh(geometry,material);
@@ -80,14 +89,14 @@ export function addEmergenceTerrace(scene,world,enabled=true){
  return plan;
 }
 
-function parvisTexture(tiled,terrace=false){
+function parvisTexture(tiled,terrace=false,refined=false){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=256;
  const g=canvas.getContext('2d');
  const tones=terrace?['#b4a083','#b8a683','#b2a288','#b4a589','#bbaa8c','#ad9d81','#b2a589']:['#918674','#9b8e79','#9a8b76','#938775','#9a8e7a','#9a8f7e','#958773'];
- g.fillStyle=terrace?'#a6987e':tiled?'#867b69':'#857969';g.fillRect(0,0,256,256);
+ g.fillStyle=terrace?(refined?'#a8a99c':'#a6987e'):tiled?'#867b69':'#857969';g.fillRect(0,0,256,256);
  if(tiled)for(let j=0;j<8;j++)for(let i=0;i<8;i++){
-  g.fillStyle=tones[(i*13+j*23+(i*j)%13)%tones.length];
+  g.fillStyle=refined?emergenceTerraceTile(i,j):tones[(i*13+j*23+(i*j)%13)%tones.length];
   g.fillRect(i*32+.6,j*32+.6,30.8,30.8);
  }
  const pixels=g.getImageData(0,0,256,256);

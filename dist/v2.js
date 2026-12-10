@@ -832,7 +832,7 @@ async function init(){
    $('scene').dataset.emergenceParvis=JSON.stringify(Object.fromEntries(Object.entries(parvis).map(([k,v])=>[k,v.length])));
    if(window.__quartierDebug)window.__quartierDebug.emergenceParvis=parvis;
    if(emergenceEnabled){
-    const terrace=addEmergenceTerrace(scene,world,photoParams.get('terrasse-emergence')!=='avant');
+    const terrace=addEmergenceTerrace(scene,world,photoParams.get('terrasse-emergence')!=='avant',photoParams.get('carreaux-emergence')!=='avant');
     $('scene').dataset.emergenceTerrace=String(terrace.length);
     if(photoParams.get('vue')==='terrasse-emergence')posteFrame=emergenceTerraceCamera(world)??posteFrame;
    }

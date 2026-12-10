@@ -45,3 +45,12 @@ test('the photographed terrace adds mineral finish between the tower and wing on
  }
  assert.deepEqual(planEmergenceTerrace({...world,buildings:buildings.filter(b=>b.id!=='192839551')}),[]);
 });
+
+test('the Émergence terrace finish uses sparse warm insets on light square tiles',async()=>{
+ const {emergenceTerraceTile}=await import('../dist/poste-emergence-parvis.js');
+ const tones=Array.from({length:64},(_,i)=>emergenceTerraceTile(i%8,Math.floor(i/8)));
+ assert.equal(tones.filter(t=>t==='#a38c75'||t==='#ad9b80').length,4);
+ assert.ok(new Set(tones).size>5);
+ assert.equal(emergenceTerraceTile(2,1),'#a38c75');
+ assert.notEqual(emergenceTerraceTile(1,1),emergenceTerraceTile(2,1));
+});
