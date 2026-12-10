@@ -1,3 +1,4 @@
+import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
 import {OFFICE_SIDEWALK_WAYS,rightSideOfWay} from './poste-office-apron.js';
 import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile} from './poste-residences.js';
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
@@ -426,7 +427,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    // Offset rings are derived from the exact same stroke geometry as the road.
    // Avoid the former inconsistent miter/round-strip boundary at acute bends.
    const blockers=strip.triangles.map(triangle=>({triangle}));
-   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id));side=(confirmed?right:!right)?'right':'left';}}return side;};
+   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=(options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id)))||(options.posteCamtelApron&&String(road.id)===CAMTEL_APPROACH_WAY);side=(confirmed?right:!right)?'right':'left';}}return side;};
    const hasSide=side=>tag==='yes'||tag==='both'||tag===side;
    if(['yes','both','left','right'].includes(tag)){
     const outer=roadStrip(p,width+2.7),ring=partitionSurfaces(outer.triangles.map(triangle=>({triangle,offset:.13,sidewalk:true,id:road.id})),blockers);
