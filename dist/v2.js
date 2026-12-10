@@ -1,5 +1,6 @@
 import {addCamtelApron,camtelApronCamera} from './poste-camtel-apron.js';
 import {addOfficeApron} from './poste-office-apron.js';
+import {addLeclercApproach} from './poste-leclerc-approach.js';
 import {addLeclercRail,leclercOutlookCamera} from './poste-leclerc-rail.js';
 import {addLeclercLawn} from './poste-leclerc-lawn.js';
 import {addLeclercTerrace} from './poste-leclerc-terrace.js';
@@ -675,8 +676,10 @@ async function init(){
     }
     const rail=showLawn&&photoParams.get('grille-leclerc')!=='avant'?addLeclercRail(scene,world,leclerc):null;
     if(rail?.panels.length)$('scene').dataset.posteLeclercRail=String(rail.panels.length);
+    const approach=showLawn&&photoParams.get('allee-leclerc')!=='avant'?addLeclercApproach(scene,world,leclerc,rail,sidewalkTex):null;
+    if(approach?.tiles.length)$('scene').dataset.posteLeclercApproach=JSON.stringify([approach.tiles.length,approach.hedges.length]);
     const previous=world.blocked;
-    world.blocked=(x,z,r=.35)=>previous(x,z,r)||leclerc.blocked(x,z,r)||(showTerrace&&terrace?.blocked(x,z,r)===true)||rail?.blocked(x,z,r)===true;
+    world.blocked=(x,z,r=.35)=>previous(x,z,r)||leclerc.blocked(x,z,r)||(showTerrace&&terrace?.blocked(x,z,r)===true)||rail?.blocked(x,z,r)===true||approach?.blocked(x,z,r)===true;
     $('scene').dataset.posteLeclerc='obelisque';
     if(showTerrace&&terrace)$('scene').dataset.posteLeclercTerrace=String(terrace.tiles.length);
    }
