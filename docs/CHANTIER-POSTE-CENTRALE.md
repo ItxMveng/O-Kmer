@@ -270,3 +270,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 
 - Correction de l’auvent de la CAA : la même emprise OSM, explicitement classée `building=roof`, n’est plus transformée en mur continu avec fondation. La couverture basse et ses appuis suivent le terrain ; seules les petites emprises des poteaux bloquent le passage sous la partie extérieure. Leur espacement et la hauteur sont des estimations, pas des mesures sur place. Les commerces et la toiture colorée visible plus loin sur la photo ne sont pas reconstitués dans ce lot.
 - Comparaison de l’auvent avec le parvis conservé : `?sector=poste-centrale&vue=raccord-caa&auvent-caa=avant` réactive le volume générique.
+
+### Sol sous l’auvent frontal de la CAA
+
+- La [photo du boulevard de Bile rene (nov. 2026)](https://commons.wikimedia.org/wiki/File:Caisse_Autonome_d%27Amortissement,_Yaounde.jpg) documente la continuité minérale du parvis à la galerie ; les [images de l’inauguration du 24 août 2022](https://actucameroun.com/2022/08/24/dion-ngute-inaugure-ce-mercredi-le-siege-du-fonds-autonome-pour-le-compte-de-paul-biya/) montrent un sol et un seuil minéraux au porche, sans prouver le matériau ni l’état actuel de chaque travée. La teinte est une approximation, pas un relevé de dalles.
+- Continuité de sol sous la partie frontale déjà cartographiée, sur le relief existant. Les poteaux, la chaussée, les murs, les accès et le stationnement ne bougent pas. Vue rapprochée `?sector=poste-centrale&vue=galerie-caa` ; ajouter `&sol-caa=avant` pour la terre d’origine.
+- Le [dossier officiel CAA 2025, p. 80](https://pridesoft.armp.cm/_lib/file/doc/0903/2025/02/04/CAA/DAO%2000038%20CAA.pdf#page=80) confirme le retour partiel de la galerie côté Hilton et la rampe vers le porche. Les deux photos ne permettent pas de caler ce retour ni la rampe sur le relief et l’emprise cartographiée. Ils restent à documenter, non modélisés dans cette passe.

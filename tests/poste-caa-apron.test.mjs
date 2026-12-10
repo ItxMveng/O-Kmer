@@ -30,3 +30,19 @@ test('CAA curb comparison camera is framed from off the road',()=>{
  assert.ok(p&&!roadway(p.x,p.z)&&!world.blocked(p.x,p.z));
  assert.ok(p.targetX<-140&&p.targetZ<-180);
 });
+test('covered paving continues the forecourt without crossing a column, roadway or the rear wall',()=>{
+ const canopy=world.buildings.find(b=>b.id==='886697878');
+ const withPosts={...world,blocked:(x,z)=>world.buildings.some(b=>{
+  if(b===canopy)return false;
+  const [x0,x1,z0,z1]=b.bounds;
+  return x>=x0&&x<=x1&&z>=z0&&z<=z1&&insidePolygon(x,z,b.points);
+ })||Math.hypot(x+166,z+194)<.32};
+ const before=planCaaApron(withPosts),after=planCaaApron(withPosts,{covered:true});
+ assert.equal(before.gallery.length,0);
+ assert.ok(after.gallery.length>600);
+ assert.deepEqual(after.court,before.court);
+ for(const [x,z] of after.gallery.flat()){
+  assert.ok(!withPosts.blocked(x,z)&&!roadway(x,z));
+  assert.ok(insidePolygon(x,z,canopy.points)||(x+181.8)*.66-(z+206.74)*.751>=-.18001);
+ }
+});
