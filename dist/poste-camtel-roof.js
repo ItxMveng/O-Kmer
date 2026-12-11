@@ -11,6 +11,55 @@ export function camtelRoofPlan(buildings){
  return {x,z,y:b.baseY+b.h,levels,radii:[1.32,1.22,1.11,1.02,.92,.91],top:10.46};
 }
 
+// Position the two wordmarks along the existing east-facing roof edges.
+export function camtelRoofSigns(buildings){
+ const b=buildings.find(b=>String(b.id)===POSTE_BUILDINGS.camtel);
+ if(!b?.points||!Number.isFinite(b.baseY)||!(b.h>35))return [];
+ const signs=[];
+ for(const [i,j,ratio,mark] of [[16,17,.62,true],[3,4,.88,false]]){
+  const a=b.points[i],p=b.points[j];if(!a||!p)continue;
+  const dx=p[0]-a[0],dz=p[1]-a[1],length=Math.hypot(dx,dz);
+  if(length<8)continue;
+  const x=(a[0]+p[0])/2,z=(a[1]+p[1])/2,ux=dx/length,uz=dz/length;
+  const k=insidePolygon(x-uz*.55,z+ux*.55,b.points)?1:-1;
+  const rx=x-k*uz*.55,rz=z+k*ux*.55,width=length*ratio;
+  if(![-.49,0,.49].every(t=>insidePolygon(rx+t*width*ux,rz+t*width*uz,b.points)))continue;
+  signs.push({x:rx,z:rz,y:b.baseY+b.h,width,height:1.85,angle:Math.atan2(k*uz,-k*ux),mark});
+ }
+ return signs;
+}
+
+export function addCamtelRoofSigns(scene,signs){
+ if(signs.length===0)return 0;
+ const paint=new T.MeshStandardMaterial({color:'#827d70',roughness:.85});
+ const beam=new T.BoxGeometry(1,1,1);
+ for(const sign of signs){
+  const g=new T.Group();g.name='Camtel – enseigne du toit';
+  g.position.set(sign.x,sign.y,sign.z);g.rotation.y=sign.angle;scene.add(g);
+  const c=document.createElement('canvas');c.width=640;c.height=108;
+  const ctx=c.getContext('2d');ctx.font='bold 104px Arial, sans-serif';ctx.textBaseline='middle';
+  ctx.fillStyle='#efe9d8';
+  const tx=sign.mark?89:16;
+  ctx.save();ctx.translate(tx,0);ctx.scale((sign.mark?512:608)/ctx.measureText('camtel').width,1);ctx.fillText('camtel',0,55);ctx.restore();
+  if(sign.mark){
+   ctx.strokeStyle='#5297bc';ctx.lineWidth=12;
+   ctx.beginPath();ctx.ellipse(47,54,30,31,0,0,Math.PI*2);ctx.stroke();
+   ctx.strokeStyle='#eee8d7';ctx.lineWidth=5;
+   ctx.beginPath();ctx.arc(47,55,16,-1.7,1.9);ctx.stroke();
+  }
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+  const mesh=new T.Mesh(new T.PlaneGeometry(sign.width,sign.height),new T.MeshBasicMaterial({
+   map,transparent:true,alphaTest:.28
+  }));
+  mesh.position.set(0,sign.height*.54,.04);g.add(mesh);
+  const support=new T.Mesh(beam,paint);support.scale.set(sign.width,.07,.10);support.position.y=.23;g.add(support);
+  for(const u of [-.4,-.14,.14,.4]){
+   const post=new T.Mesh(beam,paint);post.scale.set(.08,1.08,.085);post.position.set(sign.width*u,.54,-.05);g.add(post);
+  }
+ }
+ return signs.length;
+}
+
 export function addCamtelRoof(scene,plan){
  if(!plan)return null;
  const root=new T.Group();root.name='Camtel – silhouette du mât en toiture';

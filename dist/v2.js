@@ -35,7 +35,7 @@ import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garde
 import {addPosteStands} from './poste-street.js';
 import {addPostePedestrian,posteZebraCamera} from './poste-pedestrian.js';
 import {addCaaApron,caaApronCamera} from './poste-caa-apron.js';
-import {addCamtelRoof,camtelRoofPlan} from './poste-camtel-roof.js';
+import {addCamtelRoof,camtelRoofPlan,addCamtelRoofSigns,camtelRoofSigns} from './poste-camtel-roof.js';
 import {addCaaFront,caaFrontPlan,caaPhotoCamera} from './poste-caa-front.js';
 import {addCamtelFront} from './poste-camtel-front.js';
 import {POSTE_VIEW, POSTE_RIGHT_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
@@ -948,6 +948,8 @@ async function init(){
   if(detailEnabled){
    const roof=camtelRoofEnabled?addCamtelRoof(scene,camtelRoofPlan(world.buildings)):null;
    $('scene').dataset.camtelRoof=JSON.stringify(roof);
+   const roofSigns=roof&&photoParams.get('enseigne-camtel')!=='avant'?addCamtelRoofSigns(scene,camtelRoofSigns(world.buildings)):0;
+   $('scene').dataset.camtelRoofSigns=String(roofSigns);
    const camtel=addCamtelFront(scene,world,contextEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('camtel')!=='avant',photoParams.get('socle-camtel')!=='avant');
    posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[]),...(posteContext?.kiosks||[])],contextEnabled,!!camtel,photoParams.get('ecran-camtel')!=='avant');
    $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,blue:posteDetails.blue,media:posteDetails.media,camtel,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
