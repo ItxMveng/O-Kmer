@@ -24,17 +24,63 @@ export function posteHorizonHeight(b,x,z){
  const floors=2+Math.abs(n)%3+(rangeX*rangeZ>480&&n%4===0?1:0);
  return 2.92*floors+.52;
 }
-export function addPosteDetails(scene,world,protectedSites=[],blue=false,wallBlue=false){
+const MEDIA_ROAD='1240405040';
+const MEDIA_ANCHOR=Object.freeze([-72,-124]);
+export function planCamtelMedia(world,occupied=[]) {
+ // Photo from the place: the pylon is in front of the Camtel/CAA gap.
+ // The camera is not surveyed: keep the estimate on the building-side verge.
+ const p=pilotRoadside(world,MEDIA_ANCHOR,{roadId:MEDIA_ROAD,maxDistance:10,blocked:(x,z)=>{
+  if(z<.88*x-71)return true;
+  return [-.8,0,.8].some(dx=>[-.65,0,.65].some(dz=>
+   world.roadSurfaceAt(x+dx,z+dz)||world.blocked(x+dx,z+dz,.26)||
+   world.surfaceAt?.(x+dx,z+dz)?.sidewalk||
+   occupied.some(q=>Math.hypot(x+dx-q.x,z+dz-q.z)<2.7)));
+ }});
+ return p?{...p,angle:1.55,width:7.25,height:4.72,screenY:7.01}:null;
+}
+
+export function addPosteDetails(scene,world,protectedSites=[],blue=false,wallBlue=false,mediaEnabled=true){
  const group=new T.Group();scene.add(group);
  const body=new T.MeshStandardMaterial({color:'#3b403d',roughness:.88});
  const edge=new T.MeshStandardMaterial({color:'#222b28',roughness:.69});
  const metal=new T.MeshStandardMaterial({color:'#696d62',roughness:.8});
  const cube=new T.BoxGeometry(1,1,1);
  function box(root,x,y,z,w,h,d,m=body){const q=new T.Mesh(cube,m);q.position.set(x,y,z);q.scale.set(w,h,d);root.add(q);return q;}
- const placements=[],lights=[];let blueVisible=wallBlue;
+ const placements=[],lights=[];let blueVisible=wallBlue,media=false;
  const away=(x,z,r=1.8)=>!protectedSites.some(p=>Math.hypot(p.x-x,p.z-z)<r);
  for(const [i,previous] of copy.entries()){
   if(i===0&&wallBlue)continue;
+  if(i===1&&wallBlue&&mediaEnabled){
+   const b=planCamtelMedia(world,[...protectedSites,...placements]);
+   if(b){
+    const g=new T.Group();g.name='Poste Centrale – écran sur colonne et affiche verticale';g.position.set(b.x,world.surfaceY(b.x,b.z),b.z);g.rotation.y=b.angle;
+    group.add(g);
+    const steel=new T.MeshStandardMaterial({color:'#899196',roughness:.72});
+    const joint=new T.MeshStandardMaterial({color:'#44525b',roughness:.91});
+    const dark=new T.MeshStandardMaterial({color:'#333739',roughness:.82});
+    box(g,.18,.39,-.07,1.58,.78,1.13,joint);
+    const stem=b.screenY-b.height*.5+.15;
+    box(g,.18,stem/2,-.07,1.35,stem,.99,steel);
+    for(let j=1;j<=8;j++)box(g,.18,.50+.49*j,-.07,1.369,.025,1.01,joint);
+    box(g,.18,b.screenY,-.12,b.width,b.height,.41,steel);
+    box(g,.18,b.screenY,.113,b.width-.17,b.height-.18,.06,dark);
+    box(g,.18,b.screenY,-.333,b.width-.13,b.height-.15,.035,dark);
+    // Angled companion face, with an original graphic rather than a copied ad.
+    const wing=new T.Group();wing.position.set(-b.width*.40,b.screenY,.37);wing.rotation.y=-.23;g.add(wing);
+    box(wing,0,0,0,1.72,b.height-.10,.14,steel);
+    const c=document.createElement('canvas');c.width=128;c.height=384;
+    const ctx=c.getContext('2d');ctx.fillStyle='#496346';ctx.fillRect(0,0,128,384);
+    ctx.strokeStyle='#e3d873';ctx.lineWidth=4;ctx.strokeRect(7,7,114,370);
+    ctx.fillStyle='#e4cf58';ctx.fillRect(16,54,93,15);ctx.fillRect(25,77,77,9);
+    ctx.fillStyle='#d2d7a3';ctx.fillRect(28,114,71,7);ctx.fillRect(19,128,91,7);ctx.fillRect(28,142,71,7);
+    ctx.fillStyle='#8da868';ctx.beginPath();ctx.arc(64,239,37,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#d4ce86';ctx.fillRect(53,216,22,44);ctx.fillRect(42,227,44,22);
+    ctx.fillStyle='#e1d37d';ctx.fillRect(29,313,72,8);ctx.fillRect(19,329,90,8);
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+    const face=new T.Mesh(new T.PlaneGeometry(1.57,b.height-.22),new T.MeshStandardMaterial({map,roughness:.94}));face.position.z=.078;wing.add(face);
+    placements.push(b);media=b;continue;
+   }
+  }
   const s=i===0&&blue?BLUE_BILLBOARD:previous;
   // The posts must stand on a clear verge; elevated sign faces may overhang.
   const p=pilotRoadside(world,[s.x,s.z],{blocked:(x,z)=>!away(x,z,3)||placements.some(q=>Math.hypot(q.x-x,q.z-z)<8),maxDistance:23});
@@ -90,7 +136,7 @@ export function addPosteDetails(scene,world,protectedSites=[],blue=false,wallBlu
   }
   lights.push({i,lenses});placements.push(p);
  }
- return {billboards:placements.length-lights.length,blue:blueVisible,lights:lights.length,update(t){
+ return {billboards:placements.length-lights.length,blue:blueVisible,lights:lights.length,media,update(t){
   for(const {i,lenses} of lights){
    const active=detailSignalPhase(t,i%2===1);
    lenses.forEach((m,k)=>{m.emissiveIntensity=k===active?1.72:0;m.color.set(k===active?['#fc452e','#fcb72c','#49dc76'][k]:['#411b17','#453217','#173b2b'][k]);});

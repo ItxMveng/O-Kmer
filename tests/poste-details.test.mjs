@@ -32,3 +32,16 @@ test('hedges, tufts and tree canopies use coloured leaf geometry instead of ball
  assert.ok(leafMeshes[2].geometry.getAttribute('position').count>10000);
  assert.ok(group.children.every(o=>o.geometry?.type!=='IcosahedronGeometry'));
 });
+
+test('the Camtel pylon stays on the boulevard verge and skips occupied placement',async()=>{
+ const {planCamtelMedia}=await import('../dist/poste-details.js');
+ const w={roads:[],roadSegments:[{a:[-125,-182],b:[-43,-109.4],width:12,id:'1240405040'}],
+  roadSurfaceAt:()=>null,blocked:()=>false};
+ const b=planCamtelMedia(w);
+ assert.ok(b&&b.roadId==='1240405040'&&b.width>b.height&&b.screenY-b.height/2>3);
+ assert.ok(b.z>.88*b.x-71);
+ assert.equal(planCamtelMedia({...w,roadSurfaceAt:()=>({})}),null);
+ assert.equal(planCamtelMedia({...w,surfaceAt:()=>({sidewalk:true})}),null);
+ assert.equal(planCamtelMedia({...w,blocked:()=>true}),null);
+ assert.equal(planCamtelMedia({...w,roadSegments:w.roadSegments.map(r=>({...r,id:'an-unrelated-road'}))}),null);
+});
