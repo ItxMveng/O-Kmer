@@ -716,7 +716,7 @@ async function init(){
    if(photoParams.get('vue')==='poste')posteFrame=officePhotoCamera(world,officeFrontPlan(office))??posteFrame;
    const plan=caaFrontPlan(world.buildings);
    if(caaEnabled){
-    const caa=addCaaFront(scene,plan,materials);
+    const caa=addCaaFront(scene,plan,materials,{cornerRibbon:photoParams.get('bandeau-caa')!=='avant'});
     if(caa)$('scene').dataset.posteCaa=JSON.stringify(caa);
     $('scene').dataset.posteCaaFascia=String(world.buildings.find(o=>o.id==='886697878')?.fasciaCount??0);
    }
