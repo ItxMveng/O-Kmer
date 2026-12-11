@@ -930,7 +930,9 @@ async function init(){
   }
   if(artEnabled&&photoParams.get('vue')==='passage')posteFrame=posteZebraCamera(world)??posteFrame;
   if(artEnabled&&photoParams.get('bordures')!=='avant'){
-   const ped=addPostePedestrian(scene,world,gardenAreas,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])]);
+   const ped=addPostePedestrian(scene,world,gardenAreas,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])],
+    {layeredRim:photoParams.get('rive-ilot')!=='avant'});
+   $('scene').dataset.posteIslandRim=String(ped.rim);
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
    $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});
   }
