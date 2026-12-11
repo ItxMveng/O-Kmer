@@ -464,7 +464,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     rect(9,2.1,7,x,y+1.05,z,materials.towerRose);
     rect(7.7,.32,5.7,x,y+2.18,z,materials.towerIvory);
    }
-  }else if(design?.kind==='camtel'){
+  }else if(design?.kind==='camtel'&&!options.posteCamtelRoof){
    const [x,z]=p[0],y=baseY+h;
    rect(2.4,.58,2.1,x-3,y+.30,z,materials.camtelGrid);
    rect(.19,5.1,.19,x-3,y+3.1,z,materials.camtelGrid);
