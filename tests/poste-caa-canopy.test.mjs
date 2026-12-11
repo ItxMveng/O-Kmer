@@ -20,3 +20,15 @@ test('thin canopy follows the slope with pedestrian clearance and discrete suppo
  }
  for(let i=1;i<p.posts.length;i++)assert.ok(Math.hypot(p.posts[i-1].x-p.posts[i].x,p.posts[i-1].z-p.posts[i].z)>4.8);
 });
+
+test('the CAA pointed fascia dresses only the front edge above the walking clearance',async()=>{
+ const {caaFrontFascia}=await import('../dist/poste-caa-canopy.js');
+ const p=caaCanopyPlan(b,grade),band=caaFrontFascia(p,grade);
+ assert.equal(band.length,p.posts.length-1);
+ assert.deepEqual(caaFrontFascia(null,grade),[]);
+ for(const {faces,reveals,joins} of band){
+  assert.ok(faces.length>=24&&reveals.length>=24&&joins.length===18);
+  for(const [x,y,z] of [...faces,...reveals,...joins])assert.ok(y-grade(x,z)>=2.219);
+ }
+ assert.ok(band.some(({faces})=>faces.some(([x,y,z])=>p.underside(x,z)-y>.68)));
+});

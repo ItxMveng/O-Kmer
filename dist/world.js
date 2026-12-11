@@ -1,4 +1,4 @@
-import {caaCanopyPlan} from './poste-caa-canopy.js';
+import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
 import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
 import {OFFICE_SIDEWALK_WAYS,rightSideOfWay} from './poste-office-apron.js';
 import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile} from './poste-residences.js';
@@ -100,7 +100,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const canopy=options.posteCaaCanopy?caaCanopyPlan(b,groundY):null;
   if(canopy){
    const {points,posts,underside,thickness}=canopy;
-   buildingRecords.push({...b,minX,maxX,minZ,maxZ,h:3.87,baseY:groundY(cx,cz),visualStatus:'poste-caa-open-canopy'});
+   const fascia=options.posteCaaFascia?caaFrontFascia(canopy,groundY):[];
+   buildingRecords.push({...b,minX,maxX,minZ,maxZ,h:3.87,baseY:groundY(cx,cz),visualStatus:'poste-caa-open-canopy',fasciaCount:fascia.length});
    const skin=(vertices,material)=>{
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
@@ -116,6 +117,9 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     const a=points[i],e=points[(i+1)%points.length];
     const A=vertex(a),B=vertex(e),C=vertex(e,thickness),D=vertex(a,thickness);
     skin([A,B,C,A,C,D],materials.caaStone);
+   }
+   for(const f of fascia){
+    skin(f.faces,materials.caaStone);skin(f.reveals,materials.caaGround);skin(f.joins,materials.caaGround);
    }
    for(const post of posts){
     const {x,z,bottom,top,angle,corners}=post;
