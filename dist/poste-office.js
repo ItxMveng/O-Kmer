@@ -48,7 +48,12 @@ export function officeWallMaterials(){
  return {wall:material('#ffffff',{map:tex,side:T.DoubleSide}),roof:material('#c2b9a2'),steps:material('#756b5a'),nosing:material('#c4b598')};
 }
 
-export function addOfficeFront(parent,b,p){
+export function officeEntryBays(p){
+ if(!p||p.center<5||p.total-p.center<5)return [];
+ return [-2.18,2.18].map(delta=>({center:p.center+delta,width:3.26,height:2.84}));
+}
+
+export function addOfficeFront(parent,b,p,{doubleEntry=true}={}){
  const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -118,12 +123,31 @@ export function addOfficeFront(parent,b,p){
    }
   }
  }
- // The three blue bays are inset visually; no shop or interior is invented.
- for(const s of [-3.6,0,3.6]){
-  on(p.center+s,1.58,2.23,3.13,.12,pale,.075);
-  on(p.center+s,1.54,1.71,2.95,.065,blue,.16);
-  on(p.center+s,1.63,1.39,2.42,.045,pane,.205);
-  for(const y of [.68,1.36,2.04,2.72])on(p.center+s,y,1.7,.07,.07,blue,.235);
+ // The street photos show two glazed openings and a solid center at the
+ // chamfer. Dress the wall surface only; the mapped entry and steps stay put.
+ if(doubleEntry){
+  const surround=material('#315164'),darkStripe=material('#395565');
+  const lightStripe=material('#a9ac9d'),doorFrame=material('#27434e');
+  for(const bay of officeEntryBays(p)){
+   const {center:s,width:w,height:h}=bay;
+   on(s,h/2,w,h,.10,surround,.105);
+   on(s,1.30,1.84,2.60,.075,pane,.18);
+   on(s,1.30,.060,2.60,.066,doorFrame,.238);
+   on(s,2.58,1.90,.077,.064,doorFrame,.238);
+   for(const side of [-1,1]){
+    on(s+side*1.17,h/2,.45,h,.07,darkStripe,.18);
+    for(let i=0;i<8;i++)on(s+side*1.17,.23+i*.312,.41,.105,.035,lightStripe,.235);
+    on(s+side*.94,h/2,.07,h,.068,doorFrame,.235);
+   }
+   on(s,.045,w,.09,.16,pale,.143);
+  }
+ }else{
+  for(const s of [-3.6,0,3.6]){
+   on(p.center+s,1.58,2.23,3.13,.12,pale,.075);
+   on(p.center+s,1.54,1.71,2.95,.065,blue,.16);
+   on(p.center+s,1.63,1.39,2.42,.045,pane,.205);
+   for(const y of [.68,1.36,2.04,2.72])on(p.center+s,y,1.7,.07,.07,blue,.235);
+  }
  }
  const awning=box(p.x+p.nx*.62,4.46,p.z+p.nz*.62,14.4,.21,2.95,gold,Math.atan2(p.nx,p.nz));awning.castShadow=true;
  box(p.x+p.nx*.62,4.55,p.z+p.nz*.62,14.42,.07,2.97,pale,Math.atan2(p.nx,p.nz));

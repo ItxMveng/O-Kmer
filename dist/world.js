@@ -442,7 +442,9 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
   if(office){
-   addOfficeFront(chunkFor(cx,cz).group,building,office);
+   const doubleEntry=options.posteOfficeDoubleEntry!==false;
+   addOfficeFront(chunkFor(cx,cz).group,building,office,{doubleEntry});
+   building.officeBays=doubleEntry?2:3;
    building.entry={x:office.x,z:office.z,nx:office.nx,nz:office.nz,width:10.8};
   }else if(design?.kind==='caa'&&!options.posteCaaFront){
    // The rounded tower at the junction of the wings is present in the mapped footprint.
