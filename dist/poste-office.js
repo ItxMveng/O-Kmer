@@ -53,7 +53,15 @@ export function officeEntryBays(p){
  return [-2.18,2.18].map(delta=>({center:p.center+delta,width:3.26,height:2.84}));
 }
 
-export function addOfficeFront(parent,b,p,{doubleEntry=true}={}){
+export function officeCanopyPiers(p){
+ if(!p||p.total<14.4)return [];
+ return [-5.45,-1.82,1.82,5.45].map(u=>({
+  x:p.x-p.nz*u+p.nx*1.20,z:p.z+p.nx*u+p.nz*1.20,
+  radius:.22,height:4.32,baseHeight:.43
+ }));
+}
+
+export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true}={}){
  const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -153,9 +161,33 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true}={}){
  box(p.x+p.nx*.62,4.55,p.z+p.nz*.62,14.42,.07,2.97,pale,Math.atan2(p.nx,p.nz));
  const letters=canvas(512,96,c=>{c.font='900 75px Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#283334';['P','T','T'].forEach((a,i)=>c.fillText(a,103+i*153,51));});
  ribbon(p.center-5.8,p.center+5.8,3.40,4.20,material('#fff',{map:letters,alphaTest:.35,side:T.DoubleSide}),.05);
- for(const u of [-5.45,-1.82,1.82,5.45]){
-  const x=p.x-p.nz*u+p.nx*1.20,z=p.z+p.nx*u+p.nz*1.20;
-  box(x,2.17,z,.42,4.32,.42,pale,Math.atan2(p.nx,p.nz));
+ // The old two-tone box is still available at the same camera for comparison.
+ const piers=officeCanopyPiers(p);
+ if(tiledCanopy){
+  const band=canvas(1024,24,c=>{
+   c.fillStyle='#634b37';c.fillRect(0,0,1024,24);
+   for(let i=0;i<64;i++){
+    c.fillStyle=['#a47750','#b38358','#986c4c','#b48b60'][(i*3+Math.floor(i/7))%4];
+    c.fillRect(i*16+1,2,14,20);
+   }
+  });
+  box(p.x+p.nx*2.101,4.46,p.z+p.nz*2.101,14.4,.15,.018,
+   material('#ffffff',{map:band}),Math.atan2(p.nx,p.nz));
+  const pierTile=canvas(96,256,c=>{
+   c.fillStyle='#bebdb0';c.fillRect(0,0,96,256);
+   c.strokeStyle='#919387';c.lineWidth=.85;
+   for(let x=0;x<96;x+=16){c.beginPath();c.moveTo(x,0);c.lineTo(x,256);c.stroke();}
+   for(let y=0;y<256;y+=16){c.beginPath();c.moveTo(0,y);c.lineTo(96,y);c.stroke();}
+  });
+  const tile=material('#ffffff',{map:pierTile});
+  for(const {x,z,radius,height,baseHeight} of piers){
+   for(const [low,high,r,mat] of [[.01,baseHeight,radius+.015,ochre],[baseHeight,height+.04,radius,tile]]){
+    const pier=new T.Mesh(new T.CylinderGeometry(r,r,high-low,16),mat);
+    pier.position.set(x,(low+high)/2,z);pier.receiveShadow=true;root.add(pier);
+   }
+  }
+ }else{
+  for(const {x,z,height} of piers)box(x,2.17,z,.42,height,.42,pale,Math.atan2(p.nx,p.nz));
  }
  return root;
 }

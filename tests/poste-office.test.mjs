@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {register} from 'node:module';
 import {POSTE_PILOT} from '../dist/poste-pilot.js';
 register('./three-vendor-loader.mjs',import.meta.url);
-const {officeFrontPlan,officePhotoCamera,officeEntryBays,POSTE_OFFICE_HEIGHT}=await import('../dist/poste-office.js');
+const {officeFrontPlan,officePhotoCamera,officeEntryBays,officeCanopyPiers,POSTE_OFFICE_HEIGHT}=await import('../dist/poste-office.js');
 const {insidePolygon,roadWidth,segmentDistance}=await import('../dist/world.js');
 const d=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
 const b=d.buildings.find(o=>o.id===POSTE_PILOT.postOffice);
@@ -47,4 +47,17 @@ test('two PTT portals flank a solid center and fit within their own facade facet
   assert.ok(bay.height<3.4);
  }
  assert.deepEqual(officeEntryBays(null),[]);
+});
+
+test('the four PTT canopy posts retain their axes and leave the entrance gap open',()=>{
+ const p=officeFrontPlan(b),piers=officeCanopyPiers(p);
+ assert.equal(piers.length,4);
+ for(const [i,pier] of piers.entries()){
+  const dx=pier.x-p.x,dz=pier.z-p.z;
+  assert.ok(Math.abs(dx*p.nx+dz*p.nz-1.20)<1e-8);
+  assert.ok(Math.abs(dx*(-p.nz)+dz*p.nx-[-5.45,-1.82,1.82,5.45][i])<1e-8);
+  assert.ok(pier.radius<.25&&pier.baseHeight<pier.height);
+ }
+ assert.ok(Math.hypot(piers[1].x-piers[2].x,piers[1].z-piers[2].z)-.5>3);
+ assert.deepEqual(officeCanopyPiers(null),[]);
 });
