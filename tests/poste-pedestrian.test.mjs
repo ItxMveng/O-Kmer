@@ -50,3 +50,22 @@ test('the inner white curb and the paved strip stay on the photographed island a
  assert.ok(reduced.islandRim.length<p.islandRim.length);
  assert.deepEqual(reduced.curbs,p.curbs);
 });
+
+test('the opposite bank only treats the documented straight edge of the southwest island',()=>{
+ const data=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/landscape.json',import.meta.url)));
+ const a=data.areas.find(o=>String(o.id)==='583753616');
+ const [p,q]=a.points,L=Math.hypot(q[0]-p[0],q[1]-p[1]),nx=(p[1]-q[1])/L,nz=(q[0]-p[0])/L;
+ const distance=(x,z)=>(x-p[0])*nx+(z-p[1])*nz;
+ const roadSurfaceAt=(x,z)=>distance(x,z)>2.1?{id:'209214746',paved:true}:null;
+ const world={roadSegments:[],roadSurfaceAt,blocked:()=>false,groundY:()=>0,surfaceY:()=>0};
+ const plan=planPostePedestrian(world,[a]);
+ assert.ok(plan.islandRim.length>=12);
+ assert.ok(plan.curbs.every(c=>c.opposite));
+ for(const {band,lip,u,v,curb} of plan.islandRim){
+  assert.equal(lip,null);
+  assert.ok(curb.opposite&&Math.abs(distance(...u))<.08&&Math.abs(distance(...v))<.08);
+  assert.ok(band.every(x=>!roadSurfaceAt(...x)));
+ }
+ assert.equal(planPostePedestrian({...world,roadSurfaceAt:(x,z)=>distance(x,z)>.55?{id:'other',paved:true}:null},[a]).islandRim.length,0);
+ assert.ok(planPostePedestrian(world,[a],[{x:-15,z:-66}]).islandRim.length<plan.islandRim.length);
+});

@@ -12,6 +12,10 @@ const savedCenter=[26,-107];
 // Only the exposed island arc in the November 2026 photos. Keep other
 // banks unchanged until we can see the same layered curb there.
 const exposedIslandArc=([x,z])=>x>=34&&z>=-113&&z<=-82;
+export const POSTE_OTHER_BANK='583753616';
+// Only the straight part toward the central lanes, between both ends where
+// the curb disappears behind landscaping and passing traffic.
+const oppositeBank=(p,q,[x,z])=>gap(p,q)>30&&x>=-27&&x<=.5&&z>=-80&&z<=-54;
 
 
 export function planPostePedestrian(world,areas,protectedSites=[]){
@@ -21,7 +25,7 @@ export function planPostePedestrian(world,areas,protectedSites=[]){
  for(const a of areas){
   const poly=closed(a.points);
   if(poly.length<4)continue;
-  const primary=String(a.id)==='221836650';
+  const primary=String(a.id)==='221836650',opposite=String(a.id)===POSTE_OTHER_BANK;
   let index=0;
   for(let i=1;i<poly.length;i++){
    const p=poly[i-1],q=poly[i],length=gap(p,q);
@@ -32,12 +36,23 @@ export function planPostePedestrian(world,areas,protectedSites=[]){
    const n=Math.max(1,Math.ceil(length/1.82));
    for(let j=0;j<n;j++,index++){
     const u=lerp(p,q,j/n),v=lerp(p,q,(j+1)/n),m=lerp(u,v,.5);
+    const second=opposite&&oppositeBank(p,q,m);
+    if(opposite&&!second)continue;
     const shift=(k,d)=>[k[0]+nx*d,k[1]+nz*d];
     const off=[.12,.33,.57,.83].find(d=>
      [u,m,v].flatMap(k=>[shift(k,d),shift(k,d+.22)]).every(roadside));
     if(off===undefined)continue;
-    const curb={a:shift(u,off),b:shift(v,off),c:shift(v,off+.22),d:shift(u,off+.22),red:primary&&index%6>=3};
+    const curb={a:shift(u,off),b:shift(v,off),c:shift(v,off+.22),d:shift(u,off+.22),red:(primary||second)&&index%6>=3,opposite:second};
     curbs.push(curb);
+    if(second){
+     // The angle verifies the pale inner curb and mineral strip, not the
+     // exact width of the verge or the edge of the traffic lane.
+     const band=[curb.a,curb.b,shift(v,off-1.42),shift(u,off-1.42)];
+     const samples=[...band,...[u,m,v].flatMap(k=>[.33,.67,1].map(t=>shift(k,off-1.42*t)))];
+     if(samples.every(p=>roadside(p)&&safe(p)&&
+      (!world.surfaceY||world.surfaceY(...p)-world.groundY(...p)<.17)))
+      islandRim.push({band,lip:null,curb,u,v});
+    }
     if(primary&&exposedIslandArc(m)){
      // Find the actual painted asphalt boundary on each outward ray. The
      // existing curb remains the white lawn-side lip, not the roadside curb.
@@ -76,7 +91,7 @@ export function planPostePedestrian(world,areas,protectedSites=[]){
  const rimJoins=[];
  for(let i=1;i<islandRim.length;i++){
   const a=islandRim[i-1],b=islandRim[i];
-  if(gap(a.v,b.u)>.001||gap(a.band[2],b.band[3])<.025)continue;
+  if(!a.lip||!b.lip||gap(a.v,b.u)>.001||gap(a.band[2],b.band[3])<.025)continue;
   const band=[a.band[1],b.band[0],b.band[3],a.band[2]],lip=[band[3],band[2],b.lip[3],a.lip[2]];
   const sample=q=>[0,.25,.5,.75,1].flatMap(t=>[0,.25,.5,.75,1].map(u=>lerp(lerp(q[0],q[1],t),lerp(q[3],q[2],t),u)));
   if([...sample(band),...sample(lip)].every(p=>roadside(p)&&safe(p)&&
@@ -124,15 +139,25 @@ export function posteZebraCamera(world){
  return null;
 }
 
-export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=true}={}){
+export function posteOtherBankCamera(world){
+ for(const [x,z] of [[-5,-94],[1,-94],[5,-96],[12,-99],[6,-106],[16,-99]]){
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.4))
+   return {x,z,eye:2.75,targetX:-16,targetZ:-71,rise:.1,fov:45};
+ }
+ return null;
+}
+
+export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=true,otherBank=true}={}){
  const plan=planPostePedestrian(world,areas,protectedSites);
  const curbTop=[],curbWhite=[],curbRed=[],bars=[],rimTop=[],rimWhite=[],rimRed=[];
  const v=([x,z],h)=>[x,world.surfaceY(x,z)+h,z];
  const at=([x,z],h)=>[x,world.groundY(x,z)+h,z];
  const quad=(out,a,b,c,d)=>out.push(...a,...b,...c,...a,...c,...d);
- const treated=new Set(layeredRim?plan.islandRim.map(r=>r.curb):[]);
+ const visible=r=>r.curb.opposite?otherBank:layeredRim;
+ const treated=new Set(plan.islandRim.filter(visible).map(r=>r.curb));
  for(const curb of plan.curbs){
   const {a,b,c,d,red}=curb,white=treated.has(curb);
+  if(curb.opposite&&!white)continue;
   quad(white?rimWhite:curbTop,v(a,.235),v(b,.235),v(c,.224),v(d,.224));
   quad(white?rimWhite:red?curbRed:curbWhite,v(a,.06),v(b,.06),v(b,.235),v(a,.235));
   quad(white?rimWhite:curbWhite,v(d,.106),v(c,.106),v(c,.224),v(d,.224));
@@ -145,15 +170,15 @@ export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=
   o.receiveShadow=true;root.add(o);
  }
  mesh(curbTop,'#b8b2a1');mesh(curbWhite,'#bbb2a1');mesh(curbRed,'#8e4a3e');
- if(layeredRim&&plan.islandRim.length){
-  const pieces=[...plan.islandRim,...plan.rimJoins];
+ if(treated.size){
+  const pieces=[...plan.islandRim,...plan.rimJoins].filter(visible);
   const slabs=pieces.flatMap(({band:[a,b,c,d]})=>[[a,b,c],[a,c,d]]);
   const g=world.drapedGeometry(slabs,.157,.70);
   if(g){
    const strip=new T.Mesh(g,new T.MeshStandardMaterial({color:'#b8a895',roughness:.96,side:T.DoubleSide}));
    strip.receiveShadow=true;strip.name='Poste Centrale : bande minérale du terre-plein';root.add(strip);
   }
-  for(const {lip:[a,b,c,d],curb} of pieces){
+  for(const {lip:[a,b,c,d],curb} of pieces.filter(r=>r.lip)){
    const painted=curb.red?rimRed:rimWhite;
    quad(painted,at(a,.075),at(b,.075),at(b,.218),at(a,.218));
    quad(rimTop,at(a,.218),at(b,.218),at(c,.212),at(d,.212));
@@ -185,6 +210,8 @@ export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=
   });
   batch.instanceMatrix.needsUpdate=true;root.add(batch);
  }
- return {curbs:plan.curbs.length,rails:plan.rail.length,stripes:plan.zebra.length,rim:layeredRim?plan.islandRim.length:0,
+ const rim=plan.islandRim.filter(r=>!r.curb.opposite).length;
+ return {curbs:plan.curbs.filter(r=>!r.opposite||treated.has(r)).length,rails:plan.rail.length,stripes:plan.zebra.length,
+  rim:layeredRim?rim:0,otherBank:otherBank?plan.islandRim.length-rim:0,
   blocked:(x,z,r=.35)=>plan.rail.some(q=>segmentDistance(x,z,q.a,q.b)<r+.06)};
 }
