@@ -31,6 +31,7 @@ import {addPosteShopfronts} from './poste-shopfronts.js';
 import {createPosteElevation} from './poste-relief.js';
 import {addPosteContext} from './poste-context.js';
 import {addPosteDetails} from './poste-details.js';
+import {posteIslandSignPlan,posteIslandSignCamera,addPosteIslandSigns} from './poste-island-signs.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
 import {addPostePedestrian,posteZebraCamera} from './poste-pedestrian.js';
@@ -98,7 +99,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','poste','emergence','socle-emergence','terrasse-emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','panneaux-ilot','poste','emergence','socle-emergence','terrasse-emergence','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -954,6 +955,12 @@ async function init(){
    const roofSigns=roof&&photoParams.get('enseigne-camtel')!=='avant'?addCamtelRoofSigns(scene,camtelRoofSigns(world.buildings)):0;
    $('scene').dataset.camtelRoofSigns=String(roofSigns);
    const camtel=addCamtelFront(scene,world,contextEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('camtel')!=='avant',photoParams.get('socle-camtel')!=='avant');
+   const signs=posteIslandSignPlan(world,gardenAreas,[spawn,...protectedSites,...(posteStands?.spots||[])]);
+   if(photoParams.get('vue')==='panneaux-ilot')posteFrame=posteIslandSignCamera(world,signs)??posteFrame;
+   if(signs&&photoParams.get('panneaux-ilot')!=='avant'){
+    addPosteIslandSigns(scene,world,signs);
+    $('scene').dataset.posteIslandSigns=JSON.stringify(signs);
+   }
    posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[]),...(posteContext?.kiosks||[])],contextEnabled,!!camtel,photoParams.get('ecran-camtel')!=='avant');
    $('scene').dataset.posteDetails=JSON.stringify({billboards:posteDetails.billboards,lights:posteDetails.lights,blue:posteDetails.blue,media:posteDetails.media,camtel,horizon:world.buildings.filter(b=>b.visualStatus==='poste-horizon-estimate').length});
   }
