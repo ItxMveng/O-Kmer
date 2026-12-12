@@ -70,6 +70,35 @@ export function emergencePodiumPlan(id,height,[ax,az],[bx,bz]){
  }))};
 }
 
+// Framing and concrete-panel seams of the lowest copper box only. Both
+// faces are visible from the place; the upper steps and rear are not covered.
+export function emergenceWingFramePlan(id,height,a,b){
+ const facade=emergencePodiumPlan(id,height,a,b);
+ if(!facade)return null;
+ const {len,side}=facade,glass=bronzeBands(len,height).at(-1);
+ const inner=[glass.x-glass.w/2-.05,glass.x+glass.w/2+.05];
+ const low=glass.y-glass.h/2-.03,high=glass.y+glass.h/2+.03;
+ const top=Math.min(height-.30,high+.87),bottom=low-.50;
+ const width=inner[1]-inner[0],x=(inner[0]+inner[1])/2;
+ const frame=[
+  {u:x,y:(high+top)/2,w:width+.54,h:top-high,offset:.29,depth:.46},
+  {u:x,y:(low+bottom)/2,w:width+.54,h:low-bottom,offset:.27,depth:.44},
+  ...inner.map((u,i)=>({u:u+(i?1:-1)*.142,y:(high+low)/2,w:.284,h:high-low,offset:.25,depth:.40})),
+ ];
+ const joints=[],h=height-top-.15,span=len-.34,rows=3,columns=Math.max(9,Math.round(len/1.26));
+ for(let j=1;j<rows;j++)joints.push({u:len/2,y:top+.10+h*j/rows,w:span,h:.031});
+ for(let j=1;j<columns;j++)joints.push({u:.17+span*j/columns,y:top+.10+h/2,w:.028,h});
+ for(const x of [.32,len-.32])for(let y=5.1;y<height-.4;y+=.93)
+  joints.push({u:x,y,w:.50,h:.024});
+ return {side,frame,joints,hood:{u:x,y:high-.045,w:width-.04,h:.095}};
+}
+
+export function emergenceWingCamera(world){
+ if(!world.buildings.some(o=>String(o.id)===EMERGENCE.wing))return null;
+ const p=pilotRoadside(world,[46,-14],{maxDistance:23})??pilotRoadside(world,[39,-18],{maxDistance:26});
+ return p?{x:p.x,z:p.z,eye:1.75,targetX:101,targetZ:-43,rise:9.1,fov:36}:null;
+}
+
 // The common high datum used for the entire stepped wing makes the front
 // appear suspended. Re-seat only the photographed lowest block on its slope.
 // This capped adjustment uses the in-game terrain, not a surveyed floor level.
@@ -135,6 +164,8 @@ export function emergenceMaterials(refined=true){
   emergencePodiumPier:new T.MeshStandardMaterial({color:'#897c70',roughness:.89}),
   emergencePodiumShadow:new T.MeshStandardMaterial({color:'#262621',roughness:1}),
   emergenceFrame:new T.MeshStandardMaterial({color:'#443631',roughness:.88,side:T.DoubleSide}),
+  emergenceWingSurround:new T.MeshStandardMaterial({color:'#66564b',roughness:.89}),
+  emergenceWingJoint:new T.MeshStandardMaterial({color:'#43382f',roughness:.96}),
   emergenceCrown:new T.MeshStandardMaterial({color:'#443d38',roughness:.84}),
   emergenceWindow,
  };

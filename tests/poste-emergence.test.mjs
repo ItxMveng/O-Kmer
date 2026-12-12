@@ -62,3 +62,14 @@ test('only the photographed low wing is re-seated, never through local terrain',
  assert.equal(emergenceLowVolumeDatum(wing.id,20.5,18.6,15),18.6);
  assert.equal(emergenceLowVolumeDatum(tower.id,15.8,18.6,15),18.6);
 });
+test('the deep copper-window frame is confined to the two observed low-wing faces',async()=>{
+ const {emergenceWingFramePlan}=await import('../dist/poste-emergence.js');
+ const plans=emergenceVolumes(wing).flatMap(v=>v.points.slice(1).map((b,i)=>emergenceWingFramePlan(wing.id,v.height,v.points[i],b))).filter(Boolean);
+ assert.deepEqual(plans.map(p=>p.side),['place','ouest']);
+ for(const {frame,joints,hood} of plans){
+  assert.equal(frame.length,4);
+  assert.ok(frame.every(f=>f.y-f.h/2>4.1&&f.y+f.h/2<15.8&&f.offset+f.depth/2<.55));
+  assert.ok(joints.length>30&&joints.every(f=>f.y+f.h/2<15.8&&f.y-f.h/2>4.9));
+  assert.ok(hood.w>13&&hood.h<.1);
+ }
+});

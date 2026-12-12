@@ -5,7 +5,7 @@ import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
-import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceLowVolumeDatum} from './poste-emergence.js';
+import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
@@ -343,6 +343,14 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
        const l=arcade.bays[j-1],r=arcade.bays[j],start=l.u+l.width/2,end=r.u-r.width/2;
        box(end-start-.10,arcade.top,.46,(start+end)/2,arcade.top/2,.21,m.emergencePodiumPier);
       }
+     }
+     const wingFrame=options.posteEmergenceWingFrame?emergenceWingFramePlan(b.id,v.height,a,e):null;
+     if(wingFrame){
+      for(const {u,y,w,h,offset,depth} of wingFrame.frame)
+       rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,visualBase+y,a[1]+dz*u/len+nz*out*offset,materials.emergenceWingSurround,angle);
+      for(const {u,y,w,h} of wingFrame.joints)place(w,h,u,y,materials.emergenceWingJoint,.108);
+      const {u,y,w,h}=wingFrame.hood;
+      place(w,h,u,y,materials.emergenceWingJoint,.291);
      }
      for(const g of bronzeBands(len,v.height,v.tower)){
       const plinth=!v.tower&&g.y<3;
