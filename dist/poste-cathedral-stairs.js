@@ -37,11 +37,12 @@ export function planCathedralStairs(building,way,ground,free){
  return {steps,apronFaces,foot,apron,top,low,u0,u1,p,corners,count};
 }
 
-export function buildCathedralStairs(plan,ground,add,addSupport){
+export function buildCathedralStairs(plan,ground,add,addSupport,{tiles=false}={}){
  const {steps,apronFaces,p,corners,u0,u1,foot,apron}=plan;
  const tones=['#706259','#756960','#766b5f','#726357','#75665c'].map(color=>new T.MeshStandardMaterial({color,roughness:.98,side:T.DoubleSide}));
  const stone=new T.MeshStandardMaterial({color:'#827a70',roughness:.97,side:T.DoubleSide});
  const vertical=new T.MeshStandardMaterial({color:'#53493f',roughness:.95,side:T.DoubleSide});
+ const tileTones=['#b39a69','#af9466','#baa171','#b39c73','#aa9168'].map(color=>new T.MeshStandardMaterial({color,roughness:.96,side:T.DoubleSide}));
  const faces=new Map();
  function append(verts,mat){
   if(!faces.has(mat))faces.set(mat,[]);
@@ -54,6 +55,17 @@ export function buildCathedralStairs(plan,ground,add,addSupport){
   const [a,b,c,d]=s.points,h=s.top;
   quad(vert(a,h),vert(b,h),vert(c,h),vert(d,h),tones[s.shade]);
   supports([a,c,b].map(q=>({q,y:h})));supports([a,d,c].map(q=>({q,y:h})));
+  if(tiles&&index===0){
+   const columns=60,rows=9,left=u0+.12,right=u1-.12,near=s.a+.05,far=s.b-.065;
+   const cw=(right-left)/columns,rd=(far-near)/rows;
+   // Small muted tiles on the upper landing only; do not extend the warm
+   // color to the unmeasured steps or the lower forecourt.
+   for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
+    const u=left+cw*i,v=near+rd*j;
+    const points=corners(v+.009,v+rd-.009,u+.009,u+cw-.009);
+    quad(...points.map(q=>vert(q,h+.016)),tileTones[(i*13+j*3+(i*j)%7)%5]);
+   }
+  }
   const next=steps[index+1]?.top??h;
   if(h>next)quad(vert(d,h),vert(c,h),vert(c,next),vert(d,next),vertical);
   for(const [l,r] of [[a,d],[c,b]])quad(vert(l,h),vert(r,h),vert(r,ground(...r)-.13),vert(l,ground(...l)-.13),vertical);

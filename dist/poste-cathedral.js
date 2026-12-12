@@ -33,8 +33,18 @@ function half(outline,side){
  return pts;
 }
 
-export function buildPosteCathedral(p,baseY,groundY,clear,add){
- const m={stone:material('#dcd6c7'),brick:material('#6a3933'),dark:material('#2f2625'),roof:material('#765043'),metal:material('#353738'),glass:material('#344650',.44)};
+// Observed from above in 2020 and from the avenue in 2026.
+export function cathedralPorchPlan(){
+ const edge=Array.from({length:13},(_,i)=>{
+  const u=(i-6)*1.25;
+  return [u,3.33-.96*(u/7.5)**2];
+ });
+ const columns=[-6.6,-2.2,2.2,6.6];
+ return {edge,columns,y:4.55,depth:.34};
+}
+
+export function buildPosteCathedral(p,baseY,groundY,clear,add,{porch=false,clearOverSteps=clear,status={}}={}){
+ const m={stone:material('#dcd6c7'),brick:material('#6a3933'),dark:material('#2f2625'),roof:material('#765043'),metal:material('#353738'),glass:material('#344650',.44),porchRoof:material('#a49279'),porchEdge:material('#8e8477')};
  const W=p.W,local=(a)=>{const [x,z]=p.toWorld(a[0],a[2]);return [x,baseY+a[1],z];};
  const surface=(verts,mat)=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(local),3));
@@ -86,8 +96,26 @@ export function buildPosteCathedral(p,baseY,groundY,clear,add){
  }
  for(const u of [-4.3,0,4.3])box(u,1.45,.12,3.2,2.9,.12,m.dark);
  if([-7,0,7].every(u=>clear(...p.toWorld(u,2.8),.30))){
-  box(0,4.55,1.38,15.0,.38,3.0,m.stone);
-  for(const u of [-6.6,-2.2,2.2,6.6])localBeam([u,.06,2.49],[u,4.49,2.49],.29,m.stone);
+  const {edge,columns,y,depth}=cathedralPorchPlan();
+  if(porch&&edge.every(([u,v])=>clearOverSteps(...p.toWorld(u,v),.15))){
+   status.roundedPorch=true;
+   for(let i=1;i<edge.length;i++){
+    const [a,v]=edge[i-1],[b,q]=edge[i],back=-.045;
+    quad([a,y+.012,v],[b,y+.012,q],[b,y+.012,back],[a,y+.012,back],m.porchRoof);
+    quad([a,y-depth,v],[b,y-depth,q],[b,y-depth,back],[a,y-depth,back],m.stone);
+    quad([a,y-depth,v],[b,y-depth,q],[b,y+.012,q],[a,y+.012,v],m.stone);
+    quad([a,y-.31,v+.01],[b,y-.31,q+.01],[b,y-.23,q+.01],[a,y-.23,v+.01],m.porchEdge);
+   }
+   for(const [u,v] of [edge[0],edge.at(-1)])
+    quad([u,y-depth,-.045],[u,y-depth,v],[u,y+.012,v],[u,y+.012,-.045],m.stone);
+   for(const u of columns){
+    localBeam([u,.06,2.49],[u,y-depth+.02,2.49],.29,m.stone);
+    localBeam([u,.06,2.49],[u,.93,2.49],.297,m.brick);
+   }
+  }else{
+   box(0,4.55,1.38,15.0,.38,3.0,m.stone);
+   for(const u of columns)localBeam([u,.06,2.49],[u,4.49,2.49],.29,m.stone);
+  }
  }
  const towers=[];
  for(const [x,z] of p.pylons){
@@ -109,8 +137,10 @@ export function buildPosteCathedral(p,baseY,groundY,clear,add){
  return towers;
 }
 
-export function cathedralCamera(world){
+export function cathedralCamera(world,porch=false){
  if(!world.buildings.some(b=>String(b.id)===POSTE_CATHEDRAL))return null;
  const p=pilotRoadside(world,[30,-194],{maxDistance:24})??pilotRoadside(world,[58,-199],{maxDistance:30});
- return p?{x:p.x,z:p.z,eye:1.75,targetX:42,targetZ:-249,rise:12.1,fov:47}:null;
+ return p?(porch?
+  {x:p.x,z:p.z,eye:18.3,targetX:42.3,targetZ:-243.5,rise:7.4,fov:27}:
+  {x:p.x,z:p.z,eye:1.75,targetX:42,targetZ:-249,rise:12.1,fov:47}):null;
 }

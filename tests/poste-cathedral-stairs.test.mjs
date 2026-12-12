@@ -37,3 +37,17 @@ test('stone geometry and walk support share the same tread heights',()=>{
   assert.ok(Math.abs(stairTriangleHeight(triangle,heights,x,z)-heights.reduce((s,v)=>s+v)/3)<1e-8);
  }
 });
+
+test('the upper tile finish never changes the stair or apron support',()=>{
+ const plan=planCathedralStairs(b,way,groundY,free);
+ function variant(tiles){
+  const support=[],counts=[];
+  const add=g=>{counts.push(g.getAttribute('position').count);g.dispose();};
+  const rails=buildCathedralStairs(plan,groundY,add,(triangle,heights)=>support.push({triangle,heights}),{tiles});
+  return {rails,support,vertices:counts.reduce((a,b)=>a+b)};
+ }
+ const a=variant(false),b1=variant(true);
+ assert.deepEqual(a.rails,b1.rails);
+ assert.deepEqual(a.support,b1.support);
+ assert.ok(b1.vertices>a.vertices+2000);
+});

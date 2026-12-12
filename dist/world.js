@@ -173,7 +173,14 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     const px=x+u,pz=z+v,nearest=roadNearEntrance(px,pz);
     return !nearest||segmentDistance(px,pz,nearest.a,nearest.b)>nearest.width/2+.08;
    });
-   const pylons=buildPosteCathedral(cathedral,baseY,groundY,clear,add);
+   const carriagewayNear=createRoadIndex(mappedRoads.filter(r=>String(r.id)!==POSTE_CATHEDRAL_STAIR_WAY),80);
+   const clearOverSteps=(x,z,r)=>[[-r,-r],[-r,r],[r,r],[r,-r],[0,0]].every(([u,v])=>{
+    const px=x+u,pz=z+v,nearest=carriagewayNear(px,pz);
+    return !nearest||segmentDistance(px,pz,nearest.a,nearest.b)>nearest.width/2+.08;
+   });
+   const status={};
+   const pylons=buildPosteCathedral(cathedral,baseY,groundY,clear,add,{porch:options.posteCathedralPorch,clearOverSteps,status});
+   building.cathedralPorch=!!status.roundedPorch;
    for(const {x,z,r,secondX} of pylons)
     for(const [px,q] of [[x,r],[secondX,.20]])registerSolid({minX:px-q,maxX:px+q,minZ:z-q,maxZ:z+q,
      points:[[px-q,z-q],[px+q,z-q],[px+q,z+q],[px-q,z+q],[px-q,z-q]]});
@@ -610,7 +617,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0){triangle.reverse();heights.reverse();}
     stepEntries.push({triangle,offset:Math.max(...heights),heights});
    };
-   const edges=buildCathedralStairs(plan,groundY,add,addSupport);
+   const edges=buildCathedralStairs(plan,groundY,add,addSupport,{tiles:options.posteCathedralPorch});
    for(const points of edges) {
     points.push(points[0]);
     const xs=points.map(q=>q[0]),zs=points.map(q=>q[1]);

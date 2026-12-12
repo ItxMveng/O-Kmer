@@ -39,3 +39,15 @@ test('the cathedral view starts on clear ground south of the entrance',()=>{
  const v=cathedralCamera(world);
  assert.ok(v&&v.z>v.targetZ+28);assert.equal(world.blocked(v.x,v.z),false);assert.equal(world.roadSurfaceAt(v.x,v.z),false);
 });
+
+test('the shallow rounded porch covers the four existing front pillars',async()=>{
+ const {cathedralPorchPlan}=await import('../dist/poste-cathedral.js');
+ const p=cathedralPorchPlan(),cent=p.edge[Math.floor(p.edge.length/2)];
+ assert.deepEqual(p.columns,[-6.6,-2.2,2.2,6.6]);
+ assert.equal(cent[0],0);
+ assert.ok(cent[1]>p.edge[0][1]+.9&&p.depth<.40);
+ for(const u of p.columns){
+  const i=p.edge.findIndex(q=>q[0]>u),a=p.edge[i-1],b=p.edge[i];
+  assert.ok(a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0])>=2.49);
+ }
+});
