@@ -137,10 +137,11 @@ export function buildPosteCathedral(p,baseY,groundY,clear,add,{porch=false,clear
  return towers;
 }
 
-export function cathedralCamera(world,porch=false){
+export function cathedralCamera(world,porch=false,forecourt=false){
  if(!world.buildings.some(b=>String(b.id)===POSTE_CATHEDRAL))return null;
  const p=pilotRoadside(world,[30,-194],{maxDistance:24})??pilotRoadside(world,[58,-199],{maxDistance:30});
- return p?(porch?
+ return p?(forecourt?
+  {x:p.x,z:p.z,eye:19.2,targetX:42,targetZ:-235.5,rise:3.0,fov:36}:porch?
   {x:p.x,z:p.z,eye:18.3,targetX:42.3,targetZ:-243.5,rise:7.4,fov:27}:
   {x:p.x,z:p.z,eye:1.75,targetX:42,targetZ:-249,rise:12.1,fov:47}):null;
 }

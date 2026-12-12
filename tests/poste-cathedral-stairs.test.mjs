@@ -51,3 +51,28 @@ test('the upper tile finish never changes the stair or apron support',()=>{
  assert.deepEqual(a.support,b1.support);
  assert.ok(b1.vertices>a.vertices+2000);
 });
+
+test('the intermediate landing separates the flights without moving the apron or changing the rise',()=>{
+ const old=planCathedralStairs(b,way,groundY,free);
+ const now=planCathedralStairs(b,way,groundY,free,{forecourt:true});
+ assert.ok(now.forecourt);
+ const k=now.steps.findIndex(s=>s.forecourt),l=now.steps[k];
+ assert.equal(k,4);
+ assert.ok(Math.abs(l.b-l.a-4)<1e-8);
+ assert.equal(now.count,old.count);assert.equal(now.steps.length,old.steps.length+1);
+ assert.equal(now.steps[0].top,old.steps[0].top);
+ assert.equal(now.steps.at(-1).top,old.steps.at(-1).top);
+ assert.deepEqual(now.apronFaces,old.apronFaces);
+ for(const [i,s] of now.steps.slice(1).entries()){
+  const prev=now.steps[i];
+  assert.ok(Math.abs(s.a-prev.b)<1e-8&&prev.top>=s.top&&prev.top-s.top<=.220000001);
+  assert.ok(s.b-s.a>=.30&&s.points.every(p=>free(...p)&&groundY(...p)<=s.top));
+ }
+ let support=0,flat=0;
+ buildCathedralStairs(now,groundY,g=>g.dispose(),(t,h)=>{
+  if(t.every(p=>{const v=now.p.toLocal(p)[1];return v>=l.a-1e-8&&v<=l.b+1e-8;})&&h.every(y=>y===l.top))flat++;
+  support++;
+ });
+ assert.equal(flat,2);
+ assert.equal(support,(now.count+2)*2+now.apronFaces.length);
+});

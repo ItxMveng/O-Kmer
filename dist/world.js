@@ -610,7 +610,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const plan=planCathedralStairs(cathedralBuilding,path,groundY,(x,z)=>{
    const road=roadLookup(x,z);
    return (!road||String(road.id)===POSTE_CATHEDRAL_STAIR_WAY)&&!buildingBlocked(x,z,.025);
-  });
+  },{forecourt:options.posteCathedralForecourt});
   if(plan){
    const addSupport=(triangle,heights)=>{
     const [a,b,c]=triangle;
@@ -627,6 +627,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     }
    }
    cathedralBuilding.cathedralSteps=plan.count;
+   cathedralBuilding.cathedralForecourt=plan.forecourt;
    cathedralBuilding.cathedralApproach={center:plan.p.front,width:plan.u1-plan.u0,top:plan.top,low:plan.low};
   }
  }
