@@ -145,3 +145,43 @@ export function cathedralCamera(world,porch=false,forecourt=false){
   {x:p.x,z:p.z,eye:18.3,targetX:42.3,targetZ:-243.5,rise:7.4,fov:27}:
   {x:p.x,z:p.z,eye:1.75,targetX:42,targetZ:-249,rise:12.1,fov:47}):null;
 }
+
+// Front of the western retaining wall, read from the aerial edge and the
+// street views of 2014 and 2026. Coordinates and height are estimates.
+export function cathedralWestWallPlan(building,ground,free){
+ const p=cathedralPlan(building);
+ if(!p)return null;
+ const a=[4.7,-252.25],b=[24.5,-244.80],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ const ux=(b[0]-a[0])/length,uz=(b[1]-a[1])/length;
+ const point=(u,d)=>[a[0]+u*ux-d*uz,a[1]+u*uz+d*ux];
+ const points=[point(0,-.43),point(length,-.43),point(length,.19),point(0,.19),point(0,-.43)];
+ const samples=Array.from({length:43},(_,i)=>length*i/42);
+ if(!samples.every(u=>[-.49,0,.24].every(d=>{
+  const q=point(u,d),[x,v]=p.toLocal(q);
+  return x< -13&&v<12&&free(...q);
+ })))return null;
+ const heights=samples.map(u=>ground(...point(u,0)));
+ if(heights.some(y=>!Number.isFinite(y))||Math.max(...heights)-Math.min(...heights)>4.1)return null;
+ return {length,point,points,angle:-Math.atan2(uz,ux),bottom:Math.min(...heights)-.25,top:Math.max(...heights)+2.4};
+}
+
+export function buildCathedralWestWall(plan,add){
+ const blue=material('#5095ac'),pillar=material('#8eb4b6'),cap=material('#b9b8a5');
+ const {length,top,bottom,point,angle}=plan;
+ const box=(u,d,y,w,h,depth,m)=>{
+  const [x,z]=point(u,d),g=new T.BoxGeometry(w,h,depth);
+  g.rotateY(angle);g.translate(x,y,z);add(g,m,x,z);
+ };
+ box(length/2,-.105,(bottom+top)/2,length,top-bottom,.42,blue);
+ box(length/2,-.105,top+.055,length,.11,.58,cap);
+ for(let i=0;i<5;i++){
+  const u=(i+.45)*length/5;
+  box(u,.116,top-1.11,.16,2.13,.052,pillar);
+ }
+}
+
+export function cathedralWestWallCamera(world){
+ if(!world.buildings.some(b=>String(b.id)===POSTE_CATHEDRAL))return null;
+ const p=pilotRoadside(world,[-5,-217],{roadId:'614502824',maxDistance:23});
+ return p?{x:p.x,z:p.z,eye:3.0,targetX:22,targetZ:-249,rise:3.1,fov:48}:null;
+}

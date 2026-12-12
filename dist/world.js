@@ -6,7 +6,7 @@ import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
 import {planCathedralStairs,buildCathedralStairs,stairTriangleHeight,POSTE_CATHEDRAL_STAIR_WAY} from './poste-cathedral-stairs.js';
-import {cathedralPlan,buildPosteCathedral} from './poste-cathedral.js';
+import {cathedralPlan,buildPosteCathedral,cathedralWestWallPlan,buildCathedralWestWall} from './poste-cathedral.js';
 import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
@@ -184,6 +184,17 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    for(const {x,z,r,secondX} of pylons)
     for(const [px,q] of [[x,r],[secondX,.20]])registerSolid({minX:px-q,maxX:px+q,minZ:z-q,maxZ:z+q,
      points:[[px-q,z-q],[px+q,z-q],[px+q,z+q],[px-q,z+q],[px-q,z-q]]});
+   const westWall=options.posteCathedralWestWall&&cathedralWestWallPlan(building,groundY,(x,z)=>{
+    const road=roadNearEntrance(x,z);
+    return (!road||segmentDistance(x,z,road.a,road.b)>road.width/2+.18)
+     &&!data.buildings.some(o=>o.points?.length>3&&insidePolygon(x,z,o.points));
+   });
+   if(westWall){
+    buildCathedralWestWall(westWall,add);
+    const points=westWall.points,xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+    registerSolid({points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+    building.cathedralWestWall=true;
+   }
    building.cathedralPylons=pylons.length;
    continue;
   }

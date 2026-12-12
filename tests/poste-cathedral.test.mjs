@@ -51,3 +51,25 @@ test('the shallow rounded porch covers the four existing front pillars',async()=
   assert.ok(a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0])>=2.49);
  }
 });
+
+test('the west retaining wall occupies only the documented edge outside the cathedral, steps and roads',async()=>{
+ const {cathedralWestWallPlan,buildCathedralWestWall}=await import('../dist/poste-cathedral.js');
+ const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
+ const free=(x,z)=>!d.buildings.some(o=>insidePolygon(x,z,o.points))&&!roads.some(r=>segmentDistance(x,z,r.a,r.b)<r.width/2+.18);
+ const {createPosteElevation}=await import('../dist/poste-relief.js');
+ const dem=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/elevation-srtm30m.json',import.meta.url)));
+ const p=cathedralWestWallPlan(b,createPosteElevation(dem).groundY,free);
+ assert.ok(p&&p.length>20&&p.length<23);
+ assert.equal(p.points.length,5);
+ assert.equal(cathedralWestWallPlan(b,()=>14,(x,z)=>free(x,z)&&x>15),null);
+ assert.equal(cathedralWestWallPlan({...b,id:'other'},()=>14,free),null);
+ assert.equal(cathedralWestWallPlan(b,()=>NaN,free),null);
+ let objects=0;
+ buildCathedralWestWall(p,(g,m,x,z)=>{
+  assert.ok(free(x,z));
+  assert.ok(g.getAttribute('position').array.every(Number.isFinite));
+  assert.equal(g.getAttribute('position').count,g.getAttribute('uv').count);
+  objects++;g.dispose();
+ });
+ assert.equal(objects,7);
+});
