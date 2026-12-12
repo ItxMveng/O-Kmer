@@ -5,6 +5,7 @@ import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
+import {planCathedralStairs,buildCathedralStairs,stairTriangleHeight,POSTE_CATHEDRAL_STAIR_WAY} from './poste-cathedral-stairs.js';
 import {cathedralPlan,buildPosteCathedral} from './poste-cathedral.js';
 import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
@@ -596,6 +597,32 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    for(const triangle of [[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]]){const a=triangle[0],b=triangle[1],c=triangle[2];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)triangle.reverse();stepEntries.push({triangle,offset:st.top,height:st.top});}
   }
  }
+ const cathedralBuilding=options.posteCathedralSteps&&buildingRecords.find(b=>b.visualStatus==='poste-cathedrale');
+ if(cathedralBuilding){
+  const path=data.roads.find(r=>String(r.id)===POSTE_CATHEDRAL_STAIR_WAY&&r.tags?.highway==='steps');
+  const plan=planCathedralStairs(cathedralBuilding,path,groundY,(x,z)=>{
+   const road=roadLookup(x,z);
+   return (!road||String(road.id)===POSTE_CATHEDRAL_STAIR_WAY)&&!buildingBlocked(x,z,.025);
+  });
+  if(plan){
+   const addSupport=(triangle,heights)=>{
+    const [a,b,c]=triangle;
+    if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0){triangle.reverse();heights.reverse();}
+    stepEntries.push({triangle,offset:Math.max(...heights),heights});
+   };
+   const edges=buildCathedralStairs(plan,groundY,add,addSupport);
+   for(const points of edges) {
+    points.push(points[0]);
+    const xs=points.map(q=>q[0]),zs=points.map(q=>q[1]);
+    const edge={points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
+    for(let ix=Math.floor(edge.minX/size);ix<=Math.floor(edge.maxX/size);ix++)for(let iz=Math.floor(edge.minZ/size);iz<=Math.floor(edge.maxZ/size);iz++){
+     const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(edge);
+    }
+   }
+   cathedralBuilding.cathedralSteps=plan.count;
+   cathedralBuilding.cathedralApproach={center:plan.p.front,width:plan.u1-plan.u0,top:plan.top,low:plan.low};
+  }
+ }
  const stepLookup=createSurfaceIndex(stepEntries);
  const surfaceLookup=createSurfaceIndex(surfaceEntries);
  for(const chunk of chunks.values()){
@@ -608,6 +635,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
 
  const blocked=createBuildingCollider(colliders,size,650);
  const roadSurfaceAt=(x,z)=>{const r=roadLookup(x,z);return r?{...r,roadY:groundY(x,z)+r.offset}:null;};
- const surfaceY=(x,z)=>Math.max(groundY(x,z)+(surfaceLookup(x,z)?.offset||0),stepLookup(x,z)?.height??-Infinity);
+ const surfaceY=(x,z)=>{const entry=stepLookup(x,z);
+  const step=entry?.heights?stairTriangleHeight(entry.triangle,entry.heights,x,z):entry?.height;
+  return Math.max(groundY(x,z)+(surfaceLookup(x,z)?.offset||0),step??-Infinity);};
  return{buildings:buildingRecords,chunks,roadSegments,groundY,surfaceY,surfaceAt:(x,z)=>surfaceLookup(x,z),drapedGeometry,blocked,roadSurfaceAt,diagnostics:{roadTriangles:roadsFinal.length,sidewalkTriangles:sidewalksFinal.length,shoulderTriangles:shouldersFinal.length,stairTreads:stepEntries.length/2,roadBuildingOverlapRemovedM2:Math.round(overlapArea)},update(x,z,range){for(const c of chunks.values())c.group.visible=Math.hypot(c.x-x,c.z-z)<range+size;},nearestRoad};
 }

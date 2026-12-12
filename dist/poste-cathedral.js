@@ -16,7 +16,7 @@ export function cathedralPlan(b){
  const outline=p.map(toLocal);
  if(outline.some(q=>q[1]>.03)||Math.min(...outline.map(q=>q[1]))> -65)return null;
  const roofY=u=>Math.max(EAVES,RIDGE-(RIDGE-EAVES)*Math.abs(u)/(W/2));
- return {front,W,outline,toWorld,roofY,ridge:RIDGE,pylons:[[28.4,-241.8],[54.3,-234.7]]};
+ return {front,W,outline,toWorld,toLocal,roofY,ridge:RIDGE,pylons:[[28.4,-241.8],[54.3,-234.7]]};
 }
 
 function splitAtRidge(a,b){
