@@ -5,6 +5,7 @@ import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
+import {cathedralPlan,buildPosteCathedral} from './poste-cathedral.js';
 import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
@@ -143,11 +144,12 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
   const office=options.posteOffice?officeFrontPlan(b):null;
+  const cathedral=options.posteCathedral?cathedralPlan(b):null;
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
   const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
   const residence=options.posteResidences?residencePlan(b):null;
-  const h=residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const h=cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -164,6 +166,19 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const foundationBottom=baseY-foundation.depth;
   if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
+  if(cathedral){
+   building.visualStatus='poste-cathedrale';
+   const clear=(x,z,r)=>[[-r,-r],[-r,r],[r,r],[r,-r],[0,0]].every(([u,v])=>{
+    const px=x+u,pz=z+v,nearest=roadNearEntrance(px,pz);
+    return !nearest||segmentDistance(px,pz,nearest.a,nearest.b)>nearest.width/2+.08;
+   });
+   const pylons=buildPosteCathedral(cathedral,baseY,groundY,clear,add);
+   for(const {x,z,r,secondX} of pylons)
+    for(const [px,q] of [[x,r],[secondX,.20]])registerSolid({minX:px-q,maxX:px+q,minZ:z-q,maxZ:z+q,
+     points:[[px-q,z-q],[px+q,z-q],[px+q,z+q],[px-q,z+q],[px-q,z-q]]});
+   building.cathedralPylons=pylons.length;
+   continue;
+  }
   if(residence){
    building.visualStatus='poste-residences';
    const q=residence.points,m=materials.residences;

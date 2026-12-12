@@ -1,0 +1,116 @@
+import * as T from 'three';
+import {pilotRoadside} from './poste-pilot.js';
+
+export const POSTE_CATHEDRAL='188702599';
+const EAVES=5.1,RIDGE=24.6;
+const material=(color,roughness=.91)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
+export function cathedralPlan(b){
+ if(String(b?.id)!==POSTE_CATHEDRAL||b.points?.length!==14)return null;
+ const p=b.points.slice(0,-1),[right,left]=[p[7],p[8]];
+ const W=Math.hypot(right[0]-left[0],right[1]-left[1]);
+ if(W<32||W>39)return null;
+ const front=[(left[0]+right[0])/2,(left[1]+right[1])/2];
+ const tx=(right[0]-left[0])/W,tz=(right[1]-left[1])/W;
+ const toLocal=([x,z])=>[(x-front[0])*tx+(z-front[1])*tz,-(x-front[0])*tz+(z-front[1])*tx];
+ const toWorld=(u,v)=>[front[0]+tx*u-tz*v,front[1]+tz*u+tx*v];
+ const outline=p.map(toLocal);
+ if(outline.some(q=>q[1]>.03)||Math.min(...outline.map(q=>q[1]))> -65)return null;
+ const roofY=u=>Math.max(EAVES,RIDGE-(RIDGE-EAVES)*Math.abs(u)/(W/2));
+ return {front,W,outline,toWorld,roofY,ridge:RIDGE,pylons:[[28.4,-241.8],[54.3,-234.7]]};
+}
+
+function splitAtRidge(a,b){
+ return a[0]*b[0]< -1e-7?[a,[0,a[1]+(b[1]-a[1])*(-a[0]/(b[0]-a[0]))],b]:[a,b];
+}
+function half(outline,side){
+ const pts=[];
+ for(let i=0;i<outline.length;i++){
+  const a=outline[i],b=outline[(i+1)%outline.length];
+  if(a[0]*side>=0)pts.push(a);
+  const c=splitAtRidge(a,b);
+  if(c.length===3)pts.push(c[1]);
+ }
+ return pts;
+}
+
+export function buildPosteCathedral(p,baseY,groundY,clear,add){
+ const m={stone:material('#dcd6c7'),brick:material('#6a3933'),dark:material('#2f2625'),roof:material('#765043'),metal:material('#353738'),glass:material('#344650',.44)};
+ const W=p.W,local=(a)=>{const [x,z]=p.toWorld(a[0],a[2]);return [x,baseY+a[1],z];};
+ const surface=(verts,mat)=>{
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(local),3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(verts.flatMap(([u,y,v])=>[u*.24,(v+y)*.24]),2));g.computeVertexNormals();
+  add(g,mat,...p.front);
+ };
+ const quad=(a,b,c,d,mat)=>surface([a,b,c,a,c,d],mat);
+ const angle=Math.atan2(-(p.toWorld(1,0)[1]-p.front[1]),p.toWorld(1,0)[0]-p.front[0]);
+ const box=(u,y,v,w,h,d,m0)=>{
+  const g=new T.BoxGeometry(w,h,d);g.rotateY(angle);g.translate(...local([u,y,v]));add(g,m0,...p.front);
+ };
+ const beam=(a,b,r,mat,sides=8)=>{
+  const A=new T.Vector3(...a),B=new T.Vector3(...b),D=B.clone().sub(A);
+  if(D.length()<.05)return;
+  const g=new T.CylinderGeometry(r,r,D.length(),sides);
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),D.normalize()));
+  g.translate(...A.clone().lerp(B,.5).toArray());add(g,mat,...p.front);
+ };
+ const localBeam=(a,b,r,mat)=>beam(local(a),local(b),r,mat);
+ for(let i=0;i<p.outline.length;i++){
+  const a=p.outline[i],b=p.outline[(i+1)%p.outline.length];
+  const points=splitAtRidge(a,b);
+  for(let j=1;j<points.length;j++){
+   const [u,v]=points[j-1],[x,z]=points[j],front=Math.abs(v)+Math.abs(z)<.08;
+   quad([u,0,v],[x,0,z],[x,p.roofY(x),z],[u,p.roofY(u),v],front?m.brick:m.stone);
+  }
+ }
+ for(const s of [-1,1]){
+  const face=half(p.outline,s);
+  const tris=T.ShapeUtils.triangulateShape(face.map(a=>new T.Vector2(...a)),[]);
+  surface(tris.flatMap(t=>t.map(i=>[face[i][0],p.roofY(face[i][0]),face[i][1]])),m.roof);
+  const u=s*(W/2+.24);
+  quad([0,RIDGE-.45,.26],[u,EAVES-.58,.26],[u,EAVES+.19,.26],[0,RIDGE+.42,.26],m.stone);
+  quad([0,RIDGE+.42,.26],[u,EAVES+.19,.26],[u,EAVES+.19,-2.05],[0,RIDGE+.42,-2.05],m.roof);
+ }
+ const bay=(u,h,w)=>{
+  const y0=5.1,y1=h-1.6,v=.105;
+  const verts=[[u-w/2,y0,v],[u+w/2,y0,v],[u+w/2,y1,v],[u+w*.30,h-.50,v],[u,h,v],[u-w*.30,h-.50,v],[u-w/2,y1,v]];
+  surface(T.ShapeUtils.triangulateShape(verts.map(([x,y])=>new T.Vector2(x,y)),[]).flatMap(t=>t.map(i=>verts[i])),m.glass);
+  verts.forEach((a,i)=>localBeam(a,verts[(i+1)%verts.length],.095,m.stone));
+  for(let x=-.3;x<=.35;x+=.15)box(u+x*w,(y0+y1)/2,.136,.045,y1-y0,.022,m.stone);
+  for(let y=y0+.38;y<y1;y+=.56)box(u,y,.137,w,.043,.030,m.stone);
+ };
+ bay(0,20.2,2.52);bay(-4.1,15.9,2.2);bay(4.1,15.9,2.2);
+ for(const a of [-.87,-.59,-.34,-.12,.12,.34,.59,.87]){
+  const u=a*W/2;
+  localBeam([u,.12,.48],[u,p.roofY(u)-.32,.48],a*a<.2?.37:.32,m.stone);
+  localBeam([u,.03,.49],[u,1.05,.49],.38,m.brick);
+ }
+ for(const u of [-4.3,0,4.3])box(u,1.45,.12,3.2,2.9,.12,m.dark);
+ if([-7,0,7].every(u=>clear(...p.toWorld(u,2.8),.30))){
+  box(0,4.55,1.38,15.0,.38,3.0,m.stone);
+  for(const u of [-6.6,-2.2,2.2,6.6])localBeam([u,.06,2.49],[u,4.49,2.49],.29,m.stone);
+ }
+ const towers=[];
+ for(const [x,z] of p.pylons){
+  const dx=x<p.front[0]?1:-1;
+  if(!clear(x,z,1.32)||!clear(x+dx*1.95,z,.30))continue;
+  const y=groundY(x,z);
+  beam([x,y,z],[x,y+29.7,z],.41,m.stone,12);
+  beam([x+dx*1.95,y,z],[x+dx*1.95,y+27.1,z],.13,m.metal);
+  for(let k=0;k<8;k++){
+   const a=y+1.6+k*3.21;
+   beam([x+dx*.22,a,z],[x+dx*1.92,a+2.17,z],.083,m.metal);
+   beam([x+dx*.22,a+2.17,z],[x+dx*1.92,a+2.17,z],.067,m.metal);
+   if(k%2===0)beam([x,a+1,z],[x,a+1.16,z],.98,m.stone,14);
+  }
+  beam([x,y+29.1,z],[x,y+31.0,z],.046,m.metal);
+  beam([x-.83,y+30.36,z],[x+.83,y+30.36,z],.043,m.metal);
+  towers.push({x,z,r:.65,secondX:x+dx*1.95});
+ }
+ return towers;
+}
+
+export function cathedralCamera(world){
+ if(!world.buildings.some(b=>String(b.id)===POSTE_CATHEDRAL))return null;
+ const p=pilotRoadside(world,[30,-194],{maxDistance:24})??pilotRoadside(world,[58,-199],{maxDistance:30});
+ return p?{x:p.x,z:p.z,eye:1.75,targetX:42,targetZ:-249,rise:12.1,fov:47}:null;
+}
