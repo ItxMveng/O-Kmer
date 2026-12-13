@@ -43,7 +43,22 @@ export function cathedralPorchPlan(){
  return {edge,columns,y:4.55,depth:.34};
 }
 
-export function buildPosteCathedral(p,baseY,groundY,clear,add,{porch=false,clearOverSteps=clear,status={}}={}){
+// The two mapped projections support the transverse tiled roofs and the
+// clerestory at their ends. Heights are visual estimates, not survey data.
+export function cathedralTransepts(p){
+ if(!p?.outline||p.outline.length!==13)return [];
+ return [-1,1].flatMap(sign=>{
+  const wing=p.outline.filter(([u])=>sign*u>20);
+  if(wing.length!==2)return [];
+  const [rear,front]=wing.map(q=>q[1]).sort((a,b)=>a-b);
+  if(front-rear<17||front-rear>22)return [];
+  const end=sign*Math.min(...wing.map(q=>sign*q[0]));
+  const mid=(rear+front)/2,eave=8.05,ridge=13.7;
+  return [{end,sign,rear,front,mid,eave,ridge,inner:sign*7.7}];
+ });
+}
+
+export function buildPosteCathedral(p,baseY,groundY,clear,add,{porch=false,transept=false,clearOverSteps=clear,status={}}={}){
  const m={stone:material('#dcd6c7'),brick:material('#6a3933'),dark:material('#2f2625'),roof:material('#765043'),metal:material('#353738'),glass:material('#344650',.44),porchRoof:material('#a49279'),porchEdge:material('#8e8477')};
  const W=p.W,local=(a)=>{const [x,z]=p.toWorld(a[0],a[2]);return [x,baseY+a[1],z];};
  const surface=(verts,mat)=>{
@@ -79,6 +94,29 @@ export function buildPosteCathedral(p,baseY,groundY,clear,add,{porch=false,clear
   const u=s*(W/2+.24);
   quad([0,RIDGE-.45,.26],[u,EAVES-.58,.26],[u,EAVES+.19,.26],[0,RIDGE+.42,.26],m.stone);
   quad([0,RIDGE+.42,.26],[u,EAVES+.19,.26],[u,EAVES+.19,-2.05],[0,RIDGE+.42,-2.05],m.roof);
+ }
+ const wings=transept?cathedralTransepts(p):[];
+ status.transepts=wings.length;
+ for(const {end,sign,rear,front,mid,eave,ridge,inner} of wings){
+  const over=end+sign*.44,f=front+.4,r=rear-.4;
+  quad([inner,ridge,mid],[over,ridge,mid],[over,eave,f],[inner,eave,f],m.roof);
+  quad([inner,eave,r],[over,eave,r],[over,ridge,mid],[inner,ridge,mid],m.roof);
+  quad([end,EAVES-.02,rear],[end,EAVES-.02,front],[end,eave,front],[end,eave,rear],m.stone);
+  surface([[end,eave,rear],[end,eave,front],[end,ridge,mid]],m.stone);
+  // Upper strip of narrow openings under the tiled gable, not on the
+  // documentary-poor ground-level flanks.
+  const u=end+sign*.019;
+  for(let i=0;i<19;i++){
+   const v=rear+(i+.85)*(front-rear)/20;
+   const h=Math.min(3.35,.20+2*(ridge-eave)*Math.min(v-rear,front-v)/(front-rear));
+   if(h<.5)continue;
+   const y=eave-.8;
+   quad([u,y,v],[u,y,v+.56],[u,y+h,v+.56],[u,y+h,v],m.glass);
+  }
+  for(const v of [rear,front]){
+   const join=sign*(p.W/2-.16);
+   quad([join,EAVES-.06,v],[end,EAVES-.06,v],[end,eave,v],[join,eave,v],m.stone);
+  }
  }
  const bay=(u,h,w)=>{
   const y0=5.1,y1=h-1.6,v=.105;
@@ -184,4 +222,10 @@ export function cathedralWestWallCamera(world){
  if(!world.buildings.some(b=>String(b.id)===POSTE_CATHEDRAL))return null;
  const p=pilotRoadside(world,[-5,-217],{roadId:'614502824',maxDistance:23});
  return p?{x:p.x,z:p.z,eye:3.0,targetX:22,targetZ:-249,rise:3.1,fov:48}:null;
+}
+
+export function cathedralTranseptCamera(world){
+ if(!world.buildings.some(b=>String(b.id)===POSTE_CATHEDRAL))return null;
+ const p=pilotRoadside(world,[121,-305],{roadId:'682805745',maxDistance:23});
+ return p?{x:p.x,z:p.z,eye:17,targetX:74,targetZ:-292,rise:11,fov:43}:null;
 }

@@ -179,7 +179,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     return !nearest||segmentDistance(px,pz,nearest.a,nearest.b)>nearest.width/2+.08;
    });
    const status={};
-   const pylons=buildPosteCathedral(cathedral,baseY,groundY,clear,add,{porch:options.posteCathedralPorch,clearOverSteps,status});
+   const pylons=buildPosteCathedral(cathedral,baseY,groundY,clear,add,{porch:options.posteCathedralPorch,transept:options.posteCathedralTransept,clearOverSteps,status});
+   building.cathedralTransepts=status.transepts??0;
    building.cathedralPorch=!!status.roundedPorch;
    for(const {x,z,r,secondX} of pylons)
     for(const [px,q] of [[x,r],[secondX,.20]])registerSolid({minX:px-q,maxX:px+q,minZ:z-q,maxZ:z+q,

@@ -73,3 +73,19 @@ test('the west retaining wall occupies only the documented edge outside the cath
  });
  assert.equal(objects,7);
 });
+
+test('the raised transept roofs are anchored to the two mapped lateral projections',async()=>{
+ const {cathedralTransepts}=await import('../dist/poste-cathedral.js');
+ const p=cathedralPlan(b),wings=cathedralTransepts(p);
+ assert.equal(wings.length,2);
+ for(const a of wings){
+  assert.ok(a.front< -50&&a.rear> -77&&a.end*a.sign>21);
+  assert.ok(p.roofY(a.inner)>a.ridge&&a.ridge<p.ridge);
+  assert.ok(a.eave>p.roofY(a.end));
+ }
+ const result={};
+ const allocate=g=>{assert.equal(g.getAttribute('position').count,g.getAttribute('uv').count);g.dispose();};
+ const towers=buildPosteCathedral(p,6,()=>5,()=>true,allocate,{transept:true,status:result});
+ assert.equal(result.transepts,2);
+ assert.equal(towers.length,2);
+});
