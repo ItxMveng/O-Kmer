@@ -61,3 +61,16 @@ test('the four PTT canopy posts retain their axes and leave the entrance gap ope
  assert.ok(Math.hypot(piers[1].x-piers[2].x,piers[1].z-piers[2].z)-.5>3);
  assert.deepEqual(officeCanopyPiers(null),[]);
 });
+
+test('the two short PTT perron rails leave the full stair width and yield to occupied space',async()=>{
+ const {officePerronRails,buildOfficePerronRails}=await import('../dist/poste-office.js');
+ const p=officeFrontPlan(b);
+ const runs=officePerronRails(p,()=>1,()=>true);
+ assert.equal(runs.length,2);
+ for(const posts of runs)assert.ok(posts.every(([x,y,z])=>
+  Math.abs((x-p.x)*(-p.nz)+(z-p.z)*p.nx)>5.85&&y===1.04));
+ assert.deepEqual(officePerronRails(p,()=>1,()=>false),[]);
+ let count=0;
+ buildOfficePerronRails(runs,g=>{assert.equal(g.getAttribute('position').count,g.getAttribute('uv').count);count++;g.dispose();});
+ assert.equal(count,42);
+});

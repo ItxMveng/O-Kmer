@@ -191,3 +191,37 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true}={}
  }
  return root;
 }
+
+// Short portions visible beside the perron in the 2023 and 2024 publications.
+// Do not fill the obscured ends or draw a fence across the doors.
+export function officePerronRails(p,ground,free){
+ if(!p||p.total<50)return [];
+ return [[-14.2,-7.2],[7.2,14.2]].flatMap(([a,b])=>{
+  const at=t=>{
+   const f=p.at(p.center+a+t*(b-a));
+   return [f.x+f.nx*2.35,f.z+f.nz*2.35];
+  };
+  if(!Array.from({length:29},(_,i)=>at(i/28)).every(([x,z])=>{
+   const lateral=(x-p.x)*(-p.nz)+(z-p.z)*p.nx;
+   return Math.abs(lateral)>5.85&&free(x,z,.13)&&Number.isFinite(ground(x,z));
+  }))return [];
+  const posts=Array.from({length:6},(_,i)=>{const [x,z]=at(i/5);return [x,ground(x,z)+.04,z];});
+  return [posts];
+ });
+}
+
+export function buildOfficePerronRails(runs,add){
+ const mat=material('#484741');
+ const bar=(a,b,w,depth)=>{
+  const A=new T.Vector3(...a),B=new T.Vector3(...b),D=B.clone().sub(A);
+  const g=new T.BoxGeometry(w,D.length(),depth);
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),D.normalize()));
+  const c=A.lerp(B,.5);g.translate(c.x,c.y,c.z);add(g,mat,c.x,c.z);
+ };
+ const up=([x,y,z],h)=>[x,y+h,z];
+ for(const run of runs){
+  run.forEach(a=>bar(a,up(a,.98),.067,.067));
+  for(let i=1;i<run.length;i++)for(const h of [.31,.63,.94])
+   bar(up(run[i-1],h),up(run[i],h),.038,.036);
+ }
+}

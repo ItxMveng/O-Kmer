@@ -8,7 +8,7 @@ import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
 import {planCathedralStairs,buildCathedralStairs,stairTriangleHeight,POSTE_CATHEDRAL_STAIR_WAY} from './poste-cathedral-stairs.js';
 import {cathedralPlan,buildPosteCathedral,cathedralWestWallPlan,buildCathedralWestWall} from './poste-cathedral.js';
 import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
-import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
+import {officeFrontPlan,addOfficeFront,officePerronRails,buildOfficePerronRails,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
@@ -615,6 +615,25 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    if(entry.width){const face=st.depth/2-.022;rect(w-.035,.021,.047,x+nx*face,st.top+.012,z+nz*face,materials.posteTile.nosing,angle);}
    for(const triangle of [[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]]){const a=triangle[0],b=triangle[1],c=triangle[2];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)triangle.reverse();stepEntries.push({triangle,offset:st.top,height:st.top});}
   }
+ }
+ const postOffice=options.posteOfficeRails&&buildingRecords.find(b=>b.visualStatus==='poste-historical-front');
+ if(postOffice){
+  const verge=createSurfaceIndex(surfaceEntries);
+  const runs=officePerronRails(officeFrontPlan(postOffice),groundY,(x,z,r)=>
+   [[-r,-r],[-r,r],[r,-r],[r,r],[0,0]].every(([u,v])=>{
+    const a=x+u,b=z+v;
+    return !roadLookup(a,b)&&!verge(a,b)?.sidewalk&&!buildingBlocked(a,b,.02);
+   }));
+  buildOfficePerronRails(runs,add);
+  for(const run of runs)for(let i=1;i<run.length;i++){
+   const [ax,,az]=run[i-1],[bx,,bz]=run[i],len=Math.hypot(bx-ax,bz-az),u=(az-bz)*.055/len,v=(bx-ax)*.055/len;
+   const points=[[ax+u,az+v],[bx+u,bz+v],[bx-u,bz-v],[ax-u,az-v],[ax+u,az+v]];
+   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),o={points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
+   for(let ix=Math.floor(o.minX/size);ix<=Math.floor(o.maxX/size);ix++)for(let iz=Math.floor(o.minZ/size);iz<=Math.floor(o.maxZ/size);iz++){
+    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(o);
+   }
+  }
+  postOffice.perronRails=runs.length;
  }
  const cathedralBuilding=options.posteCathedralSteps&&buildingRecords.find(b=>b.visualStatus==='poste-cathedrale');
  if(cathedralBuilding){
