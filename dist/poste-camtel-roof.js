@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {insidePolygon} from './world-math.js';
+import {camtelPorchPlan} from './poste-camtel-porch.js';
 import {POSTE_BUILDINGS} from './poste-facades.js';
 
 export function camtelRoofPlan(buildings){
@@ -12,18 +13,18 @@ export function camtelRoofPlan(buildings){
 }
 
 // Position the two wordmarks along the existing east-facing roof edges.
-export function camtelRoofSigns(buildings){
+export function camtelRoofSigns(buildings,hasPorch=false){
  const b=buildings.find(b=>String(b.id)===POSTE_BUILDINGS.camtel);
  if(!b?.points||!Number.isFinite(b.baseY)||!(b.h>35))return [];
- const signs=[];
- for(const [i,j,ratio,mark] of [[16,17,.62,true],[3,4,.88,false]]){
+ const signs=[],roof=hasPorch?camtelPorchPlan(b)?.core:null;
+ for(const [i,j,ratio,mark] of [[16,17,.62,true],roof?[19,10,.49,false]:[3,4,.88,false]]){
   const a=b.points[i],p=b.points[j];if(!a||!p)continue;
   const dx=p[0]-a[0],dz=p[1]-a[1],length=Math.hypot(dx,dz);
   if(length<8)continue;
   const x=(a[0]+p[0])/2,z=(a[1]+p[1])/2,ux=dx/length,uz=dz/length;
-  const k=insidePolygon(x-uz*.55,z+ux*.55,b.points)?1:-1;
+  const k=insidePolygon(x-uz*.55,z+ux*.55,roof??b.points)?1:-1;
   const rx=x-k*uz*.55,rz=z+k*ux*.55,width=length*ratio;
-  if(![-.49,0,.49].every(t=>insidePolygon(rx+t*width*ux,rz+t*width*uz,b.points)))continue;
+  if(![-.49,0,.49].every(t=>insidePolygon(rx+t*width*ux,rz+t*width*uz,roof??b.points)))continue;
   signs.push({x:rx,z:rz,y:b.baseY+b.h,width,height:1.85,angle:Math.atan2(k*uz,-k*ux),mark});
  }
  return signs;

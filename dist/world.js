@@ -1,3 +1,4 @@
+import {camtelPorchPlan} from './poste-camtel-porch.js';
 import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
 import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
 import {OFFICE_SIDEWALK_WAYS,rightSideOfWay} from './poste-office-apron.js';
@@ -413,12 +414,13 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   if(office)building.visualStatus='poste-historical-front';
   const wallMat=office?materials.posteTile.wall:design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
   const roofMat=office?materials.posteTile.roof:design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
-  for(let i=0;i<p.length-1;i++){
-   const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
+  const visual=options.posteCamtelPorch&&design?.kind==='camtel'?(camtelPorchPlan(building)?.core??p):p;
+  for(let i=0;i<visual.length-1;i++){
+   const a=visual[i],end=visual[i+1];wall(a,end,baseY,h,wallMat);
    if(office)continue;
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
-   const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
+   const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,visual)?-1:1;
    if(design){
     for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){
      const t=m.along/len;
@@ -480,7 +482,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    rect(len,.15,.16,(a[0]+end[0])/2,baseY+h+.04,(a[1]+end[1])/2,roofMat,angle);
    rect(len,.25,.12,(a[0]+end[0])/2,baseY+.12,(a[1]+end[1])/2,materials.concrete,angle);
   }
-  const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),roof=new T.ShapeGeometry(shape);
+  const shape=new T.Shape(visual.map(([x,z])=>new T.Vector2(x,-z))),roof=new T.ShapeGeometry(shape);
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
