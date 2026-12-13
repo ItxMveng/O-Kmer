@@ -35,7 +35,7 @@ import {addPosteDetails} from './poste-details.js';
 import {posteIslandSignPlan,posteIslandSignCamera,addPosteIslandSigns} from './poste-island-signs.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
-import {addPostePedestrian,posteZebraCamera,POSTE_OTHER_BANK,posteOtherBankCamera} from './poste-pedestrian.js';
+import {addPostePedestrian,posteZebraCamera,POSTE_OTHER_BANK,posteOtherBankCamera,posteIslandTipCamera} from './poste-pedestrian.js';
 import {addCaaApron,caaApronCamera} from './poste-caa-apron.js';
 import {addCamtelRoof,camtelRoofPlan,addCamtelRoofSigns,camtelRoofSigns} from './poste-camtel-roof.js';
 import {addCaaFront,caaFrontPlan,caaPhotoCamera} from './poste-caa-front.js';
@@ -100,7 +100,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','panneaux-ilot','poste','perron-ptt','emergence','socle-emergence','aile-emergence','terrasse-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','emergence','socle-emergence','aile-emergence','terrasse-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -947,11 +947,13 @@ async function init(){
   }
   if(artEnabled&&photoParams.get('vue')==='passage')posteFrame=posteZebraCamera(world)??posteFrame;
   if(artEnabled&&photoParams.get('bordures')!=='avant'){
+   if(photoParams.get('vue')==='pointe-ilot')posteFrame=posteIslandTipCamera(world)??posteFrame;
    if(photoParams.get('vue')==='rive-opposee')posteFrame=posteOtherBankCamera(world)??posteFrame;
    const pedAreas=gardenEnabled?[...gardenAreas,...landscapeData.areas.filter(a=>String(a.id)===POSTE_OTHER_BANK)]:gardenAreas;
    const ped=addPostePedestrian(scene,world,pedAreas,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])],
-    {layeredRim:photoParams.get('rive-ilot')!=='avant',otherBank:photoParams.get('rive-opposee')!=='avant'});
+    {layeredRim:photoParams.get('rive-ilot')!=='avant',otherBank:photoParams.get('rive-opposee')!=='avant',tip:photoParams.get('pointe-ilot')!=='avant'});
    $('scene').dataset.posteOtherBank=String(ped.otherBank);
+   $('scene').dataset.posteIslandTip=String(ped.tip);
    $('scene').dataset.posteIslandRim=String(ped.rim);
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
    $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});

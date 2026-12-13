@@ -69,3 +69,18 @@ test('the opposite bank only treats the documented straight edge of the southwes
  assert.equal(planPostePedestrian({...world,roadSurfaceAt:(x,z)=>distance(x,z)>.55?{id:'other',paved:true}:null},[a]).islandRim.length,0);
  assert.ok(planPostePedestrian(world,[a],[{x:-15,z:-66}]).islandRim.length<plan.islandRim.length);
 });
+
+test('the tip configuration adds only the exterior east approach to the sign, without dressing the opposite bank',()=>{
+ const data=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/landscape.json',import.meta.url)));
+ const a=data.areas.find(o=>String(o.id)==='221836650');
+ const world={roadSegments:[],roadSurfaceAt:(x,z)=>x+z*.55> -4&&x>31?{id:'35811035',paved:true}:null,blocked:()=>false};
+ const base=planPostePedestrian(world,[a]),now=planPostePedestrian(world,[a],[],{tip:true});
+ const tip=now.islandRim.filter(r=>r.tip);
+ assert.ok(tip.length>0);
+ assert.deepEqual(now.islandRim.filter(r=>!r.tip),base.islandRim);
+ assert.deepEqual(now.curbs,base.curbs);
+ for(const {band,u,v,lip} of tip){
+  assert.ok((u[1]+v[1])/2> -82&&Math.min(u[0],v[0])>=31);
+  assert.ok([...band,...lip].every(p=>!world.roadSurfaceAt(...p)));
+ }
+});

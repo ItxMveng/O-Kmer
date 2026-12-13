@@ -12,13 +12,17 @@ const savedCenter=[26,-107];
 // Only the exposed island arc in the November 2026 photos. Keep other
 // banks unchanged until we can see the same layered curb there.
 const exposedIslandArc=([x,z])=>x>=34&&z>=-113&&z<=-82;
+// Only the visible continuation between the outer curve and the south tip.
+// Do not dress the long bank facing the central through lanes.
+const outerTip=(p,q,[x,z])=>p[0]>=31&&q[0]>=31&&x>=31&&z> -82&&z< -72
+ &&Math.abs(p[0]-q[0])<8;
 export const POSTE_OTHER_BANK='583753616';
 // Only the straight part toward the central lanes, between both ends where
 // the curb disappears behind landscaping and passing traffic.
 const oppositeBank=(p,q,[x,z])=>gap(p,q)>30&&x>=-27&&x<=.5&&z>=-80&&z<=-54;
 
 
-export function planPostePedestrian(world,areas,protectedSites=[]){
+export function planPostePedestrian(world,areas,protectedSites=[],{tip=false}={}){
  const curbs=[],rail=[],zebra=[],islandRim=[];
  const roadside=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.11);
  const safe=([x,z])=>!protectedSites.some(p=>Math.hypot(p.x-x,p.z-z)<2.9);
@@ -53,7 +57,8 @@ export function planPostePedestrian(world,areas,protectedSites=[]){
       (!world.surfaceY||world.surfaceY(...p)-world.groundY(...p)<.17)))
       islandRim.push({band,lip:null,curb,u,v});
     }
-    if(primary&&exposedIslandArc(m)){
+    const onTip=primary&&tip&&outerTip(p,q,m);
+    if(primary&&(exposedIslandArc(m)||onTip)){
      // Find the actual painted asphalt boundary on each outward ray. The
      // existing curb remains the white lawn-side lip, not the roadside curb.
      function toRoad(k){
@@ -79,7 +84,7 @@ export function planPostePedestrian(world,areas,protectedSites=[]){
       const samples=[...band,...lip,shift(m,y+.12),shift(m,(y+off)/2),shift(m,off)];
       if(samples.every(p=>roadside(p)&&safe(p)&&
        (!world.surfaceY||world.surfaceY(...p)-world.groundY(...p)<.17)))
-       islandRim.push({band,lip,curb,u,v});
+       islandRim.push({band,lip,curb,u,v,tip:onTip});
      }
     }
    }
@@ -96,7 +101,7 @@ export function planPostePedestrian(world,areas,protectedSites=[]){
   const sample=q=>[0,.25,.5,.75,1].flatMap(t=>[0,.25,.5,.75,1].map(u=>lerp(lerp(q[0],q[1],t),lerp(q[3],q[2],t),u)));
   if([...sample(band),...sample(lip)].every(p=>roadside(p)&&safe(p)&&
    (!world.surfaceY||world.surfaceY(...p)-world.groundY(...p)<.17)))
-   rimJoins.push({band,lip,curb:a.curb});
+   rimJoins.push({band,lip,curb:a.curb,tip:a.tip||b.tip});
  }
 
  // The January view shows low crossed railing behind the island, not around
@@ -147,8 +152,8 @@ export function posteOtherBankCamera(world){
  return null;
 }
 
-export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=true,otherBank=true}={}){
- const plan=planPostePedestrian(world,areas,protectedSites);
+export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=true,otherBank=true,tip=true}={}){
+ const plan=planPostePedestrian(world,areas,protectedSites,{tip});
  const curbTop=[],curbWhite=[],curbRed=[],bars=[],rimTop=[],rimWhite=[],rimRed=[];
  const v=([x,z],h)=>[x,world.surfaceY(x,z)+h,z];
  const at=([x,z],h)=>[x,world.groundY(x,z)+h,z];
@@ -212,6 +217,14 @@ export function addPostePedestrian(scene,world,areas,protectedSites,{layeredRim=
  }
  const rim=plan.islandRim.filter(r=>!r.curb.opposite).length;
  return {curbs:plan.curbs.filter(r=>!r.opposite||treated.has(r)).length,rails:plan.rail.length,stripes:plan.zebra.length,
-  rim:layeredRim?rim:0,otherBank:otherBank?plan.islandRim.length-rim:0,
+  rim:layeredRim?rim:0,tip:layeredRim?plan.islandRim.filter(r=>r.tip).length:0,otherBank:otherBank?plan.islandRim.length-rim:0,
   blocked:(x,z,r=.35)=>plan.rail.some(q=>segmentDistance(x,z,q.a,q.b)<r+.06)};
+}
+
+export function posteIslandTipCamera(world){
+ for(const [x,z] of [[49,-53],[45,-53],[57,-56],[52,-57]]){
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.4))
+   return {x,z,eye:5.8,targetX:35,targetZ:-82,rise:.2,fov:36};
+ }
+ return null;
 }
