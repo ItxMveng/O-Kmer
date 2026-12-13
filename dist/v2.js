@@ -37,6 +37,7 @@ import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garde
 import {addPosteStands} from './poste-street.js';
 import {addPostePedestrian,posteZebraCamera,POSTE_OTHER_BANK,posteOtherBankCamera,posteIslandTipCamera} from './poste-pedestrian.js';
 import {addCaaApron,caaApronCamera} from './poste-caa-apron.js';
+import {addCamtelCourt,camtelCourtCamera} from './poste-camtel-court.js';
 import {camtelPorchPlan,camtelPorchCamera,addCamtelPorch} from './poste-camtel-porch.js';
 import {addCamtelRoof,camtelRoofPlan,addCamtelRoofSigns,camtelRoofSigns} from './poste-camtel-roof.js';
 import {addCaaFront,caaFrontPlan,caaPhotoCamera} from './poste-caa-front.js';
@@ -101,7 +102,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','emergence','socle-emergence','aile-emergence','terrasse-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','emergence','socle-emergence','aile-emergence','terrasse-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','parvis-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -978,6 +979,9 @@ async function init(){
    if(photoParams.get('vue')==='porche-camtel')posteFrame=camtelPorchCamera(world,porch)??posteFrame;
    const porchColumns=camtelPorchEnabled?addCamtelPorch(scene,porch):0;
    $('scene').dataset.camtelPorch=String(porchColumns);
+   if(photoParams.get('vue')==='parvis-tour-camtel')posteFrame=camtelCourtCamera(world,porch)??posteFrame;
+   const towerCourt=porchColumns&&photoParams.get('parvis-tour-camtel')!=='avant'?addCamtelCourt(scene,world,porch,sidewalkTex):null;
+   $('scene').dataset.camtelTowerCourt=String(towerCourt?.stone.length??0);
    const roof=camtelRoofEnabled?addCamtelRoof(scene,camtelRoofPlan(world.buildings)):null;
    $('scene').dataset.camtelRoof=JSON.stringify(roof);
    const roofSigns=roof&&photoParams.get('enseigne-camtel')!=='avant'?addCamtelRoofSigns(scene,camtelRoofSigns(world.buildings,!!porchColumns)):0;
