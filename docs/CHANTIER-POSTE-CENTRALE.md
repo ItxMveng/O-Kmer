@@ -11,9 +11,9 @@ Travail sur `prototype/poste-centrale` uniquement. La branche principale, Vercel
 | 3. Façade et abords de la Poste | Façade PTT reconstruite d'après deux photos. Le perron suit le terrain du jeu. | Confirmer les abords latéraux, les garde-corps et le relief à hauteur de rue. |
 | 4. Boulevard du 20 Mai, côté Moulin et pharmacie | Moulin comparé à sa vraie photo ; pavage raccordé sur le côté visible. | Rechercher une vue de l'autre côté et de la pharmacie. Le fond indéterminé ne doit pas être présenté comme fidèle. |
 | 5. Ambiance et validation d'ensemble | Taxis, étals et passants déjà présents dans le pilote. | Essai en mouvement et contrôle des volumes, des angles, du trafic et de la lisibilité à hauteur de joueur. |
-| 6. Extension de rue en rue | À ouvrir après la revue du cœur. | Partir du carrefour et aller jusqu'au premier repère identifiable par rue. Commencer par le boulevard du 20 Mai, puis vérifier les raccords OSM côté avenue Ahmadou Ahidjo, avenue Mgr François Xavier Vogt et rue Many Ewondo avant de traiter leurs sections. |
+| 6. Extension de rue en rue | À ouvrir après la revue du cœur. | Suivre le [contrôle 360°, puis 1 km et 2 km](POSTE-CENTRALE-360.md) : les deux côtés de chaque voie, une voie à la fois, depuis la Poste. |
 
-Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour chaque lot, conserver photo réelle et source, dater la référence lorsque c'est possible, distinguer les détails visibles des interprétations, contrôler la circulation et les points jouables. Une zone bloquée par les images n'empêche pas de commencer une autre zone documentée. Ne pas élargir le périmètre au-delà du premier repère par voie sans un bilan du pilote.
+Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour chaque lot, conserver photo réelle et source, dater la référence lorsque c'est possible, distinguer les détails visibles des interprétations, contrôler la circulation et les points jouables. Une zone bloquée par les images n'empêche pas de commencer une autre zone documentée. Ne pas passer à 2 km tant que toutes les sorties ne sont pas couvertes sur leur premier kilomètre.
 
 ## Lot du 8 décembre : aile basse de Camtel
 
@@ -450,3 +450,10 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La bande rejoint la portion précédente sur le bord extérieur du terre-plein 221836650. Le rendu suit le bord de l’asphalte déjà modélisé et s’arrête si la voie rencontrée change ou si le raccord n’est pas dégagé. Aucune modification du domaine roulant, aucun franchissement ajouté et aucun prolongement sur la troisième rive. La largeur reste une estimation.
 - Comparaison à caméra fixe : `?sector=poste-centrale&vue=pointe-ilot`, ajouter `&pointe-ilot=avant` pour voir seulement la rive précédente.
 - L’[article de L’Étudiant, p. 5, publié en août 2025](https://www.journaletudiant.com/wp-content/uploads/2025/08/LETUDIANT_N%C2%B0239_du_Mercredi_06_Aout_20251.pdf#page=5) montre à gauche des feux près d’Émergence et une flèche directionnelle à part. La photo à droite n’est pas géolocalisée par la page ; ni les phases de feux ni un emplacement plus précis ne sont déduits.
+
+
+## 13 décembre 2026 : galerie de l’étage PTT côté Émergence
+
+- L’[aperçu photographique de Franck Amana](https://app.newsstand-online.com/photos/16), prise de vue non datée, montre quatre poteaux bleus devant le fond de la galerie, une grille latérale en retrait et une dalle claire qui fait saillie. La [vue de rue de Jean-Paul Mbia publiée par Le360 Afrique en décembre 2024](https://afrique.le360.ma/societe/cameroun-la-capitale-politique-yaounde-a-135-ans_GLIVI3R3OVHRJLKOQ2FHK5WZPY/) confirme le débord et la dissociation des poteaux et du fond. Aucun visuel commercial n'est inclus dans le jeu.
+- La galerie est désormais représentée par un débord et des poteaux en avant du fond, plutôt que par une rangée répétitive de petites fenêtres. Les dimensions sont estimées, l'étage reste un décor extérieur et seule l’aile visible côté Émergence change. La face opposée et le raccord arrière restent à documenter. L’emprise, le parvis, le perron et la chaussée ne changent pas.
+- Même cadrage dans le jeu : `/?sector=poste-centrale&vue=galerie-ptt` ; ajouter `&galerie-ptt=avant` pour retrouver l’ancienne galerie. `F8` restaure la marche.

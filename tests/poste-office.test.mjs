@@ -74,3 +74,14 @@ test('the two short PTT perron rails leave the full stair width and yield to occ
  buildOfficePerronRails(runs,g=>{assert.equal(g.getAttribute('position').count,g.getAttribute('uv').count);count++;g.dispose();});
  assert.equal(count,42);
 });
+
+test('the Émergence-side portico stays on one facet and puts the blue posts in front of the grille',async()=>{
+ const {officeWestGallery}=await import('../dist/poste-office.js');
+ const p=officeFrontPlan(b),g=officeWestGallery(p);
+ assert.ok(g.a>0&&g.e<p.lengths[1]&&g.e<p.center-12);
+ assert.ok(g.floor>4.5&&g.ceiling<POSTE_OFFICE_HEIGHT&&g.projection<1.2);
+ assert.equal(g.posts.length,4);
+ assert.ok(g.posts.every(s=>s>g.a&&s<g.e));
+ assert.ok(g.gate-g.gateWidth/2>g.a&&g.gate+g.gateWidth/2<g.e);
+ assert.equal(officeWestGallery(null),null);
+});

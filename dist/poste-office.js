@@ -31,6 +31,26 @@ export function officePhotoCamera(world,p){
  return null;
 }
 
+// The west wing is the left side in the street photos, toward Émergence.
+export function officeWestGallery(p){
+ if(!p)return null;
+ const a=.94,e=p.center-13.3,length=e-a;
+ if(length<9||e>=p.lengths[1])return null;
+ return {a,e,length,floor:5.79,ceiling:8.33,projection:1.04,
+  posts:[.055,.33,.60,.84].map(t=>a+t*length),gate:a+length*.69,gateWidth:length*.25};
+}
+
+export function officeGalleryCamera(world,p){
+ const g=officeWestGallery(p);if(!g)return null;
+ const mid=p.at((g.a+g.e)/2);
+ const mx=mid.x*.79+p.x*.21,mz=mid.z*.79+p.z*.21;
+ for(const d of [29,35,42,49,56])for(const u of [-12,-18,-6,0]){
+  const x=mx+mid.nx*d-mid.nz*u,z=mz+mid.nz*d+mid.nx*u;
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.56))return {x,z,eye:1.75,targetX:mx,targetZ:mz,rise:6.25,fov:34};
+ }
+ return null;
+}
+
 function canvas(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;return texture;
@@ -61,7 +81,7 @@ export function officeCanopyPiers(p){
  }));
 }
 
-export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true}={}){
+export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true}={}){
  const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -115,12 +135,28 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true}={}
   }
   const a=side<0?1.0:p.center+13.3,e=side<0?p.center-13.3:p.total-1.0;
   if(e-a>2){
-   ribbon(a,e,5.8,8.35,material('#77654d',{side:T.DoubleSide}),.05);
-   const count=Math.floor((e-a)/2.75);
-   for(let i=0;i<=count;i++)on(a+(e-a)*i/count,7.04,.20,2.50,.38,blue,.25);
-   for(let i=0;i<count;i++)on(a+(e-a)*(i+.5)/count,6.64,1.10,1.68,.09,pane,.078);
-   const mid=p.at((a+e)/2);
-   for(const [y,h,d] of [[5.78,.16,.50],[8.39,.17,.94]])box(mid.x+mid.nx*d/2,y,mid.z+mid.nz*d/2,e-a,h,d,pale,Math.atan2(mid.nx,mid.nz));
+   const gallery=side<0&&westGallery?officeWestGallery(p):null;
+   if(gallery){
+    const {a,e,length,floor,ceiling,projection,posts,gate,gateWidth}=gallery;
+    const back=material('#91826a',{side:T.DoubleSide}),cyan=material('#17647c'),grille=material('#244454');
+    ribbon(a,e,floor,ceiling,back,.051);
+    on((a+e)/2,ceiling+.12,length,.24,projection, pale,projection/2);
+    on((a+e)/2,ceiling+.145,length,.15,.067,pale,projection+.031);
+    on((a+e)/2,floor-.083,length,.166,projection,shade,projection/2);
+    on((a+e)/2,floor-.022,length,.086,.084,ochre,projection+.015);
+    for(const s of posts)on(s,(floor+ceiling)/2,.23,ceiling-floor,.28,cyan,projection-.19);
+    on(e-.10,(floor+ceiling)/2,.20,ceiling-floor,projection,back,projection/2);
+    on(gate,floor+.77,gateWidth,1.54,.065,pane,.105);
+    for(let i=0;i<=17;i++)on(gate+gateWidth*(i/17-.5),floor+.77,.046,1.54,.043,grille,.165);
+    for(const h of [.035,.81,1.52])on(gate,floor+h,gateWidth,.048,.045,cyan,.188);
+   }else{
+    ribbon(a,e,5.8,8.35,material('#77654d',{side:T.DoubleSide}),.05);
+    const count=Math.floor((e-a)/2.75);
+    for(let i=0;i<=count;i++)on(a+(e-a)*i/count,7.04,.20,2.50,.38,blue,.25);
+    for(let i=0;i<count;i++)on(a+(e-a)*(i+.5)/count,6.64,1.10,1.68,.09,pane,.078);
+    const mid=p.at((a+e)/2);
+    for(const [y,h,d] of [[5.78,.16,.50],[8.39,.17,.94]])box(mid.x+mid.nx*d/2,y,mid.z+mid.nz*d/2,e-a,h,d,pale,Math.atan2(mid.nx,mid.nz));
+   }
    const n=Math.max(2,Math.min(4,Math.round((e-a)/4)));
    const geo=new T.CircleGeometry(.80,24);
    for(let i=0;i<n;i++){
