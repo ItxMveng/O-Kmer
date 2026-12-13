@@ -4,6 +4,7 @@ import {insidePolygon} from './world-math.js';
 // Only the paved center visible in the overhead image, stopping short of
 // the uncertain street edge and preserving the planted recesses.
 const edge=[[-131.85,-111.53],[-124.80,-105.77],[-118.74,-99.42],[-115.17,-92.86],[-111.49,-91.97],[-107.23,-93.56],[-102.06,-89.79],[-97.69,-85.02],[-97.49,-78.17],[-100.87,-77.28],[-105.24,-79.46],[-110.30,-81.84],[-117.15,-84.42],[-123.01,-88.20],[-130.26,-89.49],[-135.62,-92.67],[-137.71,-96.64],[-135.52,-99.32],[-133.04,-101.30],[-131.75,-104.68],[-131.85,-111.53]];
+export const onCamtelCourt=(x,z)=>insidePolygon(x,z,edge);
 const panels=[[-125.69,-96.84,4.2],[-108.81,-85.12,4.6]];
 const contour=edge.slice(0,-1).map(([x,z])=>new T.Vector2(x,z));
 const faces=T.ShapeUtils.triangulateShape(contour,[]).map(ids=>ids.map(i=>edge[i]));
