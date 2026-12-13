@@ -51,6 +51,50 @@ export function officeGalleryCamera(world,p){
  return null;
 }
 
+// Two hipped wings legible in the 19-z overhead view and street photos.
+export function officeRoofWings(b){
+ if(!officeFrontPlan(b))return [];
+ return [
+  {corners:[[.15,-15.0],[8.65,-19.12],[15.65,-4.55],[6.88,-.02]],ridge:[[3.9,-11.2],[6.02,-6.49]],rise:1.55},
+  {corners:[[-16.1,6.6],[.88,6.38],[1.61,21.03],[-15.98,20.87]],ridge:[[-10.46,13.43],[-5.65,13.02]],rise:1.72}
+ ];
+}
+
+function addOfficeRoof(root,b){
+ const sheet=canvas(128,128,c=>{
+  c.fillStyle='#b9ad90';c.fillRect(0,0,128,128);
+  for(let i=0;i<32;i++){
+   c.fillStyle=['#a69b83','#c5b99c','#b3a68a'][i%3];c.fillRect(i*4,0,3,128);
+   c.fillStyle='#928872';c.fillRect(i*4,0,1,128);
+  }
+ });
+ sheet.wrapS=sheet.wrapT=T.RepeatWrapping;
+ const roof=material('#ffffff',{map:sheet,side:T.DoubleSide});
+ for(const {corners,ridge,rise} of officeRoofWings(b)){
+  const y=b.h+.12,L=y+rise,pos=[],uv=[];
+  const C=corners.map(([x,z])=>[x,y,z]),R=ridge.map(([x,z])=>[x,L,z]);
+  const faces=[
+   [C[0],C[1],R[0]],
+   [C[1],C[2],R[1],R[0]],
+   [C[2],C[3],R[1]],
+   [C[3],C[0],R[0],R[1]]
+  ];
+  for(const [a,d,...rest] of faces){
+   const dx=d[0]-a[0],dz=d[2]-a[2],l=Math.hypot(dx,dz);
+   const v=[a,d,...rest];
+   for(let i=1;i<v.length-1;i++)for(const [x,h,z] of [a,v[i],v[i+1]]){
+    pos.push(x,h,z);
+    uv.push(((x-a[0])*dx+(z-a[2])*dz)/l/5,((x-a[0])*(-dz)+(z-a[2])*dx)/l/5);
+   }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  const o=new T.Mesh(geo,roof);o.name='PTT — toiture basse à quatre pans';o.castShadow=o.receiveShadow=true;root.add(o);
+ }
+}
+
 function canvas(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;return texture;
@@ -81,7 +125,7 @@ export function officeCanopyPiers(p){
  }));
 }
 
-export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true}={}){
+export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true}={}){
  const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -225,6 +269,7 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,wes
  }else{
   for(const {x,z,height} of piers)box(x,2.17,z,.42,height,.42,pale,Math.atan2(p.nx,p.nz));
  }
+ if(roofWings)addOfficeRoof(root,b);
  return root;
 }
 

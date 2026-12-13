@@ -486,7 +486,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   add(roof,roofMat,cx,cz);
   if(office){
    const doubleEntry=options.posteOfficeDoubleEntry!==false;
-   addOfficeFront(chunkFor(cx,cz).group,building,office,{doubleEntry,tiledCanopy:options.posteOfficeTiledCanopy!==false,westGallery:options.posteOfficeWestGallery!==false});
+   addOfficeFront(chunkFor(cx,cz).group,building,office,{doubleEntry,tiledCanopy:options.posteOfficeTiledCanopy!==false,westGallery:options.posteOfficeWestGallery!==false,roofWings:options.posteOfficeRoofWings!==false});
    building.officeBays=doubleEntry?2:3;
    building.entry={x:office.x,z:office.z,nx:office.nx,nz:office.nz,width:10.8};
   }else if(design?.kind==='caa'&&!options.posteCaaFront){

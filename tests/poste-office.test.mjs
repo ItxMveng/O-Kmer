@@ -85,3 +85,16 @@ test('the Émergence-side portico stays on one facet and puts the blue posts in 
  assert.ok(g.gate-g.gateWidth/2>g.a&&g.gate+g.gateWidth/2<g.e);
  assert.equal(officeWestGallery(null),null);
 });
+
+test('both traced hipped roofs sit above the PTT footprint with ridges inside each wing', async()=>{
+ const {officeRoofWings}=await import('../dist/poste-office.js');
+ const roofs=officeRoofWings(b);
+ assert.equal(roofs.length,2);
+ for(const {corners,ridge,rise} of roofs){
+  assert.ok(rise>1&&rise<2);
+  assert.ok(corners.every(([x,z])=>insidePolygon(x,z,b.points)));
+  const loop=[...corners,corners[0]];
+  assert.ok(ridge.every(([x,z])=>insidePolygon(x,z,loop)));
+ }
+ assert.deepEqual(officeRoofWings({...b,id:'0'}),[]);
+});
