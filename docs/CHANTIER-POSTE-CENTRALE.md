@@ -485,3 +485,10 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [vue élevée publiée par Jeune Afrique en mars 2020](https://www.jeuneafrique.com/mag/913893/economie-entreprises/face-aux-geants-mtn-et-orange-camtel-avance-ses-pions/) montre des bandes vertes et haies basses taillées autour du dallage. Les tuiles Esri z19 (rangées 256515–256516, colonnes 278920–278921 ; date non vérifiée) corroborent les découpes de trois poches. Aucun relevé précis de hauteur, d’essence ou d’état actuel.
 - Trois zones de couverture végétale sur le relief, avec de courtes haies basses et continues, pas des boules. Elles ne recouvrent ni les dalles, ni le trottoir existant, ni la chaussée. Le grand arbre visible dans l’archive, l’objet au centre du carré, le seuil et la limite exacte près de la rue 3.010 sont hors de ce lot. Les haies restent du décor et ne modifient pas les collisions.
 - Même cadrage surélevé : `/?sector=poste-centrale&vue=jardin-tour-camtel` ; ajouter `&jardin-tour-camtel=avant` pour retrouver le parvis déjà dallé sans les nouvelles bandes. Ajouter aussi `&parvis-tour-camtel=avant` pour retrouver le sol avant les deux lots.
+
+
+## 14 décembre 2026 : dallage du seuil de la tour Camtel
+
+- La [photo du 23 septembre 2022 publiée par Camtel](https://twitter.com/Camtelonline/status/1573288242128060419) montre la trame carrée beige et une bande sombre à l’approche du porche. La [vue élevée publiée par Jeune Afrique en mars 2020](https://www.jeuneafrique.com/mag/913893/economie-entreprises/face-aux-geants-mtn-et-orange-camtel-avance-ses-pions/) situe cette surface entre les poteaux et le parvis, mais ne permet pas de relever précisément le niveau ou la jonction.
+- La plateforme existante reçoit seulement un revêtement géométrique de dalles et un filet sombre, dont les dimensions sont estimées. Aucune marche ou rampe n’est déduite des vues. Le parvis, la chaussée, les collisions et la hauteur d’appui restent inchangés. L’entrée reste un décor extérieur, pas un accès jouable.
+- Même cadrage : `/?sector=poste-centrale&vue=seuil-tour-camtel` ; ajouter `&seuil-tour-camtel=avant` pour retrouver le socle sans dalles.

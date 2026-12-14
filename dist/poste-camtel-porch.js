@@ -27,9 +27,54 @@ export function camtelPorchCamera(world,p){
  return null;
 }
 
-export function addCamtelPorch(scene,p){
+export function camtelThresholdGeometry(p){
+ if(!p?.porch||!Number.isFinite(p.y))return null;
+ const shape=new T.Shape(p.porch.map(([x,z])=>new T.Vector2(x,-z)));
+ const geo=new T.ShapeGeometry(shape);
+ geo.rotateX(-Math.PI/2);geo.translate(0,.026,0);
+ const pos=geo.attributes.position,uv=geo.attributes.uv;
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i)-p.x,z=pos.getZ(i)-p.z;
+  uv.setXY(i,(x*p.ux+z*p.uz)/2.64,(x*p.nx+z*p.nz)/2.64);
+ }
+ return geo;
+}
+
+function addCamtelThreshold(root,p){
+ const geo=camtelThresholdGeometry(p);
+ if(!geo)return;
+ const c=document.createElement('canvas');c.width=c.height=256;
+ const g=c.getContext('2d');
+ for(let i=0;i<16;i++){
+  const x=(i%4)*64,y=Math.floor(i/4)*64;
+  g.fillStyle=['#bdad91','#c7b99f','#c4b397','#cabcaa','#bcae96'][(i*7+Math.floor(i/4))%5];
+  g.fillRect(x,y,64,64);
+  for(let k=0;k<95;k++){
+   const j=(i*701+k*311)%4093;
+   g.fillStyle=k%2?'rgba(75,58,43,.035)':'rgba(250,246,226,.13)';
+   g.fillRect(x+(j%61)+1,y+(Math.floor(j/61)%61)+1,1+(k%4),1+(k%2));
+  }
+ }
+ g.strokeStyle='#8c7e68';g.lineWidth=1.6;
+ for(let u=0;u<=256;u+=64){
+  g.beginPath();g.moveTo(u,0);g.lineTo(u,256);g.moveTo(0,u);g.lineTo(256,u);g.stroke();
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+ const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({map,roughness:.89,side:T.DoubleSide}));
+ mesh.name='Camtel — dalles du seuil sous le porche';mesh.receiveShadow=true;root.add(mesh);
+ const corners=[[-3.70,-.47],[3.70,-.47],[3.70,-.76],[-3.70,-.76]].map(([u,v])=>p.local(u,v));
+ if(!corners.every(q=>insidePolygon(...q,p.porch)))return;
+ const [x,z]=p.local(0,-.615);
+ const strip=new T.Mesh(new T.BoxGeometry(7.4,.009,.29),new T.MeshStandardMaterial({color:'#77736b',roughness:.94}));
+ strip.position.set(x,.034,z);strip.rotation.y=Math.atan2(p.nx,p.nz);strip.receiveShadow=true;
+ strip.name='Camtel — bande minérale sombre du seuil';root.add(strip);
+}
+
+export function addCamtelPorch(scene,p,{threshold=true}={}){
  if(!p)return 0;
  const root=new T.Group();root.name='Camtel — porche de la tour';root.position.y=p.y;scene.add(root);
+ if(threshold)addCamtelThreshold(root,p);
  const make=(color,rest={})=>new T.MeshStandardMaterial({color,roughness:.8,...rest});
  const map=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');
   g.fillStyle='#8c8170';g.fillRect(0,0,128,64);

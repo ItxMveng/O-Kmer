@@ -18,3 +18,17 @@ test('the original Camtel footprint separates the low canopy from the tower abov
  assert.equal(camtelPorchCamera({roadSurfaceAt:()=>true,blocked:()=>false},p),null);
  assert.ok(camtelPorchCamera({roadSurfaceAt:()=>false,blocked:()=>false},p));
 });
+
+test('the decorative tile cap remains on the existing Camtel entrance platform',async()=>{
+ const {camtelThresholdGeometry}=await import('../dist/poste-camtel-porch.js');
+ const p=camtelPorchPlan(b),g=camtelThresholdGeometry(p);
+ assert.ok(g.index.count>12);
+ assert.equal(g.attributes.uv.count,g.attributes.position.count);
+ for(let i=0;i<g.attributes.position.count;i++){
+  const x=g.attributes.position.getX(i),z=g.attributes.position.getZ(i),y=g.attributes.position.getY(i);
+  assert.ok(Math.abs(y-.026)<1e-5);
+  assert.ok(p.porch.some(([a,c])=>Math.hypot(x-a,z-c)<.001));
+ }
+ assert.equal(camtelThresholdGeometry(null),null);
+ g.dispose();
+});
