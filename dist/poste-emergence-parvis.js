@@ -15,10 +15,10 @@ const AREAS=[
 ];
 
 const mid=([ax,az],[bx,bz])=>[(ax+bx)/2,(az+bz)/2];
-function subdivide(points,triangles,ok){
+function subdivide(points,triangles,ok,maxEdge=2.7){
  const [a,b,c]=points, ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
- if(Math.max(...[[a,b],[b,c],[c,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1])))>2.7){
-  for(const t of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])subdivide(t,triangles,ok);
+ if(Math.max(...[[a,b],[b,c],[c,a]].map(([p,q])=>Math.hypot(p[0]-q[0],p[1]-q[1])))>maxEdge){
+  for(const t of [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]])subdivide(t,triangles,ok,maxEdge);
  }else{
   const center=mid(mid(a,b),c);
   if([a,b,c,ab,bc,ca,center].every(ok))triangles.push(points);
@@ -144,6 +144,52 @@ export function addEmergenceParvis(scene,world,enabled=true){
   mesh.receiveShadow=true;root.add(mesh);
  }
  if(root.children.length)scene.add(root);
+ return plan;
+}
+
+// Only the pale apron between the front band and the Boulevard du 20 Mai.
+// The footprint deliberately stops before the uncertain stair/basin shadow.
+const STREET_APRON=[[89.7,-29.1],[98.2,-21.5],[102.1,-19.2],[106.5,-19.1],
+ [109.3,-17.2],[111.4,-12.1],[114.2,-8.4],[116.7,-6.2],
+ [118.4,.4],[111.8,3.3],[107.8,-1.6],[103.4,-7.9],[99.3,-14],[95.9,-19.9],[87.4,-26.2]];
+export function planEmergenceStreetApron(world){
+ if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return [];
+ const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&
+  !world.blocked(x,z,.25)&&Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.035;
+ const out=[];
+ const indices=T.ShapeUtils.triangulateShape(STREET_APRON.map(([x,z])=>new T.Vector2(x,z)),[]);
+ for(const tri of indices)subdivide(tri.map(i=>STREET_APRON[i]),out,safe,.95);
+ return out;
+}
+
+export function addEmergenceStreetApron(scene,world,enabled=true){
+ if(!enabled)return [];
+ const plan=planEmergenceStreetApron(world);
+ if(!plan.length)return plan;
+ const geometry=world.drapedGeometry(plan,.039,6);
+ if(!geometry)return [];
+ const v=geometry.attributes.position,colors=[];
+ const clean=new T.Color('#a89c87'),worn=new T.Color('#8a7f6d');
+ for(let i=0;i<v.count;i++){
+  const [x,z]=[v.getX(i),v.getZ(i)];
+  const patch=.44+.20*Math.sin(x*.44+z*.07)+.14*Math.sin(z*.63-x*.14);
+  const c=worn.clone().lerp(clean,patch);
+  colors.push(c.r,c.g,c.b);
+ }
+ geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const g=c.getContext('2d'),image=g.createImageData(128,128);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const v=235+((Math.imul(x+73,73856093)^Math.imul(y+51,19349663))&31)-15;
+  const i=4*(y*128+x);
+  image.data[i]=image.data[i+1]=image.data[i+2]=v;image.data[i+3]=255;
+ }
+ g.putImageData(image,0,0);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
+ const material=new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.99});
+ const mesh=new T.Mesh(geometry,material);
+ mesh.name='Émergence – revêtement du parvis côté boulevard';
+ mesh.receiveShadow=true;scene.add(mesh);
  return plan;
 }
 

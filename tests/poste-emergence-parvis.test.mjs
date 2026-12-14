@@ -83,3 +83,19 @@ test('the Émergence upper ledges stay behind the lower curve and rise independe
  }
  assert.deepEqual(emergenceUpperLedges(null),[]);
 });
+
+test('the Émergence street apron stays between boulevard frontage and tower, yielding to roads and obstructions',async()=>{
+ const {planEmergenceStreetApron}=await import('../dist/poste-emergence-parvis.js');
+ const obstacle=(x,z)=>x>103&&x<105&&z>-18&&z<-12;
+ const curb=(x,z)=>x+z<71;
+ const source={...world,surfaceAt:curb,roadSurfaceAt:curb,blocked:obstacle};
+ const plan=planEmergenceStreetApron(source);
+ assert.ok(plan.reduce((total,t)=>total+area(t),0)>90);
+ for(const t of plan)for(const [x,z] of t){
+  assert.ok(x>=87&&x<119&&z>=-30&&z<4);
+  assert.ok(!curb(x,z)&&!obstacle(x,z));
+ }
+ assert.deepEqual(planEmergenceStreetApron({...source,roadSurfaceAt:()=>true}),[]);
+ assert.deepEqual(planEmergenceStreetApron({...source,surfaceY:()=>.1}),[]);
+ assert.deepEqual(planEmergenceStreetApron({...source,buildings:[]}),[]);
+});
