@@ -232,15 +232,16 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
      const {center:u,width:w,opening,spring,rise,top}=portal;
      // Clothe the exposed foundation where the existing ground slopes below the
      // building base. This does not change grade, support surfaces or collision.
-     const apron=[];
+     const apron=[],apronUV=[];
      for(let j=0;j<20;j++){
       const lo=len*j/20,hi=len*(j+1)/20,g0=Math.min(.09,grade(lo)-.04),g1=Math.min(.09,grade(hi)-.04);
       for(const [t,h] of [[lo,g0],[hi,g1],[hi,.11],[lo,g0],[hi,.11],[lo,.11]]){
-       const [x,z]=pos(t);apron.push(x+nx*out*.038,baseY+h,z+nz*out*.038);
+       const [x,z]=pos(t);apron.push(x+nx*out*.038,baseY+h,z+nz*out*.038);apronUV.push(t/3,h/3);
       }
      }
      const apronGeo=new T.BufferGeometry();
-     apronGeo.setAttribute('position',new T.Float32BufferAttribute(apron,3));apronGeo.computeVertexNormals();
+     apronGeo.setAttribute('position',new T.Float32BufferAttribute(apron,3));
+     apronGeo.setAttribute('uv',new T.Float32BufferAttribute(apronUV,2));apronGeo.computeVertexNormals();
      add(apronGeo,m.plinth,mx,mz);
      const portalBox=(w,h,d,x,y,z,mat)=>box(w,h,d,x,y+offset,z,mat);
      const portalFlat=(w,h,x,y,mat,z)=>flat(w,h,x,y+offset,mat,z);

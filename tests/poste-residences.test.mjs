@@ -64,3 +64,19 @@ test('portal cameras face the eastern residence from the courtyard',()=>{
  assert.ok(normal.targetX>260&&normal.targetX<270&&normal.targetZ>30&&normal.targetZ<45);
  assert.equal(residencePortalCamera({...world,blocked:()=>true}),null);
 });
+
+test('residence portal foundation renders with the plinth instead of dropping the mesh batch',async()=>{
+ const T=await import('../dist/vendor/three.module.js');
+ const {buildWorld}=await import('../dist/world.js');
+ const mat=()=>new T.MeshStandardMaterial({side:T.DoubleSide});
+ const residences=Object.fromEntries(['stone','plinth','parapet','trim','glass','shadow','breaks','portalJoint','portalStone','portalTrim'].map(k=>[k,mat()]));
+ const materials={asphalt:mat(),dirt:mat(),walls:[mat()],roof:mat(),concrete:mat(),frame:mat(),window:mat(),shutter:mat(),residences};
+ const building=d.buildings.find(o=>o.id===RESIDENCE_IDS[0]);
+ const scene=new T.Scene();
+ buildWorld(scene,{buildings:[building],roads:[]},materials,undefined,{posteResidences:true,elevationAt:(x,z)=>z*.08});
+ const plinths=scene.children.flatMap(g=>g.children).filter(m=>m.material===residences.plinth);
+ assert.ok(plinths.length>0);
+ const vertices=plinths.reduce((sum,m)=>sum+m.geometry.attributes.position.count,0);
+ assert.ok(vertices>=120,'all 20 foundation panels must be visible');
+ for(const m of plinths)assert.equal(m.geometry.attributes.position.count,m.geometry.attributes.uv.count);
+});
