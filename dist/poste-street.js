@@ -42,9 +42,13 @@ export function posteTrafficPriority(lanes,viable,focus){
   const distance=l=>Math.hypot((l.p[0]+l.q[0])/2-focus.x,(l.p[1]+l.q[1])/2-focus.z);
   // A mapped roundabout consists of short arcs. The normal citywide minimum
   // segment length discarded these lanes before they could receive a vehicle.
-  return lanes.filter(l=>l.len>=2.8&&viable.has(l.id)&&distance(l)<78)
+  const office=focus.office?lanes.filter(l=>viable.has(l.id)&&l.len>=4&&
+    [POSTE_PILOT.roundabout,'688531012','740596758','199028554'].includes(String(l.road))&&
+    Math.hypot((l.p[0]+l.q[0])/2+30,(l.p[1]+l.q[1])/2+22)<38):[];
+  const roundabout=lanes.filter(l=>l.len>=2.8&&viable.has(l.id)&&distance(l)<78)
     .sort((a,b)=>(Number(b.road===POSTE_PILOT.roundabout)-Number(a.road===POSTE_PILOT.roundabout))||distance(a)-distance(b))
     .slice(0,42);
+  return [...new Set([...office,...roundabout])].slice(0,42);
 }
 
 export function addPosteStands(scene,world,makePerson,protectedSites,blocked) {
@@ -109,4 +113,30 @@ export function addPosteStands(scene,world,makePerson,protectedSites,blocked) {
       }
     }
   };
+}
+
+// Keep short walking routes on the two flanks of the perron. Skip the entrance,
+// street furniture, abrupt level changes and the actual carriageway.
+export function officeWalks(front,world,clear){
+ const paths=[];
+ if(!front)return paths;
+ for(const side of [-1,1])for(const offset of [2.4,4.2,6.1,8.2]){
+  let run=[];
+  function finish(){
+   if(run.length>=10){
+    const a=run[0],b=run.at(-1);
+    if(paths.every(p=>distance({x:a[0],z:a[1]},{x:p.a[0],z:p.a[1]})>2.1))paths.push({a,b});
+   }
+   run=[];
+  }
+  for(let d=8;d<front.total/2-1;d+=.45){
+   const f=front.at(front.center+side*d),x=f.x+offset*f.nx,z=f.z+offset*f.nz;
+   if(world.roadSurfaceAt(x,z)||!clear(x,z,.44)){finish();continue;}
+   const prev=run.at(-1);
+   if(prev&&(Math.hypot(x-prev[0],z-prev[1])>.5||Math.abs(world.surfaceY(x,z)-world.surfaceY(...prev))>.16))finish();
+   run.push([x,z]);
+  }
+  finish();
+ }
+ return paths.slice(0,8);
 }

@@ -132,7 +132,7 @@ export function officeEastFixtures(p){
          plate:{s:p.center+11.45,y:6.88,w:.55,h:.37}};
 }
 
-export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true,eastFixtures=true}={}){
+export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true,eastFixtures=true,skyline=true}={}){
  const root=new T.Group();root.name='Poste Centrale â€” PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -289,6 +289,7 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,wes
   for(const {x,z,height} of piers)box(x,2.17,z,.42,height,.42,pale,Math.atan2(p.nx,p.nz));
  }
  if(roofWings)addOfficeRoof(root,b);
+ if(skyline)addOfficeSkyline(root,b,p);
  return root;
 }
 
@@ -323,5 +324,44 @@ export function buildOfficePerronRails(runs,add){
   run.forEach(a=>bar(a,up(a,.98),.067,.067));
   for(let i=1;i<run.length;i++)for(const h of [.31,.63,.94])
    bar(up(run[i-1],h),up(run[i],h),.038,.036);
+ }
+}
+
+
+// Silhouettes visible from the street in Le360 Afrique's 2024 view.
+// Locations are estimated along the surveyed frontage, not surveyed roof equipment.
+export function officeSkylinePlan(b){
+ const p=officeFrontPlan(b);
+ if(!p)return [];
+ return [[-16,'mast',4.7],[9,'rack',1.18],[13,'rack',1.55],[16.4,'dish',1.28],[18.1,'dish',1.95]].map(([delta,kind,height])=>{
+  const a=p.at(p.center+delta);
+  return {kind,height,x:a.x-a.nx*1.12,z:a.z-a.nz*1.12};
+ });
+}
+export function addOfficeSkyline(root,b,p){
+ const steel=material('#595955',{side:T.DoubleSide}),light=material('#97958b',{side:T.DoubleSide});
+ const up=new T.Vector3(0,1,0);
+ for(const [i,item] of officeSkylinePlan(b).entries()){
+  const group=new T.Group();group.name='PTT — '+item.kind;
+  group.position.set(item.x,b.h+.1,item.z);group.rotation.y=Math.atan2(p.nx,p.nz)+i*.12;root.add(group);
+  function bar(a,b,r=.022,mat=steel){
+   const start=new T.Vector3(...a),end=new T.Vector3(...b),dir=end.clone().sub(start);
+   const o=new T.Mesh(new T.CylinderGeometry(r,r,dir.length(),7),mat);
+   o.position.copy(start.lerp(end,.5));o.quaternion.setFromUnitVectors(up,dir.normalize());group.add(o);
+  }
+  const h=item.height;
+  bar([0,0,0],[0,h,0],.04);
+  if(item.kind==='rack'){
+   for(const side of [-1,1]){
+    bar([side*.32,0,0],[side*.32,h*.92,0]);
+    bar([side*.32,.06,0],[0,h*.8,0],.016);
+   }
+   for(const y of [.35,.7,.9])bar([-.38,h*y,0],[.38,h*y,0]);
+  }else if(item.kind==='dish'){
+   const r=i===3?.43:.54,profile=Array.from({length:10},(_,k)=>new T.Vector2(r*k/9,.16*(k/9)**2));
+   const dish=new T.Mesh(new T.LatheGeometry(profile,24),i===3?light:steel);
+   dish.position.set(0,h,0);dish.rotation.x=1.04;group.add(dish);
+   bar([0,h-.23,0],[0,h+.23,.42],.019);
+  }
  }
 }

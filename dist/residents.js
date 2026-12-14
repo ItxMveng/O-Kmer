@@ -1,3 +1,5 @@
+import {officeWalks} from './poste-street.js';
+import {officeFrontPlan} from './poste-office.js';
 import {sniOutfit} from './poste-sni-wardrobe.js';
 import {isSniCarriageway,sniWalkStarts} from './poste-sni-street.js';
 import {socialStep,facePartner,agentProfile,agentActivity} from './social-agents.js';
@@ -67,6 +69,17 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
   walk?.play();mixer?.setTime(i*.63);
   people.push({id:(sniLocal?'sni-walker-':'resident-')+i,name:residentName(role,Math.floor(i/3)),role,g,mixer,walk,idle,procedural,phase:i*.63,mode:'walk',a,b,len:Math.hypot(b[0]-a[0],b[1]-a[1]),travel:0,dir:1,pause:sniLocal?i*.45:0,sniLocal});
  }
+ if(trafficFocus?.office){
+  const front=officeFrontPlan(world.buildings.find(b=>String(b.id)==='192838410'));
+  officeWalks(front,world,clear).forEach(({a,b},i)=>{
+   walker(a,b,500+i);
+   const p=people.at(-1);p.officeLocal=true;p.pause=i*.35;
+   p.travel=p.len*((i*.37+.14)%1);
+   p.g.position.set(...[a[0]+(b[0]-a[0])*p.travel/p.len,0,a[1]+(b[1]-a[1])*p.travel/p.len]);
+   p.g.position.y=world.surfaceY(p.g.position.x,p.g.position.z);
+   p.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  });
+ }
  if(trafficFocus?.sniWalk)sniWalkStarts(world.roadSegments,(x,z)=>sniWalkable(x,z)&&clear(x,z,.4)).forEach(({a,b},i)=>walker(a,b,i,true));
  for(let i=0;i<roads.length&&people.length<100;i++){const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len,offset=(r.width/2+.4)*(i%2?1:-1),a=[r.a[0]+dx*.2+nx*offset,r.a[1]+dz*.2+nz*offset],b=[r.a[0]+dx*.8+nx*offset,r.a[1]+dz*.8+nz*offset];if(Array.from({length:9},(_,k)=>[a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8]).some(p=>!clear(...p,.4)||world.roadSurfaceAt(...p)))continue; walker(a,b,i);}
  // Staff remain at their commercial activity rather than pacing in front of it.
@@ -80,6 +93,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const walkGraph=makeWalkGraph(walkers,(x,z,i,j)=>{
   // Keep the new actors on the mapped paving rather than following an
   // ordinary resident's off-sidewalk path at the next graph node.
+  if(walkers[i>>1].officeLocal||walkers[j>>1].officeLocal)return false;
   if(walkers[i>>1].sniLocal!==walkers[j>>1].sniLocal)return false;
   return walkers[i>>1].sniLocal?sniWalkable(x,z):!world.blocked(x,z,.35)&&!world.roadSurfaceAt(x,z)&&!streetLife?.blocked(x,z,.35);
  });
@@ -97,7 +111,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  });
  budgetTime+=dt;if(budgetTime>.5||view!==previousView){budgetTime=0;previousView=view;const limit=range<=240?18:40;people.sort((a,b)=>a.g.position.distanceToSquared(view)-b.g.position.distanceToSquared(view));people.forEach((p,i)=>p.active=i<limit);}
  if(!paused)socialStep(people,dt,minute);
- for(const p of people){p.activity=p.stationary?(shopOpen(p.shopType,minute)?'vendor':'closed'):agentActivity(p.agent,minute);p.g.visible=!p.inTaxi&&p.active&&p.g.position.distanceTo(view)<Math.min(range,155)&&p.activity!=='closed'&&!(p.activity==='home'&&p.atHome);if(paused||!p.g.visible)continue;p.phase=(p.phase||0)+dt;if(p.stationary){p.procedural.animate(p.phase,false,'vendor');continue;}if(!p.stationary){p.taxiCooldown=Math.max(0,(p.taxiCooldown||0)-dt);if(!p.taxiReserved)p.taxiWaiting=Math.max(0,(p.taxiWaiting||0)-dt);if(!p.sniLocal&&!p.taxiWaiting&&!p.taxiCooldown&&!p.social&&p.seed%7===0&&['work','shopping','homeward'].includes(p.activity)){p.taxiWaiting=12;p.taxiCooldown=65;}if(p.taxiWaiting||p.taxiReserved){p.procedural.animate(p.phase,false);continue;}}if(p.social){facePartner(p,dt);p.procedural.animate(p.phase,false,'talk');p.mode='idle';continue;}if(p.routine!==p.activity){p.routine=p.activity;p.route=[];p.atHome=false;p.arrived=false;}p.pause=Math.max(0,p.pause-dt);if(p.arrived){if(p.procedural)p.procedural.animate(p.phase,false);else if(p.mode!=='idle'){p.idle.reset().play();p.walk.crossFadeTo(p.idle,.3,false);p.mode='idle';}p.mixer?.update(dt);continue;}const next=p.travel+(p.pause?0:dt*p.agent.pace*p.dir),t=Math.max(0,Math.min(1,next/p.len)),x=p.a[0]+(p.b[0]-p.a[0])*t,z=p.a[1]+(p.b[1]-p.a[1])*t;
+ for(const p of people){p.activity=p.stationary?(shopOpen(p.shopType,minute)?'vendor':'closed'):agentActivity(p.agent,minute);p.g.visible=!p.inTaxi&&p.active&&p.g.position.distanceTo(view)<Math.min(range,155)&&p.activity!=='closed'&&!(p.activity==='home'&&p.atHome);if(paused||!p.g.visible)continue;p.phase=(p.phase||0)+dt;if(p.stationary){p.procedural.animate(p.phase,false,'vendor');continue;}if(!p.stationary){p.taxiCooldown=Math.max(0,(p.taxiCooldown||0)-dt);if(!p.taxiReserved)p.taxiWaiting=Math.max(0,(p.taxiWaiting||0)-dt);if(!p.officeLocal&&!p.sniLocal&&!p.taxiWaiting&&!p.taxiCooldown&&!p.social&&p.seed%7===0&&['work','shopping','homeward'].includes(p.activity)){p.taxiWaiting=12;p.taxiCooldown=65;}if(p.taxiWaiting||p.taxiReserved){p.procedural.animate(p.phase,false);continue;}}if(p.social){facePartner(p,dt);p.procedural.animate(p.phase,false,'talk');p.mode='idle';continue;}if(p.routine!==p.activity){p.routine=p.activity;p.route=[];p.atHome=false;p.arrived=false;}p.pause=Math.max(0,p.pause-dt);if(p.arrived){if(p.procedural)p.procedural.animate(p.phase,false);else if(p.mode!=='idle'){p.idle.reset().play();p.walk.crossFadeTo(p.idle,.3,false);p.mode='idle';}p.mixer?.update(dt);continue;}const next=p.travel+(p.pause?0:dt*p.agent.pace*p.dir),t=Math.max(0,Math.min(1,next/p.len)),x=p.a[0]+(p.b[0]-p.a[0])*t,z=p.a[1]+(p.b[1]-p.a[1])*t;
  let moving=!p.pause&&(!p.sniLocal||sniWalkable(x,z))&&!world.blocked(x,z,.35)&&!streetLife?.blocked(x,z,.35)&&!parked.some(c=>Math.hypot(x-c.position.x,z-c.position.z)<c.userData.radius+.35)&&!traffic.blocked(x,z)&&Math.hypot(x-pos.x,z-pos.z)>1.2;
  if(moving){p.travel=next;p.g.position.set(x,world.surfaceY(x,z),z);const target=Math.atan2((p.b[0]-p.a[0])*p.dir,(p.b[1]-p.a[1])*p.dir);p.g.rotation.y+=Math.atan2(Math.sin(target-p.g.rotation.y),Math.cos(target-p.g.rotation.y))*Math.min(1,dt*6);}else if(!p.pause&&Math.hypot(x-pos.x,z-pos.z)>1.2){p.dir*=-1;p.route=[];p.arrived=false;p.pause=1;}
  if(p.travel>=p.len||p.travel<0){const arrived=p.travel>=p.len?p.next:p.node;const prev=arrived===p.next?p.node:p.next;if(!p.route.length&&!p.arrived){const targets=p.activity==='home'||p.activity==='homeward'?[{x:walkGraph.nodes[p.homeNode][0],z:walkGraph.nodes[p.homeNode][1],name:'Point de retour'}]:p.activity==='school'?destinations.filter(s=>s.kind==='school'||s.kind==='institute'):p.activity==='meal'?(streetLife?.sites||[]).filter(s=>['food','breakfast','grill','plantain'].includes(s.type)&&shopOpen(s.type,minute)):['work','shopping'].includes(p.activity)?(streetLife?.sites||[]).filter(s=>shopOpen(s.type,minute)):[];const plan=routeToActivity(walkGraph,arrived,targets,p.activity==='home'||p.activity==='homeward'?.01:35);if(plan){p.route=plan.nodes;p.arrived=plan.goal===arrived;p.destination=plan.target;}}
