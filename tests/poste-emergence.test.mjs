@@ -33,3 +33,43 @@ test('the context view is on a clear mapped roadside',()=>{
  assert.equal(world.blocked(v.x,v.z),false);
  assert.equal(world.roadSurfaceAt(v.x,v.z),false);
 });
+test('the three glass bands use height-dependent copper, with a darker side and unchanged plinth',async()=>{
+ const {bronzeGlazingProfile}=await import('../dist/poste-emergence.js');
+ const bands=bronzeBands(21,62.4,true);
+ assert.deepEqual(bands.map(b=>b.tier),[0,1,2]);
+ const warm=bands.map(b=>bronzeGlazingProfile(b.tier,true).base);
+ const cool=bands.map(b=>bronzeGlazingProfile(b.tier,false).base);
+ assert.ok(warm[0][0]<warm[1][0]&&warm[1][0]<warm[2][0]);
+ assert.ok(warm.every(([r,g],i)=>r>cool[i][0]&&g>cool[i][1]));
+ assert.deepEqual(bronzeGlazingProfile(2,true,true).base,bronzeGlazingProfile(0,false,true).base);
+});
+test('the Émergence low-wing arcade stays on the two documented faces',async()=>{
+ const {emergencePodiumPlan}=await import('../dist/poste-emergence.js');
+ const plans=emergenceVolumes(wing).flatMap(v=>v.points.slice(1).map((b,i)=>emergencePodiumPlan(wing.id,v.height,v.points[i],b))).filter(Boolean);
+ assert.deepEqual(plans.map(p=>[p.side,p.bays.length]),[['place',4],['ouest',3]]);
+ for(const p of plans){
+  assert.ok(p.top<4.85&&p.bottom>0);
+  assert.ok(p.bays.every(({u,width})=>width>3&&u-width/2>0&&u+width/2<p.len));
+  assert.ok(p.bays.every(({u,width},i)=>!i||u-width/2>p.bays[i-1].u+p.bays[i-1].width/2));
+ }
+ assert.equal(emergencePodiumPlan(tower.id,15.8,[109.19,-37.54],[91.13,-32.94]),null);
+});
+test('only the photographed low wing is re-seated, never through local terrain',async()=>{
+ const {emergenceLowVolumeDatum}=await import('../dist/poste-emergence.js');
+ assert.ok(Math.abs(emergenceLowVolumeDatum(wing.id,15.8,18.6,13.67)-15.8)<1e-8);
+ assert.equal(emergenceLowVolumeDatum(wing.id,15.8,18.6,18),18.08);
+ assert.equal(emergenceLowVolumeDatum(wing.id,15.8,18.6,18.55),18.6);
+ assert.equal(emergenceLowVolumeDatum(wing.id,20.5,18.6,15),18.6);
+ assert.equal(emergenceLowVolumeDatum(tower.id,15.8,18.6,15),18.6);
+});
+test('the deep copper-window frame is confined to the two observed low-wing faces',async()=>{
+ const {emergenceWingFramePlan}=await import('../dist/poste-emergence.js');
+ const plans=emergenceVolumes(wing).flatMap(v=>v.points.slice(1).map((b,i)=>emergenceWingFramePlan(wing.id,v.height,v.points[i],b))).filter(Boolean);
+ assert.deepEqual(plans.map(p=>p.side),['place','ouest']);
+ for(const {frame,joints,hood} of plans){
+  assert.equal(frame.length,4);
+  assert.ok(frame.every(f=>f.y-f.h/2>4.1&&f.y+f.h/2<15.8&&f.offset+f.depth/2<.55));
+  assert.ok(joints.length>30&&joints.every(f=>f.y+f.h/2<15.8&&f.y-f.h/2>4.9));
+  assert.ok(hood.w>13&&hood.h<.1);
+ }
+});

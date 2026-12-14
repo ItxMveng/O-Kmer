@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 register('./three-vendor-loader.mjs',import.meta.url);
-const {caaFrontPlan,caaPhotoCamera}=await import('../dist/poste-caa-front.js');
+const {caaFrontPlan,caaPhotoCamera,caaCornerRibbon}=await import('../dist/poste-caa-front.js');
 const dataset=JSON.parse(readFileSync(new URL('../dist/data/sectors/poste-centrale/yaounde-world.json',import.meta.url)));
 test('the CAA outlook is framed below the roof and anchored to the mapped east corner',()=>{
  const b=dataset.buildings.find(o=>o.id==='756539874');
@@ -27,4 +27,12 @@ test('the street version frames the blue glazing with a wider stone cornice',asy
  const cap=a=>a.find(p=>p.material==='caaStone'&&p.w>30);
  assert.ok(cap(street).h>2*cap(original).h);
  assert.ok(street.filter(p=>p.material==='caaGlass').every(p=>Math.abs(p.y+p.h/2-(34.5-3.05))<1e-8));
+});
+
+test('the CAA corner glazing uses a regular rhythm on the existing bands',()=>{
+ const r=caaCornerRibbon();
+ assert.equal(r.faces.length,8);
+ assert.ok(r.y-r.height/2>=3.44-1e-8&&r.y+r.height/2<=4.08+1e-8);
+ assert.ok(r.faces.every(f=>f.cells.length===4&&f.cells.every(t=>Math.abs(t)+.112<.5)));
+ assert.ok(r.faces.every((f,i)=>i===0||Math.abs(f.angle-r.faces[i-1].angle-Math.PI/4)<1e-8));
 });

@@ -30,7 +30,14 @@ function insignia(){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
 }
 
-export function addCaaFront(scene,plan,m){
+export function caaCornerRibbon(){
+ const radius=3.62,span=2*radius*Math.sin(Math.PI/8),apothem=radius*Math.cos(Math.PI/8);
+ return {radius,span,apothem,y:3.76,height:.64,faces:Array.from({length:8},(_,i)=>({
+  angle:(i+1)*Math.PI/4,cells:[-.375,-.125,.125,.375]
+ }))};
+}
+
+export function addCaaFront(scene,plan,m,{cornerRibbon=true}={}){
  if(!plan)return null;
  const root=new T.Group();root.position.set(plan.x,plan.y,plan.z);root.rotation.y=Math.atan2(plan.nx,plan.nz);scene.add(root);
  const boxGeo=new T.BoxGeometry(1,1,1),glass=new T.MeshStandardMaterial({color:'#315a6d',roughness:.36,metalness:.15});
@@ -49,7 +56,23 @@ export function addCaaFront(scene,plan,m){
  tier(4.41,4.41,B+.08,B+H,glass);
  tier(4.49,4.49,B+H-.08,B+H+.14,m.caaStone);
  tier(3.14,4.49,B+H+.14,C,m.caaStone);
- tier(3.62,3.62,3.44,4.08,azur);
+ const ribbon=caaCornerRibbon();
+ tier(ribbon.radius,ribbon.radius,3.44,4.08,cornerRibbon?seam:azur);
+ if(cornerRibbon){
+  // The actual corner has a narrow band of separate glazed panels, not a
+  // continuous opaque blue ring. Keep the existing visual footprint.
+  for(const f of ribbon.faces){
+   const nx=Math.sin(f.angle),nz=Math.cos(f.angle);
+   for(const [i,t] of f.cells.entries()){
+    const q=new T.Mesh(boxGeo,i%3===0?glass:azur);
+    q.scale.set(ribbon.span*.224,.49,.032);
+    q.position.set(nx*(ribbon.apothem+.013)+nz*ribbon.span*t,ribbon.y,nz*(ribbon.apothem+.013)-nx*ribbon.span*t);
+    q.rotation.y=f.angle;root.add(q);
+   }
+  }
+  tier(3.65,3.65,4.035,4.09,m.caaStone);
+  tier(3.68,3.68,3.43,3.485,m.caaStone);
+ }
  tier(3.75,3.75,3.28,3.47,m.caaStone);
  // Follow the eight faces of the glass, instead of laying a flat stripe across the silhouette.
  const span=2*4.41*Math.sin(Math.PI/8),apothem=4.41*Math.cos(Math.PI/8);
@@ -72,5 +95,5 @@ export function addCaaFront(scene,plan,m){
  box(0,2.77,.36,9.95,.42,4.95,m.caaStone);
  box(0,1.80,.58,9.3,1.55,3.84,m.caaGround);
  for(const x of [-3.88,-1.98,0,1.98,3.88])box(x,1.75,2.52,.11,1.58,.12,seam);
- return {crownTop:C,roof:plan.h,glazedFaces:8};
+ return {crownTop:C,roof:plan.h,glazedFaces:8,cornerRibbonCells:cornerRibbon?ribbon.faces.length*4:0};
 }

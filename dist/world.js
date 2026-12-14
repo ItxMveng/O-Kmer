@@ -1,9 +1,15 @@
-import {residencePlan,residenceFields} from './poste-residences.js';
+import {camtelPorchPlan} from './poste-camtel-porch.js';
+import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
+import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
+import {OFFICE_SIDEWALK_WAYS,rightSideOfWay} from './poste-office-apron.js';
+import {residencePlan,residenceFields,residencePortalPlan,residencePortalProfile} from './poste-residences.js';
 import {merinaPlan,merinaFront,merinaStreetProjection} from './poste-merina.js';
 import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
-import {emergenceVolumes,bronzeBands} from './poste-emergence.js';
-import {officeFrontPlan,addOfficeFront,POSTE_OFFICE_HEIGHT} from './poste-office.js';
+import {planCathedralStairs,buildCathedralStairs,stairTriangleHeight,POSTE_CATHEDRAL_STAIR_WAY} from './poste-cathedral-stairs.js';
+import {cathedralPlan,buildPosteCathedral,cathedralWestWallPlan,buildCathedralWestWall} from './poste-cathedral.js';
+import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
+import {officeFrontPlan,addOfficeFront,officePerronRails,buildOfficePerronRails,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
@@ -89,6 +95,45 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const p=b.points,xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
   const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
   if(maxX< -extent||minX>extent||maxZ< -extent||minZ>extent)continue;
+  function registerSolid(o){
+   for(let ix=Math.floor(o.minX/size);ix<=Math.floor(o.maxX/size);ix++)for(let iz=Math.floor(o.minZ/size);iz<=Math.floor(o.maxZ/size);iz++){
+    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(o);
+   }
+  }
+  const canopy=options.posteCaaCanopy?caaCanopyPlan(b,groundY):null;
+  if(canopy){
+   const {points,posts,underside,thickness}=canopy;
+   const fascia=options.posteCaaFascia?caaFrontFascia(canopy,groundY):[];
+   buildingRecords.push({...b,minX,maxX,minZ,maxZ,h:3.87,baseY:groundY(cx,cz),visualStatus:'poste-caa-open-canopy',fasciaCount:fascia.length});
+   const skin=(vertices,material)=>{
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(vertices.flatMap(([x,y,z])=>[x*.22,(z+y)*.22]),2));
+    g.computeVertexNormals();add(g,material,cx,cz);
+   };
+   const vertex=(p,up=0)=>[p[0],underside(...p)+up,p[1]];
+   for(const t of footprintTriangles(b.points)){
+    skin(t.map(p=>vertex(p,thickness)),materials.caaStone);
+    skin(t.map(p=>vertex(p)).reverse(),materials.caaGround);
+   }
+   for(let i=0;i<points.length;i++){
+    const a=points[i],e=points[(i+1)%points.length];
+    const A=vertex(a),B=vertex(e),C=vertex(e,thickness),D=vertex(a,thickness);
+    skin([A,B,C,A,C,D],materials.caaStone);
+   }
+   for(const f of fascia){
+    skin(f.faces,materials.caaStone);skin(f.reveals,materials.caaGround);skin(f.joins,materials.caaGround);
+   }
+   for(const post of posts){
+    const {x,z,bottom,top,angle,corners}=post;
+    rect(.32,top-bottom,.32,x,(bottom+top)/2,z,materials.caaStone,angle);
+    const [a,e,f,g]=corners;
+    buildingFootprints.push({triangle:[a,e,f]},{triangle:[a,f,g]});
+    registerSolid({points:corners,minX:Math.min(...corners.map(p=>p[0])),maxX:Math.max(...corners.map(p=>p[0])),
+     minZ:Math.min(...corners.map(p=>p[1])),maxZ:Math.max(...corners.map(p=>p[1]))});
+   }
+   continue;
+  }
   let terrain=terrainFootprint(groundY,p);
   // Include all clipped footprint vertices: extrema of the actual planar terrain.
   const triangles=footprintTriangles(p);for(const triangle of triangles)buildingFootprints.push({triangle});
@@ -101,23 +146,59 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
   const office=options.posteOffice?officeFrontPlan(b):null;
+  const cathedral=options.posteCathedral?cathedralPlan(b):null;
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
   const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
   const residence=options.posteResidences?residencePlan(b):null;
-  const h=residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const h=cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
   for(let i=0;i<p.length-1;i++){const a=p[i],q=p[i+1],len=Math.hypot(q[0]-a[0],q[1]-a[1]);if(len<2||len>90)continue;const d=entry?Math.hypot((a[0]+q[0])/2-entry.x,(a[1]+q[1])/2-entry.z):-len;if(d<best){best=d;doorSide=i;}}
 
   // Correct rotation: shape (x,-z), -PI/2 maps to (x,+z). Extrusion rises from below ground.
-  const foundationShape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z)));
-  const platform=new T.ExtrudeGeometry(foundationShape,{depth:foundation.depth,bevelEnabled:false});
-  platform.rotateX(-Math.PI/2);platform.translate(0,baseY-foundation.depth,0);
-  add(platform,materials.concrete,cx,cz);
-  for(let ix=Math.floor(minX/size);ix<=Math.floor(maxX/size);ix++)for(let iz=Math.floor(minZ/size);iz<=Math.floor(maxZ/size);iz++){
-   const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(building);
+  function addFoundation(points,top,bottom){
+   const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)));
+   const platform=new T.ExtrudeGeometry(shape,{depth:Math.max(.15,top-bottom),bevelEnabled:false});
+   platform.rotateX(-Math.PI/2);platform.translate(0,bottom,0);
+   add(platform,materials.concrete,cx,cz);
+  }
+  const splitEmergence=options.posteEmergenceGrounded&&bronze?.length===3;
+  const foundationBottom=baseY-foundation.depth;
+  if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
+  registerSolid(building);
+  if(cathedral){
+   building.visualStatus='poste-cathedrale';
+   const clear=(x,z,r)=>[[-r,-r],[-r,r],[r,r],[r,-r],[0,0]].every(([u,v])=>{
+    const px=x+u,pz=z+v,nearest=roadNearEntrance(px,pz);
+    return !nearest||segmentDistance(px,pz,nearest.a,nearest.b)>nearest.width/2+.08;
+   });
+   const carriagewayNear=createRoadIndex(mappedRoads.filter(r=>String(r.id)!==POSTE_CATHEDRAL_STAIR_WAY),80);
+   const clearOverSteps=(x,z,r)=>[[-r,-r],[-r,r],[r,r],[r,-r],[0,0]].every(([u,v])=>{
+    const px=x+u,pz=z+v,nearest=carriagewayNear(px,pz);
+    return !nearest||segmentDistance(px,pz,nearest.a,nearest.b)>nearest.width/2+.08;
+   });
+   const status={};
+   const pylons=buildPosteCathedral(cathedral,baseY,groundY,clear,add,{porch:options.posteCathedralPorch,transept:options.posteCathedralTransept,clearOverSteps,status});
+   building.cathedralTransepts=status.transepts??0;
+   building.cathedralPorch=!!status.roundedPorch;
+   for(const {x,z,r,secondX} of pylons)
+    for(const [px,q] of [[x,r],[secondX,.20]])registerSolid({minX:px-q,maxX:px+q,minZ:z-q,maxZ:z+q,
+     points:[[px-q,z-q],[px+q,z-q],[px+q,z+q],[px-q,z+q],[px-q,z-q]]});
+   const westWall=options.posteCathedralWestWall&&cathedralWestWallPlan(building,groundY,(x,z)=>{
+    const road=roadNearEntrance(x,z);
+    return (!road||segmentDistance(x,z,road.a,road.b)>road.width/2+.18)
+     &&!data.buildings.some(o=>o.points?.length>3&&insidePolygon(x,z,o.points));
+   });
+   if(westWall){
+    buildCathedralWestWall(westWall,add);
+    const points=westWall.points,xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+    registerSolid({points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+    building.cathedralWestWall=true;
+   }
+   building.cathedralPylons=pylons.length;
+   continue;
   }
   if(residence){
    building.visualStatus='poste-residences';
@@ -140,8 +221,58 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     flat(len-.016,.65,len/2,4.0,m.parapet,.064);
     flat(len-.016,.55,len/2,h-.31,m.trim,.17);
     const {windows,columns}=residenceFields(len,i===residence.front);
-    for(const u of columns)box(len>28?.77:.54,h-4.1,.29,u,(h+4.0)/2,.05,m.trim);
+    const portal=options.posteResidencePortal!==false?residencePortalPlan(len,i===residence.front):null;
+    const grade=u=>{const [x,z]=pos(u);return groundY(x+nx*out*.33,z+nz*out*.33)-baseY;};
+    const offset=portal?Math.min(0,grade(portal.center))+.02:0;
+    for(const u of columns){
+     const y0=portal&&Math.abs(u-portal.center)<portal.width/2+.38?Math.max(4,portal.top+offset):4.0;
+     box(len>28?.77:.54,h-y0-.10,.29,u,(h+y0)/2,.05,m.trim);
+    }
+    if(portal){
+     const {center:u,width:w,opening,spring,rise,top}=portal;
+     // Clothe the exposed foundation where the existing ground slopes below the
+     // building base. This does not change grade, support surfaces or collision.
+     const apron=[];
+     for(let j=0;j<20;j++){
+      const lo=len*j/20,hi=len*(j+1)/20,g0=Math.min(.09,grade(lo)-.04),g1=Math.min(.09,grade(hi)-.04);
+      for(const [t,h] of [[lo,g0],[hi,g1],[hi,.11],[lo,g0],[hi,.11],[lo,.11]]){
+       const [x,z]=pos(t);apron.push(x+nx*out*.038,baseY+h,z+nz*out*.038);
+      }
+     }
+     const apronGeo=new T.BufferGeometry();
+     apronGeo.setAttribute('position',new T.Float32BufferAttribute(apron,3));apronGeo.computeVertexNormals();
+     add(apronGeo,m.plinth,mx,mz);
+     const portalBox=(w,h,d,x,y,z,mat)=>box(w,h,d,x,y+offset,z,mat);
+     const portalFlat=(w,h,x,y,mat,z)=>flat(w,h,x,y+offset,mat,z);
+     const arch=(w,s,y,base,depth,mat)=>{
+      const vertices=residencePortalProfile(w,base,s,y).map(([v,h])=>new T.Vector2(v,h));
+      const geometry=new T.ShapeGeometry(new T.Shape(vertices));const [x,z]=pos(u);
+      geometry.rotateY(angle);
+      geometry.translate(x+nx*out*depth,baseY+offset,z+nz*out*depth);
+      add(geometry,mat,x,z);
+     };
+     portalBox(w,top-.12,.21,u,(top-.12)/2,.16,m.portalStone);
+     portalBox(w+.42,.21,.23,u,top+.035,.18,m.portalTrim);
+     portalBox(w+.20,.13,.22,u,top-.19,.18,m.portalTrim);
+     for(const side of [-1,1]){
+      const pier=u+side*(w/2-.47);
+      portalBox(.48,top-.55,.16,pier,(top-.55)/2,.245,m.portalTrim);
+      portalBox(.66,.27,.15,pier,top-.52,.25,m.portalTrim);
+      portalBox(.63,.32,.16,pier,.16,.245,m.portalTrim);
+     }
+     arch(opening+.43,spring,rise+.24,.06,.277,m.portalTrim);
+     arch(opening+.05,spring,rise+.045,.10,.291,m.portalJoint);
+     arch(opening-.12,spring,rise-.045,.13,.303,m.glass);
+     portalFlat(opening-.15,.063,u,spring,m.portalJoint,.313);
+     portalFlat(opening-.15,.086,u,2.52,m.portalJoint,.313);
+     for(const f of [-.26,0,.26]){
+      const xx=f*opening,y=spring+(rise-.045)*Math.sqrt(1-(xx/((opening-.12)/2))**2)-.08;
+      portalFlat(.063,y-.23,u+xx,(y+.23)/2,m.portalJoint,.313);
+     }
+     for(const d of [-.34,.34])portalFlat(.13,.027,u+d,1.19,m.portalTrim,.319);
+    }
     for(const f of windows){
+     if(portal&&f.y-f.h/2<portal.top+offset&&Math.abs(f.u-portal.center)<(portal.width+f.w)/2+.14)continue;
      flat(f.w+.16,f.h+.17,f.u,f.y,m.breaks,.065);
      flat(f.w,f.h,f.u,f.y,m.glass,.075);
      if(f.balcony)box(f.w+.25,.32,.54,f.u,f.y-.78,.20,m.breaks);
@@ -214,20 +345,59 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    building.visualStatus='poste-emergence';
    for(const v of bronze){
     const q=v.points;
+    let visualBase=baseY;
+    if(splitEmergence){
+     if(v===bronze[0]){
+      const samples=footprintTriangles(q).flatMap(t=>terrainPieces(t,extent,gridSize)).flat();
+      visualBase=emergenceLowVolumeDatum(b.id,v.height,baseY,Math.max(...(samples.length?samples:q).map(p=>groundY(...p))));
+     }
+     addFoundation(q,visualBase,foundationBottom);
+    }
     const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
-    roof.rotateX(-Math.PI/2);roof.translate(0,baseY+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
+    roof.rotateX(-Math.PI/2);roof.translate(0,visualBase+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
     for(let i=0;i<q.length-1;i++){
      const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
-     wall(a,e,baseY,v.height,materials.emergenceConcrete);
+     wall(a,e,visualBase,v.height,materials.emergenceConcrete);
      if(len<2.1)continue;
      const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
      const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
-     const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,baseY+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
+     const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,visualBase+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
      const sunSide=nx*out<-.25;
+     const arcade=options.posteEmergencePodium?emergencePodiumPlan(b.id,v.height,a,e):null;
+     if(arcade){
+      // A recessed-looking arcade; the rear skin and mapped building collision stay intact.
+      const m=materials, beamY=4.47;
+      const box=(w,h,depth,u,y,offset,mat)=>rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,visualBase+y,a[1]+dz*u/len+nz*out*offset,mat,angle);
+      box(len-.1,.57,.45,len/2,beamY,.2,m.emergencePodiumBeam);
+      for(const {u,width} of arcade.bays){
+       const h=arcade.top-arcade.bottom, y=arcade.bottom+h/2;
+       place(width,h,u,y,m.emergencePodiumShadow,.05);
+       for(const side of [-1,1])box(.095,h,.31,u+side*width/2,y,.19,m.emergencePodiumPier);
+       box(width,.10,.41,u,arcade.bottom,.17,m.emergencePodiumBeam);
+      }
+      for(let j=1;j<arcade.bays.length;j++){
+       const l=arcade.bays[j-1],r=arcade.bays[j],start=l.u+l.width/2,end=r.u-r.width/2;
+       box(end-start-.10,arcade.top,.46,(start+end)/2,arcade.top/2,.21,m.emergencePodiumPier);
+      }
+     }
+     const wingFrame=options.posteEmergenceWingFrame?emergenceWingFramePlan(b.id,v.height,a,e):null;
+     if(wingFrame){
+      for(const {u,y,w,h,offset,depth} of wingFrame.frame)
+       rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,visualBase+y,a[1]+dz*u/len+nz*out*offset,materials.emergenceWingSurround,angle);
+      for(const {u,y,w,h} of wingFrame.joints)place(w,h,u,y,materials.emergenceWingJoint,.108);
+      const {u,y,w,h}=wingFrame.hood;
+      place(w,h,u,y,materials.emergenceWingJoint,.291);
+     }
      for(const g of bronzeBands(len,v.height,v.tower)){
       const plinth=!v.tower&&g.y<3;
+      if(plinth&&arcade)continue;
       place(g.w+.40,g.h+.36,g.x,g.y,materials.emergenceCrown,.10);
-      place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth),.26);
+      place(g.w,g.h,g.x,g.y,materials.emergenceWindow(g,sunSide,plinth,v.tower),.26);
+      if(options.posteEmergenceFrames&&v.tower){
+       const rim=.33;
+       for(const y of [g.y-g.h/2-rim/2,g.y+g.h/2+rim/2])place(g.w+rim*2,rim,g.x,y,materials.emergenceFrame,.39);
+       for(const u of [g.x-g.w/2-rim/2,g.x+g.w/2+rim/2])place(rim,g.h,u,g.y,materials.emergenceFrame,.39);
+      }
      }
      place(len-.025,v.tower?1.24:.55,len/2,v.height-(v.tower ? .70 : .33),materials.emergenceCrown,.155);
      for(const u of [.42,len-.42])if(len>5)place(.28,v.height-.28,u,v.height/2,materials.emergenceCrown,.103);
@@ -244,12 +414,13 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   if(office)building.visualStatus='poste-historical-front';
   const wallMat=office?materials.posteTile.wall:design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
   const roofMat=office?materials.posteTile.roof:design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
-  for(let i=0;i<p.length-1;i++){
-   const a=p[i],end=p[i+1];wall(a,end,baseY,h,wallMat);
+  const visual=options.posteCamtelPorch&&design?.kind==='camtel'?(camtelPorchPlan(building)?.core??p):p;
+  for(let i=0;i<visual.length-1;i++){
+   const a=visual[i],end=visual[i+1];wall(a,end,baseY,h,wallMat);
    if(office)continue;
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
-   const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,p)?-1:1;
+   const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,visual)?-1:1;
    if(design){
     for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){
      const t=m.along/len;
@@ -311,12 +482,14 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    rect(len,.15,.16,(a[0]+end[0])/2,baseY+h+.04,(a[1]+end[1])/2,roofMat,angle);
    rect(len,.25,.12,(a[0]+end[0])/2,baseY+.12,(a[1]+end[1])/2,materials.concrete,angle);
   }
-  const shape=new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))),roof=new T.ShapeGeometry(shape);
+  const shape=new T.Shape(visual.map(([x,z])=>new T.Vector2(x,-z))),roof=new T.ShapeGeometry(shape);
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
   add(roof,roofMat,cx,cz);
   if(office){
-   addOfficeFront(chunkFor(cx,cz).group,building,office);
+   const doubleEntry=options.posteOfficeDoubleEntry!==false;
+   addOfficeFront(chunkFor(cx,cz).group,building,office,{doubleEntry,tiledCanopy:options.posteOfficeTiledCanopy!==false,westGallery:options.posteOfficeWestGallery!==false,roofWings:options.posteOfficeRoofWings!==false,eastFixtures:options.posteOfficeEastFixtures!==false});
+   building.officeBays=doubleEntry?2:3;
    building.entry={x:office.x,z:office.z,nx:office.nx,nz:office.nz,width:10.8};
   }else if(design?.kind==='caa'&&!options.posteCaaFront){
    // The rounded tower at the junction of the wings is present in the mapped footprint.
@@ -338,7 +511,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     rect(9,2.1,7,x,y+1.05,z,materials.towerRose);
     rect(7.7,.32,5.7,x,y+2.18,z,materials.towerIvory);
    }
-  }else if(design?.kind==='camtel'){
+  }else if(design?.kind==='camtel'&&!options.posteCamtelRoof){
    const [x,z]=p[0],y=baseY+h;
    rect(2.4,.58,2.1,x-3,y+.30,z,materials.camtelGrid);
    rect(.19,5.1,.19,x-3,y+3.1,z,materials.camtelGrid);
@@ -375,7 +548,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    // Offset rings are derived from the exact same stroke geometry as the road.
    // Avoid the former inconsistent miter/round-strip boundary at acute bends.
    const blockers=strip.triangles.map(triangle=>({triangle}));
-   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;side=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0])>=0?'left':'right';}}return side;};
+   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=(options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id)))||(options.posteCamtelApron&&String(road.id)===CAMTEL_APPROACH_WAY);side=(confirmed?right:!right)?'right':'left';}}return side;};
    const hasSide=side=>tag==='yes'||tag==='both'||tag===side;
    if(['yes','both','left','right'].includes(tag)){
     const outer=roadStrip(p,width+2.7),ring=partitionSurfaces(outer.triangles.map(triangle=>({triangle,offset:.13,sidewalk:true,id:road.id})),blockers);
@@ -445,6 +618,52 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    for(const triangle of [[cs[0],cs[1],cs[2]],[cs[0],cs[2],cs[3]]]){const a=triangle[0],b=triangle[1],c=triangle[2];if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0)triangle.reverse();stepEntries.push({triangle,offset:st.top,height:st.top});}
   }
  }
+ const postOffice=options.posteOfficeRails&&buildingRecords.find(b=>b.visualStatus==='poste-historical-front');
+ if(postOffice){
+  const verge=createSurfaceIndex(surfaceEntries);
+  const runs=officePerronRails(officeFrontPlan(postOffice),groundY,(x,z,r)=>
+   [[-r,-r],[-r,r],[r,-r],[r,r],[0,0]].every(([u,v])=>{
+    const a=x+u,b=z+v;
+    return !roadLookup(a,b)&&!verge(a,b)?.sidewalk&&!buildingBlocked(a,b,.02);
+   }));
+  buildOfficePerronRails(runs,add);
+  for(const run of runs)for(let i=1;i<run.length;i++){
+   const [ax,,az]=run[i-1],[bx,,bz]=run[i],len=Math.hypot(bx-ax,bz-az),u=(az-bz)*.055/len,v=(bx-ax)*.055/len;
+   const points=[[ax+u,az+v],[bx+u,bz+v],[bx-u,bz-v],[ax-u,az-v],[ax+u,az+v]];
+   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),o={points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
+   for(let ix=Math.floor(o.minX/size);ix<=Math.floor(o.maxX/size);ix++)for(let iz=Math.floor(o.minZ/size);iz<=Math.floor(o.maxZ/size);iz++){
+    const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(o);
+   }
+  }
+  postOffice.perronRails=runs.length;
+ }
+ const cathedralBuilding=options.posteCathedralSteps&&buildingRecords.find(b=>b.visualStatus==='poste-cathedrale');
+ if(cathedralBuilding){
+  const path=data.roads.find(r=>String(r.id)===POSTE_CATHEDRAL_STAIR_WAY&&r.tags?.highway==='steps');
+  const plan=planCathedralStairs(cathedralBuilding,path,groundY,(x,z)=>{
+   const road=roadLookup(x,z);
+   return (!road||String(road.id)===POSTE_CATHEDRAL_STAIR_WAY)&&!buildingBlocked(x,z,.025);
+  },{forecourt:options.posteCathedralForecourt});
+  if(plan){
+   const addSupport=(triangle,heights)=>{
+    const [a,b,c]=triangle;
+    if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0){triangle.reverse();heights.reverse();}
+    stepEntries.push({triangle,offset:Math.max(...heights),heights});
+   };
+   const edges=buildCathedralStairs(plan,groundY,add,addSupport,{tiles:options.posteCathedralPorch});
+   for(const points of edges) {
+    points.push(points[0]);
+    const xs=points.map(q=>q[0]),zs=points.map(q=>q[1]);
+    const edge={points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
+    for(let ix=Math.floor(edge.minX/size);ix<=Math.floor(edge.maxX/size);ix++)for(let iz=Math.floor(edge.minZ/size);iz<=Math.floor(edge.maxZ/size);iz++){
+     const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(edge);
+    }
+   }
+   cathedralBuilding.cathedralSteps=plan.count;
+   cathedralBuilding.cathedralForecourt=plan.forecourt;
+   cathedralBuilding.cathedralApproach={center:plan.p.front,width:plan.u1-plan.u0,top:plan.top,low:plan.low};
+  }
+ }
  const stepLookup=createSurfaceIndex(stepEntries);
  const surfaceLookup=createSurfaceIndex(surfaceEntries);
  for(const chunk of chunks.values()){
@@ -457,6 +676,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
 
  const blocked=createBuildingCollider(colliders,size,650);
  const roadSurfaceAt=(x,z)=>{const r=roadLookup(x,z);return r?{...r,roadY:groundY(x,z)+r.offset}:null;};
- const surfaceY=(x,z)=>Math.max(groundY(x,z)+(surfaceLookup(x,z)?.offset||0),stepLookup(x,z)?.height??-Infinity);
+ const surfaceY=(x,z)=>{const entry=stepLookup(x,z);
+  const step=entry?.heights?stairTriangleHeight(entry.triangle,entry.heights,x,z):entry?.height;
+  return Math.max(groundY(x,z)+(surfaceLookup(x,z)?.offset||0),step??-Infinity);};
  return{buildings:buildingRecords,chunks,roadSegments,groundY,surfaceY,surfaceAt:(x,z)=>surfaceLookup(x,z),drapedGeometry,blocked,roadSurfaceAt,diagnostics:{roadTriangles:roadsFinal.length,sidewalkTriangles:sidewalksFinal.length,shoulderTriangles:shouldersFinal.length,stairTreads:stepEntries.length/2,roadBuildingOverlapRemovedM2:Math.round(overlapArea)},update(x,z,range){for(const c of chunks.values())c.group.visible=Math.hypot(c.x-x,c.z-z)<range+size;},nearestRoad};
 }

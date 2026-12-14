@@ -31,6 +31,7 @@ export function residenceFields(length,front){
 export function residenceMaterials(){
  const make=(color,roughness=.9)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
  return {stone:make('#b3a493'),trim:make('#e5dfcc'),plinth:make('#a08e79'),
+         portalStone:make('#ae8b68'), portalTrim:make('#c8a47f'), portalJoint:make('#806d54'),
          breaks:make('#80675c'),glass:make('#333b3d',.5),parapet:make('#d4cab7')};
 }
 
@@ -40,6 +41,33 @@ export function residenceCamera(world,reference=false){
  for(const [x,z] of [[169,-29],[166,-30],[169,-25],[173,-35]]){
   if(world.roadSurfaceAt(x,z)||world.blocked(x,z,.55))continue;
   return {x,z,eye:1.75,targetX:218,targetZ:38,rise:13.6,fov:66,minAspect:4/3};
+ }
+ return null;
+}
+
+// Both south fronts show a central arch in the CCCC panorama. The closer
+// 2022 ceremony photo gives the shape of the opening and its glazing bars.
+export function residencePortalPlan(length,front){
+ if(!front||length<30)return null;
+ return {center:length*.5,width:7.7,opening:4.7,spring:3.34,rise:1.75,top:5.86};
+}
+export function residencePortalProfile(width,bottom,spring,rise){
+ const p=[[-width/2,bottom],[width/2,bottom]];
+ for(let step=0;step<=20;step++){
+  const t=step*Math.PI/20;p.push([Math.cos(t)*width/2,spring+Math.sin(t)*rise]);
+ }
+ return p;
+}
+export function residencePortalCamera(world,wide=false){
+ const b=world.buildings.find(o=>String(o.id)===RESIDENCE_IDS[1]), plan=b&&residencePlan(b);
+ if(!plan)return null;
+ const [a,e]=[plan.points[plan.front],plan.points[plan.front+1]];
+ const x=(a[0]+e[0])/2,z=(a[1]+e[1])/2,len=Math.hypot(e[0]-a[0],e[1]-a[1]);
+ const nx=(e[1]-a[1])/len,nz=(a[0]-e[0])/len;
+ for(const d of wide?[26,24,21]:[15,13,17]){
+  const cx=x+nx*d,cz=z+nz*d;
+  if(!world.roadSurfaceAt(cx,cz)&&!world.blocked(cx,cz,.5))
+   return {x:cx,z:cz,eye:wide?6.2:1.85,targetX:x,targetZ:z,rise:wide?6.7:3.65,fov:wide?58:47,minAspect:4/3};
  }
  return null;
 }
