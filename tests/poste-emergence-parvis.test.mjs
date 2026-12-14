@@ -128,3 +128,17 @@ test('the Émergence main flight remains a local exterior volume and yields to e
  assert.equal(planEmergenceFlight(clear,mosaic,null),null);
  assert.equal(planEmergenceFlight(clear,{top:8},basin),null);
 });
+
+test('the Émergence frontage adds separate walkway and fence runs without covering a road or steps',async()=>{
+ const {planEmergenceFrontage,emergenceFrontageBlocks,emergenceFrontageCamera}=await import('../dist/poste-emergence-parvis.js');
+ const clear={...world,blocked:(x,z)=>x>101&&x<104&&z>-12&&z<-8,
+  roadSurfaceAt:(x,z)=>x-z<106,surfaceAt:(x,z)=>x-z<106};
+ const p=planEmergenceFrontage(clear);
+ assert.ok(p.fence.length>=3&&p.paving.length>100);
+ for(const pts of [...p.fence,...p.paving])for(const [x,z] of pts)assert.ok(!clear.roadSurfaceAt(x,z)&&!clear.blocked(x,z));
+ assert.ok(emergenceFrontageBlocks(p,...p.fence[0][0]));
+ assert.ok(!emergenceFrontageBlocks(p,85,5));
+ assert.ok(emergenceFrontageCamera({...clear,roadSurfaceAt:()=>null}));
+ assert.deepEqual(planEmergenceFrontage({...clear,buildings:[]}),{fence:[],paving:[]});
+ assert.deepEqual(planEmergenceFrontage({...clear,surfaceAt:()=>true}),{fence:[],paving:[]});
+});

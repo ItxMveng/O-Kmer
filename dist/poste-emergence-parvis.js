@@ -457,3 +457,78 @@ export function addEmergenceFlight(scene,p,groundY){
  });
  scene.add(root);
 }
+
+// Cross-checked frontage, not a reconstruction of the unobserved gates.
+// From the lower wing towards the basin, with the pavement on the street side.
+const FENCE_EDGE=[[89.7,-23.9],[95.6,-17.5],[101.1,-10.4],[106.7,-2.7],[112.1,4.7]];
+export function planEmergenceFrontage(world){
+ const fence=[],paving=[];
+ if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return {fence,paving};
+ const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&
+  !world.blocked(x,z,.22)&&Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.035;
+ for(let i=1;i<FENCE_EDGE.length;i++){
+  const a=FENCE_EDGE[i-1],b=FENCE_EDGE[i];
+  const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),n=Math.ceil(l/3.6);
+  const xz=(t,o=0)=>[a[0]+dx*t-dz/l*o,a[1]+dz*t+dx/l*o];
+  for(let j=0;j<n;j++){
+   const s=j/n,t=(j+1)/n;
+   const samples=[s,(s+t)/2,t].flatMap(k=>[-.27,0,.27].map(u=>xz(k,u)));
+   if(samples.every(safe))fence.push([xz(s),xz(t)]);
+  }
+  const p=[xz(0,.15),xz(1,.15),xz(1,3.8),xz(0,3.8)];
+  for(const tri of [[p[0],p[1],p[2]],[p[0],p[2],p[3]]])subdivide(tri,paving,safe,.55);
+ }
+ return {fence,paving};
+}
+
+export function emergenceFrontageBlocks(plan,x,z,r=.35){
+ return plan.fence.some(([a,b])=>{
+  const dx=b[0]-a[0],dz=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));
+  return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)<r+.13;
+ });
+}
+
+export function addEmergenceFrontage(scene,world,plan){
+ const root=new T.Group();root.name='Émergence – grille et passage côté boulevard';
+ const piers=[],steel=[],plinth=[],postKeys=new Set();
+ const box=(list,x,y,z,w,h,d,yaw=0)=>list.push([x,y,z,w,h,d,yaw]);
+ for(const [a,b] of plan.fence){
+  const [dx,dz]=[b[0]-a[0],b[1]-a[1]],l=Math.hypot(dx,dz),rot=-Math.atan2(dz,dx);
+  const at=t=>{const x=a[0]+dx*t,z=a[1]+dz*t;return [x,world.groundY(x,z),z]};
+  for(const p of [a,b]){
+   const k=p.map(v=>v.toFixed(3)).join();
+   if(postKeys.has(k))continue;
+   postKeys.add(k);
+   const [x,z]=p,y=world.groundY(x,z);
+   box(piers,x,y+.77,z,.34,1.58,.34,rot);
+   box(plinth,x,y+1.57,z,.39,.09,.39,rot);
+  }
+  const n=Math.max(4,Math.round(l/.18));
+  for(let j=1;j<n;j++){const [x,y,z]=at(j/n);box(steel,x,y+.84,z,.036,1.33,.034,rot);}
+  for(let i=0;i<5;i++){
+   const [x,y,z]=at((i+.5)/5);
+   box(plinth,x,y+.10,z,l/5+.02,.25,.20,rot);
+   for(const h of [.35,1.47])box(steel,x,y+h,z,l/5+.025,.05,.05,rot);
+  }
+ }
+ const cube=new T.BoxGeometry(1,1,1),obj=new T.Object3D();
+ for(const [entries,color] of [[piers,'#947965'],[plinth,'#a79785'],[steel,'#51534e']]){
+  if(!entries.length)continue;
+  const mesh=new T.InstancedMesh(cube,new T.MeshStandardMaterial({color,roughness:.89}),entries.length);
+  entries.forEach(([x,y,z,w,h,d,r],i)=>{obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.y=r;obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);});
+  mesh.receiveShadow=true;root.add(mesh);
+ }
+ const g=world.drapedGeometry(plan.paving,.044,6);
+ if(g){
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:'#ac9c87',roughness:.99,side:T.DoubleSide}));
+  mesh.receiveShadow=true;root.add(mesh);
+ }
+ if(root.children.length)scene.add(root);
+}
+
+export function emergenceFrontageCamera(world){
+ for(const [x,z] of [[80,11],[85,5],[82,24],[76,12]])
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.44))return {x,z,eye:3.5,targetX:105,targetZ:-9,rise:1.55,fov:43};
+ return null;
+}

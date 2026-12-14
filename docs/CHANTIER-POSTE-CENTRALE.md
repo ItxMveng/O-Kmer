@@ -1,6 +1,6 @@
 # O-Kmer · Chantier visuel de la Poste Centrale de Yaoundé
 
-Travail sur `prototype/poste-centrale` uniquement. La branche principale, Vercel et la copie historique du joueur ne font pas partie du chantier. Voir [le guide du pilote](PILOTE-POSTE-CENTRALE.md) pour les commandes, les sources et les passes antérieures.
+Développement et comparaison sur `prototype/poste-centrale`. Les lots vérifiés sont intégrés sans réécriture à `main`, puis contrôlés sur Vercel. Ne pas modifier la copie historique du joueur. Voir [le guide du pilote](PILOTE-POSTE-CENTRALE.md) pour les commandes, les sources et les passes antérieures.
 
 ## Ordre du chantier
 
@@ -534,3 +534,9 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 - La [photo CNPS de 2014, p. 24](https://www.cnps.cm/images/icnps/icnps14.pdf#page=24) montre les joues pleines et beige rosé au bord du bassin. L’[orbite filmée BlackBoxGuild](https://elements.envato.com/fr/post-centrale-roundabout-by-immeuble-de-la-mort-do-24Q87FQ), surtout de 5 à 12 s, distingue la large volée côté aile basse, à gauche du bassin dans la vue de rue, de l’accès plus étroit près de la tour. L’aérienne Esri z19 (col. 278923, rangée 256517) donne une implantation approximative, partiellement masquée par les ombres. Date de l’orbite et de l’aérienne inconnue ; la photo de rue du 11 novembre 2020 masque une partie du pied.
 - La grande volée est rendue avec marches et joues pleines distinctes. Les dimensions, le nombre de marches et la cote haute ne sont pas un relevé. La volée reste décorative tant que le seuil haut et la clôture basse ne sont pas confirmés ; pas de second accès inventé. Aucune modification du relief, des appuis, des trottoirs ou de la chaussée.
 - Cadre fixe : `?sector=poste-centrale&vue=vollee-emergence` ; ajouter `&vollee-emergence=avant&bassin-emergence=avant` pour voir l’espace avant ce lot. Les images de l’archive et de la vidéo sont liées, pas importées.
+
+### Émergence : grille et bande piétonne côté boulevard
+
+- La [photo du 11 novembre 2020 d’Ariel Nathan ADA MBITA](https://commons.wikimedia.org/wiki/File:Image_de_la_poste_centrale_de_Yaound%C3%A9.jpg) montre les piles maçonnées et la grille à barres devant l’aile basse. L’[orbite filmée BlackBoxGuild](https://elements.envato.com/fr/post-centrale-roundabout-by-immeuble-de-la-mort-do-24Q87FQ), à 6–12 s, distingue la même ligne de clôture et une bande minérale entre la grille et l’asphalte. Tracé approximatif recoupé avec l’imagerie Esri z19 (colonnes 278922–278923, rangées 256516–256517) ; dates des prises de vue aériennes inconnues.
+- Restitution de la portion devant l’aile basse : piles, barreaux et bande minérale drapée sur le terrain. La chaussée, les trottoirs déjà modélisés et les obstacles restent prioritaires. Tracé, couleur et largeur interprétés sans affirmer la nature exacte du revêtement ; interruptions du modèle pour éviter un obstacle, pas des portails confirmés. Pas de nouveau portail, de parking ni d’accès jouable à l’escalier. L’angle vers la tour et son entrée restent à documenter.
+- Même cadrage : `?sector=poste-centrale&vue=bord-boulevard-emergence` ; ajouter `&bord-boulevard-emergence=avant` pour voir avant la grille et la bande. L’escalier et le bassin restent dans les deux vues.
