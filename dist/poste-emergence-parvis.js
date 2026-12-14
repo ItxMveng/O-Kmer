@@ -400,3 +400,60 @@ export function addEmergenceMosaic(scene,plan,upper=true){
  }
  scene.add(root);return edge.length-1;
 }
+
+// Broad exterior flight on the left of the historic basin, not the
+// narrower access to the tower. Exact dimensions and access unverified.
+export function planEmergenceFlight(world,mosaic,basin){
+ if(!mosaic||!basin)return null;
+ const foot=[103.8,-9.2],head=[112.4,-14.5],width=3.65,steps=32;
+ const dx=head[0]-foot[0],dz=head[1]-foot[1],run=Math.hypot(dx,dz);
+ const point=(t,u)=>[foot[0]+t*dx-u*dz/run,foot[1]+t*dz+u*dx/run];
+ const low=world.surfaceY(...foot),high=mosaic.top;
+ if(!Number.isFinite(low)||high-low<2||high-low>7.4)return null;
+ for(let i=0;i<=steps;i++)for(const u of [-width/2,-width/4,0,width/4,width/2]){
+  const [x,z]=point(i/steps,u);
+  if(world.roadSurfaceAt(x,z)||world.surfaceAt(x,z)||emergenceBasinBlocks(basin,x,z,.1))return null;
+  if(world.blocked(x,z,.1))return null;
+ }
+ return {point,dx,dz,run,width,steps,low,high,checks:5*(steps+1)};
+}
+
+export function emergenceFlightBlocks(plan,x,z,r=.35){
+ if(!plan)return false;
+ const [ax,az]=plan.point(0,0),px=x-ax,pz=z-az;
+ const along=(px*plan.dx+pz*plan.dz)/plan.run;
+ const across=(pz*plan.dx-px*plan.dz)/plan.run;
+ return along>=-r&&along<=plan.run+r&&Math.abs(across)<plan.width/2+r;
+}
+
+export function addEmergenceFlight(scene,p,groundY){
+ if(!p)return;
+ const root=new T.Group();root.name='Émergence – volée extérieure du parvis bas';
+ const mats=['#aaa194','#bbb2a4','#947f6d','#bc9e82'].map(color=>new T.MeshStandardMaterial({color,roughness:.96,side:T.DoubleSide}));
+ const surfaces=mats.map(()=>[]);
+ const at=(t,u,h)=>{const [x,z]=p.point(t,u);return [x,h,z]};
+ const quad=(k,a,b,c,d)=>surfaces[k].push(...a,...b,...c,...a,...c,...d);
+ const h=t=>p.low+(p.high-p.low)*t;
+ for(let i=0;i<p.steps;i++){
+  const t=i/p.steps,s=(i+1)/p.steps,l=-p.width/2+.24,r=p.width/2-.24;
+  quad(0,at(t,l,h(s)),at(t,r,h(s)),at(s,r,h(s)),at(s,l,h(s)));
+  quad(1,at(t,l,h(t)),at(t,r,h(t)),at(t,r,h(s)),at(t,l,h(s)));
+ }
+ for(const sign of [-1,1]){
+  const o=sign*p.width/2,n=o-sign*.24;
+  for(let i=0;i<8;i++){
+   const a=i/8,b=(i+1)/8,lo=(t,u)=>Math.min(h(t)-.08,groundY(...p.point(t,u))-.06);
+   const ha=h(a)+.72,hb=h(b)+.72;
+   for(const u of [o,n])quad(2,at(a,u,lo(a,u)),at(b,u,lo(b,u)),at(b,u,hb),at(a,u,ha));
+   quad(3,at(a,o,ha),at(b,o,hb),at(b,n,hb),at(a,n,ha));
+  }
+  for(const t of [0,1])quad(2,at(t,o,h(t)-.1),at(t,n,h(t)-.1),at(t,n,h(t)+.72),at(t,o,h(t)+.72));
+ }
+ surfaces.forEach((v,i)=>{
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(v,3));
+  geometry.computeVertexNormals();
+  const mesh=new T.Mesh(geometry,mats[i]);mesh.receiveShadow=true;root.add(mesh);
+ });
+ scene.add(root);
+}

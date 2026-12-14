@@ -112,3 +112,19 @@ test('the Émergence basin has only a local collision and fails closed on roads 
  assert.equal(planEmergenceBasin({...clear,blocked:()=>true}),null);
  assert.equal(planEmergenceBasin({...clear,groundY:x=>x>115?2:0,surfaceY:x=>x>115?2:0}),null);
 });
+
+test('the Émergence main flight remains a local exterior volume and yields to existing streets',async()=>{
+ const {planEmergenceBasin,planEmergenceFlight,emergenceFlightBlocks}=await import('../dist/poste-emergence-parvis.js');
+ const clear={...world,blocked:()=>false,roadSurfaceAt:()=>null,surfaceAt:()=>null};
+ const basin=planEmergenceBasin(clear),mosaic={top:4.2};
+ const p=planEmergenceFlight(clear,mosaic,basin);
+ assert.ok(p&&p.checks===165&&p.high>p.low);
+ assert.ok(emergenceFlightBlocks(p,...p.point(.5,0)));
+ assert.ok(!emergenceFlightBlocks(p,basin.x,basin.z));
+ assert.ok(!emergenceFlightBlocks(p,99,-20));
+ assert.equal(planEmergenceFlight({...clear,surfaceAt:(x,z)=>x<107&&z>-11},mosaic,basin),null);
+ assert.equal(planEmergenceFlight({...clear,roadSurfaceAt:(x,z)=>x<107&&z>-11},mosaic,basin),null);
+ assert.equal(planEmergenceFlight({...clear,blocked:()=>true},mosaic,basin),null);
+ assert.equal(planEmergenceFlight(clear,mosaic,null),null);
+ assert.equal(planEmergenceFlight(clear,{top:8},basin),null);
+});
