@@ -98,3 +98,13 @@ test('both traced hipped roofs sit above the PTT footprint with ridges inside ea
  }
  assert.deepEqual(officeRoofWings({...b,id:'0'}),[]);
 });
+
+test('PTT east fixtures stay clear of both doors and occupy distinct parts of the frontage',async()=>{
+ const {officeEastFixtures}=await import('../dist/poste-office.js');
+ const p=officeFrontPlan(b),{vent,plate}=officeEastFixtures(p);
+ assert.ok(vent.s-vent.w/2>Math.max(...officeEntryBays(p).map(v=>v.center+v.width/2)));
+ assert.ok(vent.s+vent.w/2<plate.s-plate.w/2);
+ assert.ok(plate.s+plate.w/2<p.total);
+ for(const f of [vent,plate])assert.ok(f.y-f.h/2>4.65&&f.y+f.h/2<POSTE_OFFICE_HEIGHT);
+ assert.equal(officeEastFixtures(null),null);
+});

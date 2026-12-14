@@ -125,7 +125,14 @@ export function officeCanopyPiers(p){
  }));
 }
 
-export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true}={}){
+// Two small fixed details that are legible in the 2020 and 2023 street views.
+export function officeEastFixtures(p){
+ if(!p||p.total-p.center<15)return null;
+ return {vent:{s:p.center+6.78,y:6.62,w:.68,h:.49},
+         plate:{s:p.center+11.45,y:6.88,w:.55,h:.37}};
+}
+
+export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true,eastFixtures=true}={}){
  const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -210,6 +217,18 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,wes
     on(s,2.88,.055,1.38,.05,pale,.12);on(s,2.88,1.38,.047,.05,pale,.12);
    }
   }
+ }
+ const fixtures=eastFixtures&&officeEastFixtures(p);
+ if(fixtures){
+  const {vent:v,plate:f}=fixtures;
+  const slate=material('#333732'),metal=material('#777668'),cream=material('#cec5aa');
+  on(v.s,v.y,v.w,v.h,.08,metal,.11);
+  on(v.s,v.y,v.w-.105,v.h-.083,.025,slate,.16);
+  for(let i=0;i<4;i++)on(v.s,v.y+(i-1.5)*.084,v.w-.10,.021,.065,metal,.19);
+  on(v.s,v.y-v.h*.5,v.w+.12,.072,.16,pale,.18);
+  // Raised pale plaque on the outer face of the rib; the lettering is not resolved.
+  on(f.s,f.y,f.w+.038,f.h+.038,.068,metal,.58);
+  on(f.s,f.y,f.w,f.h,.021,cream,.627);
  }
  // The street photos show two glazed openings and a solid center at the
  // chamfer. Dress the wall surface only; the mapped entry and steps stay put.
