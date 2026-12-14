@@ -996,7 +996,7 @@ async function init(){
    const signs=posteIslandSignPlan(world,gardenAreas,[spawn,...protectedSites,...(posteStands?.spots||[])]);
    if(photoParams.get('vue')==='panneaux-ilot')posteFrame=posteIslandSignCamera(world,signs)??posteFrame;
    if(signs&&photoParams.get('panneaux-ilot')!=='avant'){
-    addPosteIslandSigns(scene,world,signs);
+    addPosteIslandSigns(scene,world,signs,{green:photoParams.get('panneaux-verts-ilot')!=='avant'});
     $('scene').dataset.posteIslandSigns=JSON.stringify(signs);
    }
    posteDetails=addPosteDetails(scene,world,[spawn,...protectedSites,...(posteStands?.spots||[]),...(posteContext?.kiosks||[])],contextEnabled,!!camtel,photoParams.get('ecran-camtel')!=='avant');

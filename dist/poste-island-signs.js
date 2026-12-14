@@ -8,6 +8,13 @@ export const POSTE_SIGN_PLATES=Object.freeze([
  Object.freeze({label:'CENTRE COMMERCIAL',direction:1,y:2.79,w:1.89})
 ]);
 
+// The 27 Nov 2026 close view shows the Mairie plate almost edge-on;
+// the oblique view reads both green plates on the same post.
+export const POSTE_GREEN_PLATES=Object.freeze([
+ Object.freeze({label:'MAIRIE',y:3.065,w:1.75,turn:-1.17,point:true}),
+ Object.freeze({label:'MINISTERE',y:2.46,w:1.63,turn:-.53,point:false})
+]);
+
 export function posteIslandSignPlan(world,areas,occupied=[]){
  const island=(areas||[]).filter(a=>String(a.id)===islandId);
  if(!island.length)return null;
@@ -39,7 +46,7 @@ function photoTexture(w,h,draw){
  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
-export function addPosteIslandSigns(scene,world,plan){
+export function addPosteIslandSigns(scene,world,plan,{green=true}={}){
  if(!plan)return;
  const root=new T.Group();root.name='Poste Centrale : plaques directionnelles de l’îlot';scene.add(root);
  const support=new T.MeshStandardMaterial({color:'#827f76',roughness:.89});
@@ -63,6 +70,21 @@ export function addPosteIslandSigns(scene,world,plan){
   const shape=new T.Shape(end.map(([x,y])=>new T.Vector2(w*(x/256-.5),h*(.5-y/64))));
   const plate=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:.045,bevelEnabled:false}),back);
   plate.position.set(dir*.23,y,.019);way.add(plate);
+ }
+ if(green)for(const {label,y,w,turn,point} of POSTE_GREEN_PLATES){
+  const h=.242;
+  const outline=point?[[0,0],[234,0],[256,32],[234,64],[0,64]]:[[0,5],[251,5],[256,13],[256,51],[251,59],[0,59]];
+  const mount=new T.Group();mount.rotation.y=turn;mount.position.y=y;way.add(mount);
+  const mark=photoTexture(768,192,c=>{
+   c.scale(3,3);c.beginPath();outline.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+   c.fillStyle='#135458';c.fill();c.strokeStyle='#c1c2a9';c.lineWidth=7;c.stroke();
+   c.textAlign='left';c.textBaseline='middle';c.font='bold 27px sans-serif';c.fillStyle='#e2e4d4';c.fillText(label,19,33,204);
+  });
+  const mat=new T.MeshStandardMaterial({map:mark,alphaTest:.47,roughness:.89});
+  const body=new T.Shape(outline.map(([x,y])=>new T.Vector2(w*(x/256-.5),h*(.5-y/64))));
+  const plate=new T.Mesh(new T.ExtrudeGeometry(body,{depth:.085,bevelEnabled:false}),light);
+  plate.position.set(.13,0,-.045);mount.add(plate);
+  const o=new T.Mesh(new T.PlaneGeometry(w,h),mat);o.position.set(.13,0,.043);mount.add(o);
  }
  const circle=new T.Mesh(new T.CylinderGeometry(.31,.31,.043,28),back);circle.rotation.x=Math.PI/2;circle.position.y=2.42;direction.add(circle);
  const map=photoTexture(256,256,c=>{

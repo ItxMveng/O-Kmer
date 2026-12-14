@@ -21,3 +21,13 @@ test('island sign pair stays off the road and sidewalk and on the correct tip',(
  assert.equal(posteIslandSignCamera({...world,blocked:()=>true},p),null);
  assert.deepEqual(POSTE_SIGN_PLATES.map(a=>[a.label,a.direction]),[['AMBASSADE DE FRANCE',-1],['P. T. T.',-1],['CENTRE COMMERCIAL',1]]);
 });
+
+test('two green plaques interleave with the existing three and differ in heading',async()=>{
+ const {POSTE_GREEN_PLATES}=await import('../dist/poste-island-signs.js');
+ const [town,hall]=POSTE_GREEN_PLATES;
+ assert.deepEqual(POSTE_GREEN_PLATES.map(x=>x.label),['MAIRIE','MINISTERE']);
+ assert.ok(town.y<POSTE_SIGN_PLATES[1].y&&town.y>POSTE_SIGN_PLATES[2].y);
+ assert.ok(hall.y<POSTE_SIGN_PLATES[2].y);
+ assert.ok(Math.abs(town.turn-hall.turn)>.3&&town.point&&!hall.point);
+ for(const p of POSTE_GREEN_PLATES)assert.ok(p.w/2+.13<1.23);
+});
