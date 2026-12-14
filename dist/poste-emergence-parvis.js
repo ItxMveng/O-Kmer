@@ -193,6 +193,69 @@ export function addEmergenceStreetApron(scene,world,enabled=true){
  return plan;
 }
 
+// The blue basin is corroborated by the 2014 CNPS inauguration photo.
+// Put it on the mineral apron; neither present-day operation nor depth
+// is established, so there is no water simulation or access inside the rim.
+export function planEmergenceBasin(world){
+ if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return null;
+ const x=114.9,z=-2.7,r=3.48;
+ const levels=[],skirt=[],innerLevels=[];
+ for(const radius of [0,r/2,2.50,r,r+.36])for(let i=0;i<56;i++){
+  const t=i*Math.PI/28,px=x+Math.cos(t)*radius,pz=z+Math.sin(t)*radius;
+  const h=world.surfaceY(px,pz);
+  if(world.roadSurfaceAt(px,pz)||world.surfaceAt(px,pz)||world.blocked(px,pz,.26)||
+   !Number.isFinite(h)||Math.abs(h-world.groundY(px,pz))>.04)return null;
+  levels.push(h);
+  if(radius===2.50)innerLevels.push(h);
+  if(radius===r||radius===2.50)(skirt[i]??={})[radius===r?'outer':'inner']=[px-x,h+.14,pz-z];
+ }
+ if(Math.max(...levels)-Math.min(...levels)>1.48)return null;
+ return {x,z,r,top:Math.max(...innerLevels),bottom:Math.min(...innerLevels)-.04,skirt};
+}
+
+export function emergenceBasinBlocks(plan,x,z,r=.35){
+ return !!plan&&Math.hypot(x-plan.x,z-plan.z)<plan.r+r;
+}
+
+export function addEmergenceBasin(scene,plan){
+ if(!plan)return;
+ const root=new T.Group();root.name='Émergence – bassin bas';root.position.set(plan.x,0,plan.z);
+ const light=new T.MeshStandardMaterial({color:'#437d94',roughness:.88});
+ const bright=new T.MeshStandardMaterial({color:'#6599a7',roughness:.89});
+ const inner=new T.MeshStandardMaterial({color:'#555c57',roughness:1});
+ const recess=new T.MeshStandardMaterial({color:'#7a8584',roughness:1,side:T.DoubleSide});
+ const {top,bottom,skirt}=plan;
+ const cylinder=(r1,r2,low,hi,material,open=false)=>{
+  const m=new T.Mesh(new T.CylinderGeometry(r1,r2,hi-low,56,1,open),material);
+  m.position.y=(low+hi)/2;m.receiveShadow=true;m.castShadow=!open;root.add(m);
+ };
+ const vertices=[];
+ const low=([x,y,z])=>[x,y-.19,z];
+ for(let i=0;i<skirt.length;i++){
+  const a=skirt[i],b=skirt[(i+1)%skirt.length];
+  vertices.push(...a.outer,...a.inner,...b.outer,...b.outer,...a.inner,...b.inner,
+   ...a.outer,...b.outer,...low(a.outer),...b.outer,...low(b.outer),...low(a.outer));
+ }
+ const floor=new T.BufferGeometry();
+ floor.setAttribute('position',new T.Float32BufferAttribute(vertices,3));floor.computeVertexNormals();
+ const lip=new T.Mesh(floor,new T.MeshStandardMaterial({color:'#588a9d',roughness:.92,side:T.DoubleSide}));
+ lip.receiveShadow=true;root.add(lip);
+ cylinder(2.42,2.50,bottom,top+.29,light,true);
+ cylinder(2.25,2.25,top+.145,top+.157,inner);
+ cylinder(2.18,2.27,top+.157,top+.29,recess,true);
+ const rim=new T.Mesh(new T.RingGeometry(2.18,2.42,56),bright);
+ rim.rotation.x=-Math.PI/2;rim.position.y=top+.295;root.add(rim);
+ scene.add(root);
+}
+
+export function emergenceBasinCamera(world,plan){
+ if(!plan)return null;
+ for(const [x,z] of [[85,5],[80,11],[76,12],[82,24]]){
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.44))return {x,z,eye:2.08,targetX:plan.x,targetZ:plan.z,rise:1.55,fov:38};
+ }
+ return null;
+}
+
 // The canopy edge visible from the Place and in the CNPS elevated view.
 // Approximate trace, not the terrace floor, stairs, or covered interior.
 const MOSAIC_EDGE=[[109.3,-19.8],[111.1,-15],[113.8,-10.7],[117.4,-7.2],[121.5,-4.5],[125.3,-3.55],[129.25,-3.1]];

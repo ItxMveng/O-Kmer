@@ -99,3 +99,16 @@ test('the Émergence street apron stays between boulevard frontage and tower, yi
  assert.deepEqual(planEmergenceStreetApron({...source,surfaceY:()=>.1}),[]);
  assert.deepEqual(planEmergenceStreetApron({...source,buildings:[]}),[]);
 });
+
+test('the Émergence basin has only a local collision and fails closed on roads or raised terrain',async()=>{
+ const {planEmergenceBasin,emergenceBasinBlocks,emergenceBasinCamera}=await import('../dist/poste-emergence-parvis.js');
+ const clear={...world,blocked:()=>false,roadSurfaceAt:()=>null,surfaceAt:()=>null};
+ const p=planEmergenceBasin(clear);
+ assert.ok(p&&p.r<4&&p.top===0);
+ assert.ok(emergenceBasinCamera(clear,p));
+ assert.ok(emergenceBasinBlocks(p,p.x,p.z));
+ assert.ok(!emergenceBasinBlocks(p,p.x+p.r+1,p.z));
+ assert.equal(planEmergenceBasin({...clear,surfaceAt:()=>({sidewalk:true})}),null);
+ assert.equal(planEmergenceBasin({...clear,blocked:()=>true}),null);
+ assert.equal(planEmergenceBasin({...clear,groundY:x=>x>115?2:0,surfaceY:x=>x>115?2:0}),null);
+});
