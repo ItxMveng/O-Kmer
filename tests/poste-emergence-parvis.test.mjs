@@ -54,3 +54,19 @@ test('the Émergence terrace finish uses sparse warm insets on light square tile
  assert.equal(emergenceTerraceTile(2,1),'#a38c75');
  assert.notEqual(emergenceTerraceTile(1,1),emergenceTerraceTile(2,1));
 });
+
+test('the Émergence mosaic follows a visible front curve without entering roads or sidewalks',async()=>{
+ const {emergenceMosaicPlan,emergenceMosaicCamera,emergenceMosaicBlocked}=await import('../dist/poste-emergence-parvis.js');
+ const clear={...world,blocked:()=>false,roadSurfaceAt:()=>null,surfaceAt:()=>null,surfaceY:(x,z)=>x*.01+z*.01};
+ const p=emergenceMosaicPlan(clear);
+ assert.equal(p.edge.length,7);
+ assert.ok(p.edge.every(e=>Math.hypot(e.x-e.ix,e.z-e.iz)>2));
+ assert.ok(p.bottom>Math.max(...p.edge.map(e=>clear.surfaceY(e.x,e.z)))+3);
+ assert.equal(emergenceMosaicPlan({...clear,surfaceAt:()=>({sidewalk:true})}),null);
+ assert.equal(emergenceMosaicPlan({...clear,roadSurfaceAt:()=>({})}),null);
+ assert.equal(emergenceMosaicPlan({...clear,buildings:[]}),null);
+ assert.ok(emergenceMosaicCamera(clear,p));
+ assert.ok(p.front.every(({x,z})=>emergenceMosaicBlocked(p,x,z)));
+ assert.ok(p.edge.every(({x,z})=>!emergenceMosaicBlocked(p,x,z,.2)));
+ assert.equal(emergenceMosaicBlocked(null,113,-10),false);
+});

@@ -15,7 +15,7 @@ import {addResidenceFountain,residenceFountainCamera} from './poste-residence-fo
 import {addResidencePool,residencePoolCamera} from './poste-residence-pool.js';
 import {addResidenceCourt,residenceCourtCamera} from './poste-residence-court.js';
 import {residenceMaterials,residenceCamera,residencePortalCamera} from './poste-residences.js';
-import {addEmergenceParvis,addEmergenceTerrace,emergenceTerraceCamera} from './poste-emergence-parvis.js';
+import {addEmergenceParvis,addEmergenceTerrace,emergenceTerraceCamera,emergenceMosaicPlan,emergenceMosaicCamera,emergenceMosaicBlocked,addEmergenceMosaic} from './poste-emergence-parvis.js';
 import {addMerinaCorner,merinaCornerCamera} from './poste-merina-corner.js';
 import {addMerinaLink,merinaStreetCamera} from './poste-merina-link.js';
 import {addMerinaApron} from './poste-merina-apron.js';
@@ -103,7 +103,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','aile-emergence','terrasse-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','aile-emergence','terrasse-emergence','frise-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -861,6 +861,11 @@ async function init(){
     const terrace=addEmergenceTerrace(scene,world,photoParams.get('terrasse-emergence')!=='avant',photoParams.get('carreaux-emergence')!=='avant');
     $('scene').dataset.emergenceTerrace=String(terrace.length);
     if(photoParams.get('vue')==='terrasse-emergence')posteFrame=emergenceTerraceCamera(world)??posteFrame;
+    const mosaic=emergenceMosaicPlan(world);
+    if(photoParams.get('vue')==='frise-emergence')posteFrame=emergenceMosaicCamera(world,mosaic)??posteFrame;
+    const sections=photoParams.get('frise-emergence')==='avant'?0:addEmergenceMosaic(scene,mosaic);
+    if(sections){const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||emergenceMosaicBlocked(mosaic,x,z,r);}
+    $('scene').dataset.emergenceMosaic=String(sections);
    }
   }
   if(residencesEnabled){

@@ -146,3 +146,106 @@ export function addEmergenceParvis(scene,world,enabled=true){
  if(root.children.length)scene.add(root);
  return plan;
 }
+
+// The canopy edge visible from the Place and in the CNPS elevated view.
+// Approximate trace, not the terrace floor, stairs, or covered interior.
+const MOSAIC_EDGE=[[109.3,-19.8],[111.1,-15],[113.8,-10.7],[117.4,-7.2],[121.5,-4.5],[125.3,-3.55],[129.25,-3.1]];
+export function emergenceMosaicPlan(world){
+ if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return null;
+ const n=MOSAIC_EDGE.length;
+ const edge=MOSAIC_EDGE.map(([x,z],i)=>{
+  const a=MOSAIC_EDGE[Math.max(0,i-1)],b=MOSAIC_EDGE[Math.min(n-1,i+1)];
+  const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
+  return {x,z,ix:x+dz/l*2.15,iz:z-dx/l*2.15};
+ });
+ const clear=(x,z)=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt?.(x,z)?.sidewalk&&!world.blocked(x,z,.26);
+ for(let i=1;i<edge.length;i++)for(let j=0;j<=8;j++)for(const u of [0,.5,1]){
+  const a=edge[i-1],b=edge[i],t=j/8;
+  const x=a.x+(b.x-a.x)*t+u*((a.ix-a.x)*(1-t)+(b.ix-b.x)*t);
+  const z=a.z+(b.z-a.z)*t+u*((a.iz-a.z)*(1-t)+(b.iz-b.z)*t);
+  // The inward last corner may tie into the tower wall, but not a road.
+  if(!clear(x,z)&&!(i===edge.length-1&&t>=.75&&u>0&&
+   !world.roadSurfaceAt(x,z)&&!world.surfaceAt?.(x,z)?.sidewalk))return null;
+ }
+ const hi=Math.max(...edge.flatMap(p=>[world.surfaceY(p.x,p.z),world.surfaceY(p.ix,p.iz)]));
+ if(!Number.isFinite(hi))return null;
+ const front=edge.map(p=>{const x=p.x+(p.ix-p.x)*.31,z=p.z+(p.iz-p.z)*.31;return {x,z,base:world.surfaceY(x,z)};});
+ if(front.some(p=>!Number.isFinite(p.base)||p.base>hi+.1))return null;
+ return {edge,front,top:hi+4.12,bottom:hi+3.16};
+}
+
+export function emergenceMosaicCamera(world,plan){
+ if(!plan)return null;
+ for(const [x,z] of [[85,5],[80,11],[76,12],[82,24],[90,30],[85,40],[70,32]]){
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.44))return {x,z,eye:2.08,targetX:119,targetZ:-11,rise:3.3,fov:37};
+ }
+ return null;
+}
+
+function emergenceMosaicMap(){
+ const c=document.createElement('canvas');c.width=1024;c.height=96;
+ const g=c.getContext('2d');g.fillStyle='#809da8';g.fillRect(0,0,c.width,c.height);
+ const palette=['#829eaa','#c3cbbe','#a6babb','#638596','#b2b587','#c6a381','#b88e8b'];
+ const paint=(points,color)=>{g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#d9dfd4';g.lineWidth=1.1;g.stroke();};
+ for(let j=0;j<4;j++)for(let i=0;i<32;i++){
+  const x=i*32,y=j*24,s=(i*17+j*11+i*j*5)%palette.length,k=7+(i*11+j*7)%16;
+  paint([[x,y],[x+32,y],[x+k,y+24]],palette[s]);
+  paint([[x+32,y],[x+32,y+24],[x,y+24],[x+k,y+24]],palette[(s+3)%palette.length]);
+ }
+ for(let i=0;i<9;i++){
+  const x=52+i*115,y=48;
+  paint([[x-25,y],[x,y-41],[x+25,y],[x,y+41]],palette[(i+4)%palette.length]);
+  paint([[x-11,y],[x,y-18],[x+11,y],[x,y+18]],palette[(i+2)%palette.length]);
+ }
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=T.RepeatWrapping;map.anisotropy=4;return map;
+}
+
+export function emergenceMosaicBlocked(plan,x,z,r=.35){
+ if(!plan)return false;
+ return plan.front.slice(1).some((b,i)=>{
+  const a=plan.front[i],dx=b.x-a.x,dz=b.z-a.z;
+  const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));
+  return Math.hypot(x-a.x-t*dx,z-a.z-t*dz)<r+.11;
+ });
+}
+
+export function addEmergenceMosaic(scene,plan){
+ if(!plan)return 0;
+ const {edge,front,top,bottom}=plan;
+ const root=new T.Group();root.name='Émergence – frise basse côté Poste';
+ const m=new T.MeshStandardMaterial({map:emergenceMosaicMap(),roughness:.9,side:T.DoubleSide});
+ const concrete=new T.MeshStandardMaterial({color:'#bab1a0',roughness:.93,side:T.DoubleSide});
+ const panes=new T.MeshStandardMaterial({color:'#263b3d',metalness:.15,roughness:.48,side:T.DoubleSide});
+ const frames=new T.MeshStandardMaterial({color:'#7a644c',roughness:.75,side:T.DoubleSide});
+ function strip(vertices,uv,material){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+  const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;root.add(mesh);
+ }
+ let u=0;
+ for(let i=1;i<edge.length;i++){
+  const a=edge[i-1],b=edge[i],v=u+Math.hypot(a.x-b.x,a.z-b.z)/10;
+  strip([[a.x,bottom,a.z],[b.x,bottom,b.z],[b.x,top,b.z],[a.x,bottom,a.z],[b.x,top,b.z],[a.x,top,a.z]],
+   [u,0,v,0,v,1,u,0,v,1,u,1],m);
+  strip([[a.x,top,a.z],[b.x,top,b.z],[b.ix,top,b.iz],[a.x,top,a.z],[b.ix,top,b.iz],[a.ix,top,a.iz]],
+   [0,0,1,0,1,1,0,0,1,1,0,1],concrete);
+  const c=front[i-1],d=front[i],len=Math.hypot(d.x-c.x,d.z-c.z);
+  const point=(t,y,offset=0)=>[c.x+(d.x-c.x)*t+offset*(d.z-c.z)/len,y,c.z+(d.z-c.z)*t-offset*(d.x-c.x)/len];
+  const base=t=>c.base+(d.base-c.base)*t;
+  function wall(l,r,low,high,material,depth=0){
+   const A=point(l,low(l),depth),B=point(r,low(r),depth),C=point(r,high(r),depth),D=point(l,high(l),depth);
+   strip([A,B,C,A,C,D],[0,0,1,0,1,1,0,0,1,1,0,1],material);
+  }
+  wall(0,1,base,t=>base(t)+.34,concrete,-.025);
+  wall(0,1,t=>base(t)+.34,()=>bottom+.03,panes);
+  const n=Math.max(2,Math.round(len/1.23));
+  for(let k=0;k<=n;k++){
+   const t=k/n,l=Math.max(0,t-.039/len),r=Math.min(1,t+.039/len);
+   wall(l,r,t=>base(t)+.34,()=>bottom,frames,-.041);
+  }
+  wall(0,1,t=>base(t)+.98,t=>base(t)+1.04,frames,-.041);
+  u=v;
+ }
+ scene.add(root);return edge.length-1;
+}
