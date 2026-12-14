@@ -209,7 +209,19 @@ export function emergenceMosaicBlocked(plan,x,z,r=.35){
  });
 }
 
-export function addEmergenceMosaic(scene,plan){
+// Two stacked ledges between the copper volumes are visible in the CNPS
+// elevated photograph and in the orbit footage. The setback and heights
+// are scaled in game; this does not establish a walkable terrace level.
+export function emergenceUpperLedges(plan){
+ if(!plan?.edge?.length||!Number.isFinite(plan.top))return [];
+ const profile=(p,offset)=>[p.x+(p.ix-p.x)*offset,p.z+(p.iz-p.z)*offset];
+ return [
+  {height:plan.top+2.55,edge:plan.edge.map(p=>({outer:profile(p,.98),inner:profile(p,2.24)}))},
+  {height:plan.top+5.25,edge:plan.edge.map(p=>({outer:profile(p,1.53),inner:profile(p,2.46)}))},
+ ];
+}
+
+export function addEmergenceMosaic(scene,plan,upper=true){
  if(!plan)return 0;
  const {edge,front,top,bottom}=plan;
  const root=new T.Group();root.name='Émergence – frise basse côté Poste';
@@ -246,6 +258,36 @@ export function addEmergenceMosaic(scene,plan){
   }
   wall(0,1,t=>base(t)+.98,t=>base(t)+1.04,frames,-.041);
   u=v;
+ }
+ if(upper){
+  const face=new T.MeshStandardMaterial({color:'#94948b',roughness:.88,side:T.DoubleSide});
+  const shade=new T.MeshStandardMaterial({color:'#31383a',roughness:.93,side:T.DoubleSide});
+  const glazing=new T.MeshStandardMaterial({color:'#465354',roughness:.48,metalness:.1,side:T.DoubleSide});
+  const rectangle=(a,b,c,d,material)=>strip([a,b,c,a,c,d],[0,0,1,0,1,1,0,0,1,1,0,1],material);
+  const at=([x,z],y)=>[x,y,z];
+  let prev=top;
+  for(const tier of emergenceUpperLedges(plan)){
+   const h=tier.height;
+   for(let i=1;i<tier.edge.length;i++){
+    const a=tier.edge[i-1],b=tier.edge[i];
+    rectangle(at(a.outer,h),at(b.outer,h),at(b.inner,h),at(a.inner,h),concrete);
+    rectangle(at(a.outer,h-.48),at(b.outer,h-.48),at(b.outer,h),at(a.outer,h),face);
+    rectangle(at(a.outer,h-.48),at(b.outer,h-.48),at(b.inner,h-.48),at(a.inner,h-.48),shade);
+    const inner=p=>[p.outer[0]+(p.inner[0]-p.outer[0])*.57,p.outer[1]+(p.inner[1]-p.outer[1])*.57];
+    const c=inner(a),d=inner(b);
+    rectangle(at(c,prev),at(d,prev),at(d,h-.48),at(c,h-.48),glazing);
+    const shifted=(p,q)=>[p[0]+(q.outer[0]-p[0])*.023,p[1]+(q.outer[1]-p[1])*.023];
+    const cc=shifted(c,a),dd=shifted(d,b);
+    const line=t=>[cc[0]+(dd[0]-cc[0])*t,cc[1]+(dd[1]-cc[1])*t];
+    for(const t of [.03,.34,.67]){
+     const e=line(t),f=line(t+.018);
+     rectangle(at(e,prev),at(f,prev),at(f,h-.48),at(e,h-.48),face);
+    }
+   }
+   for(const p of [tier.edge[0],tier.edge.at(-1)])
+    rectangle(at(p.outer,h-.48),at(p.inner,h-.48),at(p.inner,h),at(p.outer,h),face);
+   prev=h;
+  }
  }
  scene.add(root);return edge.length-1;
 }

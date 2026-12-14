@@ -70,3 +70,16 @@ test('the Émergence mosaic follows a visible front curve without entering roads
  assert.ok(p.edge.every(({x,z})=>!emergenceMosaicBlocked(p,x,z,.2)));
  assert.equal(emergenceMosaicBlocked(null,113,-10),false);
 });
+
+test('the Émergence upper ledges stay behind the lower curve and rise independently of gameplay surfaces',async()=>{
+ const {emergenceUpperLedges}=await import('../dist/poste-emergence-parvis.js');
+ const edge=[{x:0,z:0,ix:2,iz:0},{x:0,z:4,ix:2,iz:4}];
+ const [lower,upper]=emergenceUpperLedges({edge,top:10});
+ assert.ok(lower.height>10 && upper.height>lower.height);
+ for(let i=0;i<edge.length;i++){
+  assert.ok(lower.edge[i].outer[0]>edge[i].x);
+  assert.ok(upper.edge[i].outer[0]>lower.edge[i].outer[0]);
+  for(const tier of [lower,upper])assert.ok(tier.edge[i].inner[0]>tier.edge[i].outer[0]);
+ }
+ assert.deepEqual(emergenceUpperLedges(null),[]);
+});

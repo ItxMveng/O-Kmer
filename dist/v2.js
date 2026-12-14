@@ -863,7 +863,7 @@ async function init(){
     if(photoParams.get('vue')==='terrasse-emergence')posteFrame=emergenceTerraceCamera(world)??posteFrame;
     const mosaic=emergenceMosaicPlan(world);
     if(photoParams.get('vue')==='frise-emergence')posteFrame=emergenceMosaicCamera(world,mosaic)??posteFrame;
-    const sections=photoParams.get('frise-emergence')==='avant'?0:addEmergenceMosaic(scene,mosaic);
+    const sections=photoParams.get('frise-emergence')==='avant'?0:addEmergenceMosaic(scene,mosaic,photoParams.get('gradins-emergence')!=='avant');
     if(sections){const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||emergenceMosaicBlocked(mosaic,x,z,r);}
     $('scene').dataset.emergenceMosaic=String(sections);
    }
