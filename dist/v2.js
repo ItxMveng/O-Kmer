@@ -63,6 +63,7 @@ import {PROFILES,TASK_LABELS,GOODS,newLife,restoreLife,advanceLife,markTask,dayP
 import {planInfill} from './infill-layout.js';
 import {addLandscape,addGroundCover} from './landscape.js';
 import {addResidents} from './residents.js';
+import {streetMix,streetSources} from './street-audio.js';
 import {Ambience} from './ambience.js';
 import {addStreetLife} from './street-life.js';
 import * as T from 'three';
@@ -111,6 +112,7 @@ const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
+let soundSites=[];
 let dayHour=14,dayMode='afternoon',lastDay=-1;
 function currentDayPhase(){return dayHour<11?'morning':dayHour<17?'afternoon':'evening';}
 function ambienceMode(){return dayMode==='cycle'?currentDayPhase():dayMode==='morning'||dayMode==='evening'?dayMode:'afternoon';}
@@ -186,7 +188,7 @@ function setOverlay(id,returnTarget=null){
  $('stickKnob').style.transform='';
  if($('lifeHud'))$('lifeHud').hidden=!!id||!playing;
  syncStatusPlacement();
- ambience.update(playing&&!id&&!document.hidden,ambienceMode(),100);
+ ambience.update(playing&&!id&&!document.hidden,ambienceMode());
  if(id){
   document.exitPointerLock?.();
   const first=$(id).querySelector('button,select,input');
@@ -1019,6 +1021,7 @@ async function init(){
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
    $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});
   }
+  soundSites=streetSources(data.places,world.buildings,streetLife?.sites,posteStands?.spots);
   updateContacts=createContactShadows(scene);
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101,office:photoParams.get("trafic-ptt")!=="avant",sni:sniStreetEnabled,sniWalk:photoParams.get('pietons-sni')!=='avant',sniWardrobe:photoParams.get('tenues-sni')!=='avant'}:null);
   if(artEnabled){
@@ -1206,10 +1209,11 @@ function frame(ms){
  const populationView=photoActive()?photoPopulationFocus.set(posteFrame.x,world.surfaceY(posteFrame.x,posteFrame.z)+posteFrame.eye,posteFrame.z):position;
  residents?.update(dt,position,range,!!overlay||!playing||document.hidden,state.life.minute,populationView);
  if(residents)updateContacts(residents,interior||photoActive()?null:avatarRoot,populationView);
- const nearestCar=residents?residents.traffic.agents.filter(a=>!a.g.userData.bike&&a.speed>.1).map(a=>a.g).reduce((d,c)=>Math.min(d,c.position.distanceTo(position)),100):100;
- const nearestBike=residents?[...residents.motorcycles,...residents.traffic.agents.filter(a=>a.g.userData.bike).map(a=>a.g)].reduce((d,c)=>Math.min(d,c.position.distanceTo(position)),100):100;
- const nearestGrill=streetLife?.sites.filter(s=>s.type==='grill'||s.type==='plantain').reduce((d,s)=>Math.min(d,Math.hypot(s.x-position.x,s.z-position.z)),100)??100;
- ambience.update(playing&&!overlay&&!document.hidden,ambienceMode(),nearestCar,nearestBike,nearestGrill,residents?.people.filter(p=>p.g.visible&&p.g.position.distanceTo(position)<22).length||0);ambience.animalSounds(residents?.fauna.animals,position,ambienceMode());
+ const soundActive=playing&&!overlay&&!document.hidden;
+ const listenerYaw=photoActive()?Math.atan2(posteFrame.x-posteFrame.targetX,posteFrame.z-posteFrame.targetZ):yaw;
+ const mix=soundActive&&!interior?streetMix(populationView,listenerYaw,dayHour*60,soundSites,residents?.traffic.agents,residents?.people):{};
+ ambience.update(soundActive,ambienceMode(),mix);
+ if(!interior)ambience.animalSounds(residents?.fauna.animals,populationView,ambienceMode());
  sun.target.position.set(position.x,position.y,position.z);
  world.update(position.x,position.z,posteDetails&&photoActive()?Math.max(range,520):range);streetLife?.update(position.x,position.z,range);
  if(postePilot)for(const step of ['shop','taxi'])postePilot[step].marker.visible=postePilot.step===step;
@@ -1260,7 +1264,7 @@ $('daytime').onchange=e=>{dayMode=e.target.value;if(dayMode==='cycle')syncLifeTi
 $('musicVolume').oninput=e=>ambience.setMusicVolume(Number(e.target.value)/100);
 $('soundVolume').oninput=e=>{ambience.setVolume(Number(e.target.value)/100);$('audioStatus').textContent=Number(e.target.value)?'Ambiance activée · effets synthétisés':'Son coupé';ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible.';});};
 $('diagToggle').onchange=e=>{state.diagHud=!!e.target.checked;syncDiagUI();save();};
-addEventListener('visibilitychange',()=>ambience.update(playing&&!overlay&&!document.hidden,ambienceMode(),100));
+addEventListener('visibilitychange',()=>ambience.update(playing&&!overlay&&!document.hidden,ambienceMode()));
 
 $('modelChoice').dataset.saved=state.modelId||'auto';$('profileChoice').value=state.profileId;$('appearanceChoice').value=state.appearance??'auto';$('startCamera').value=viewMode;
 function profilePreview(){const p=PROFILES[$('profileChoice').value]||PROFILES.default;$('profileSummary').textContent=p.goal+' · Parcours prototype, activités simplifiées.';}
