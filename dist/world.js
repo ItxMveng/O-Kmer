@@ -1,4 +1,4 @@
-import {melenCanopy} from './west-road.js';
+import {melenCanopy,melenShop} from './west-road.js';
 import {grandstandPlan,buildTribune,buildPavilion} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
 import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
@@ -175,6 +175,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   }
   if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
+  if(String(b.id)==='609952992'&&p.length===5){melenShop(building,add);continue;}
   if(options.boulevardMai&&String(b.id)==='192838372'&&p.length===14){buildPavilion(building,add);continue;}
   const stand=options.boulevardMai&&grandstandPlan(b);
   if(stand){buildTribune(building,stand,add);continue;}

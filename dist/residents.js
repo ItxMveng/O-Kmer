@@ -99,7 +99,22 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
    p.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
   });
  }
- for(const [i,pair] of (world.boulevardWalks||[]).entries()){
+ const paths=[...(world.boulevardWalks||[])];
+ // Follow both pavement edges of the west corridor. Avoid crossing junctions
+ // or occupied frontage, even on a segment shared by consecutive sectors.
+ for(const r of routeRoads){
+  const [x,z]=r.a,dx=r.b[0]-x,dz=r.b[1]-z,len=Math.hypot(dx,dz);
+  for(const side of [-1,1]){
+   const offset=side*(r.width*.5+1.15)/len;
+   const at=t=>[x+dx*t-dz*offset,z+dz*t+dx*offset];
+   paths.push([at(.09),at(.91)]);
+  }
+ }
+ if(world.stationParking){
+  const {x,z}=world.stationParking[0];
+  paths.unshift(...[2,5,8,14].map(d=>[[x+d,z-2],[x+d,z+12]]));
+ }
+ for(const [i,pair] of paths.entries()){
   const [a,b]=i%2?pair:[pair[1],pair[0]];
   const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));
   let free=true;
@@ -109,6 +124,10 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
   }
   if(free){
    walker(a,b,1300+i);
+   const person=people.at(-1),t=(.158+i*.381966)%1;
+   person.travel=person.len*t;
+   const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+   person.g.position.set(x,world.surfaceY(x,z),z);
    people.at(-1).g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
   }
  }

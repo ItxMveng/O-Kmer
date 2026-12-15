@@ -122,3 +122,31 @@ export function westLabels(ctx,places,scale){
  }
  ctx.restore();
 }
+
+export function melenShop(b,add){
+ const [a,,c,d]=b.points,dx=c[0]-d[0],dz=c[1]-d[1],w=Math.hypot(dx,dz);
+ const depth=Math.hypot(d[0]-a[0],d[1]-a[1]);
+ const x=(a[0]+c[0])/2,z=(a[1]+c[1])/2,yaw=-Math.atan2(dz,dx);
+ const cream=new T.MeshStandardMaterial({color:'#e4d7ba',roughness:.89});
+ const orange=new T.MeshStandardMaterial({color:'#da5b22',roughness:.7});
+ const metal=new T.MeshStandardMaterial({color:'#65574d',roughness:.83});
+ const glass=new T.MeshStandardMaterial({color:'#324448',roughness:.37});
+ function part(u,y,v,width,h,thickness,mat){
+  const g=new T.BoxGeometry(width,h,thickness),px=x+(u*dx-v*dz)/w,pz=z+(u*dz+v*dx)/w;
+  g.rotateY(yaw);g.translate(px,b.baseY+y,pz);add(g,mat,px,pz);
+ }
+ part(0,1.91,0,w,3.82,depth,cream);
+ part(0,3.92,.47,w+.25,.4,depth+1.17,orange);
+ part(0,3.59,.48,w+.28,.23,depth+1.18,cream);
+ for(const side of [-1,1]){
+  const face=side*depth/2;
+  part(0,1.43,face,w-.75,2.52,.11,glass);
+  for(let i=0;i<8;i++)part((i/7-.5)*(w-.73),1.46,face,.082,2.65,.18,metal);
+  for(const h of [.3,2.37,2.68])part(0,h,face,w-.7,.075,.19,metal);
+  part(side*w*.31,2.94,face+side*.36,w*.33,.18,.96,orange);
+  for(let i=0;i<5;i++)part(side*w*.31+(.5-i/4)*(w*.31),2.79,face+side*.8,.38,.17,.08,orange);
+  part(side*w/2,2.58,0,.1,.84,depth-.73,glass);
+  for(let j=0;j<7;j++)part(side*w/2,2.58,(j/6-.5)*(depth-.72),.16,.85,.065,cream);
+ }
+ b.h=4.12;b.visualStatus='melen-boutique';
+}

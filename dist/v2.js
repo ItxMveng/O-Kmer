@@ -1,4 +1,5 @@
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
+import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride,walkingMotion} from './gait.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
@@ -647,6 +648,10 @@ async function init(requestedModel){
    new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
   const [geometry,landscapeSource,rawAltitude]=files;data=geometry;landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
+  if(sectorId.startsWith('axe-ouest-')){
+   westShops(data);
+   neighborhoods.push(...localWestNames(data.places));
+  }
   const [asphalt,wall,roof,dirt,shutter,weatheredWall,grassTex,earthTex,sidewalkTex]=finish;
   const models=playableModels();
   state.modelId=requestedModel==='original'||models.some(m=>m.id===requestedModel)?requestedModel:

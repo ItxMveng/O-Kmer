@@ -61,3 +61,33 @@ node tools/audit-north.mjs est
 ~~~
 
 Les secteurs 09 à 12 de l’est complètent OSM avec les empreintes détectées sur images satellites par [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), Cameroun, tuile 122232020, version du 3 février 2026, [licence CDLA Permissive 2.0](../dist/data/LICENSE-CDLA-Permissive-2.0.txt). Cette date concerne la publication des données. La date de prise de vue de chaque bâtiment reste inconnue. Les bâtiments proches des voies ou en conflit avec le bâti existant sont filtrés. Les commerces et les étals sont répartis en priorité autour des marchés et des boutiques cartographiés. Les façades restent des estimations.
+
+## Axe ouest vers Nkolbisson
+
+Le bouton Ouest à la Poste envoie vers le premier des 12 secteurs. Le tracé vert emprunte une portion commune avec le nord sur le boulevard du 20 Mai. Il passe ensuite par le boulevard Rodolph Manga Bell, Élig-Effa et Melen avant la route de Douala. Les distances sont mesurées sur la polyligne projetée et les changements de secteur nécessitent un chargement.
+
+### Repères et limites des sources
+
+- À [Mokolo](https://www.cameroon-tribune.cm/administrateur/photo/normal_dbc79a4.jpg), les étals de chaussures sous les parasols et la densité des stands servent de référence pour les marchés. Aucun emplacement individuel de vendeur ne peut être confirmé.
+- À [Melen](https://appsaf.apieproject.com/business/wp-content/uploads/sites/3/2021/05/melen.png), la photo publiée en 2021 guide la couleur de la station et la présence de taxis. La couverture 410258797 et le point 5776960933 sont cartographiés. La boutique voisine 609952992, les pompes et le stationnement sont interprétés. [Accès au point de comparaison](https://o-kmer.vercel.app/?sector=axe-ouest-05&etape=4395).
+- La [rue de Polytechnique en 2014](https://commons.wikimedia.org/wiki/File:Street_Polyt%C3%A8que_in_Melen,_Yaound%C3%A9_(2014)_2.JPG) montre les cheminements de part et d’autre de la voie. Cette vue ancienne ne permet pas de confirmer les enseignes actuelles.
+- À Nkolbisson, les emplacements du carrefour et du marché proviennent de la carte. Les données disponibles ne confirment pas les façades actuelles. Chaque enseigne ajoutée automatiquement nécessite un point commercial isolé dans une emprise non nommée. La géométrie des lieux et la visibilité depuis la voie peuvent limiter le nombre de panneaux.
+
+### Reproduction
+
+Enregistrer [la réponse OSRM](https://router.project-osrm.org/route/v1/driving/11.5203,3.8606;11.4964,3.86459;11.433,3.865?overview=full&geometries=geojson&steps=true) dans west-route.json. Procéder comme pour le sud avec ouest-map-1.json à ouest-map-12.json et les tuiles de relief indiquées plus haut. Exécuter node tools/build-north-corridor.mjs .. ouest puis node tools/audit-north.mjs ouest.
+
+Décompte des bâtiments cartographiés dans la bande de 80 m de chaque côté, hors doublons entre secteurs.
+
+| km | gauche | droite |
+|---|---:|---:|
+| 0 - 1 | 19 | 25 |
+| 1 - 2 | 26 | 60 |
+| 2 - 3 | 112 | 66 |
+| 3 - 4 | 151 | 109 |
+| 4 - 5 | 70 | 115 |
+| 5 - 6 | 68 | 197 |
+| 6 - 7 | 86 | 104 |
+| 7 - 8 | 92 | 123 |
+| 8 - 9 | 61 | 77 |
+| 9 - 10 | 140 | 197 |
