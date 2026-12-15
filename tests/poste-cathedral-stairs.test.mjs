@@ -76,3 +76,21 @@ test('the intermediate landing separates the flights without moving the apron or
  assert.equal(flat,2);
  assert.equal(support,(now.count+2)*2+now.apronFaces.length);
 });
+
+test('the street-photo masonry adds visual details without changing traversal',()=>{
+ const plan=planCathedralStairs(b,way,groundY,free,{forecourt:true});
+ function variant(masonry){
+  const support=[],sizes=[];
+  const edges=buildCathedralStairs(plan,groundY,g=>{
+   const a=g.getAttribute('position');
+   assert.ok(a.array.every(Number.isFinite));
+   assert.equal(g.getAttribute('uv').count,a.count);
+   sizes.push(a.count);g.dispose();
+  },(t,h)=>support.push({t,h}),{masonry});
+  return {edges,support,vertices:sizes.reduce((a,b)=>a+b,0)};
+ }
+ const a=variant(false),b1=variant(true);
+ assert.deepEqual(a.edges,b1.edges);
+ assert.deepEqual(a.support,b1.support);
+ assert.ok(b1.vertices>a.vertices+1000&&b1.vertices<a.vertices+20000);
+});
