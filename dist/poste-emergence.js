@@ -170,3 +170,17 @@ export function emergenceMaterials(refined=true){
   emergenceWindow,
  };
 }
+
+// Street and west faces of the lowest wing: deep shade and solid, spaced
+// columns. Only the visible outer bay is modeled; no interior route.
+export function emergenceColonnadePlan(id,height,a,b,base,groundY){
+ const ref=emergencePodiumPlan(id,height,a,b);
+ if(!ref||!Number.isFinite(base))return null;
+ const xz=u=>[a[0]+(b[0]-a[0])*u/ref.len,a[1]+(b[1]-a[1])*u/ref.len];
+ const grounds=Array.from({length:9},(_,i)=>groundY(...xz(ref.len*i/8)));
+ if(grounds.some(y=>!Number.isFinite(y)))return null;
+ const ceiling=Math.min(base+3.84,Math.max(...grounds)+4.45);
+ if(ceiling-Math.max(...grounds)<2.7)return null;
+ const ends=[.34,...ref.bays.slice(1).map((right,i)=>(ref.bays[i].u+right.u)/2),ref.len-.34];
+ return {side:ref.side,len:ref.len,ceiling,depth:2.55,posts:ends.map(u=>({u,bottom:groundY(...xz(u))-.06,width:.44}))};
+}

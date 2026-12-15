@@ -532,3 +532,40 @@ export function emergenceFrontageCamera(world){
   if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.44))return {x,z,eye:3.5,targetX:105,targetZ:-9,rise:1.55,fov:43};
  return null;
 }
+
+// Visible hardstand in front of the two faces of the copper wing.
+// Do not fill the planted setback or infer an inside parking entrance.
+const WING_FLOOR=[
+ [[86.04,-52.95],[91.13,-32.94],[90.42,-27.00],[81.84,-51.84]],
+ [[91.13,-32.94],[109.19,-37.54],[110.60,-32.15],[90.42,-27.00]],
+];
+export function planEmergenceWingFloor(world){
+ if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return [];
+ const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&!world.blocked(x,z,.075)&&
+  Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.035;
+ const result=[];
+ for(const ring of WING_FLOOR){
+  const indices=T.ShapeUtils.triangulateShape(ring.map(([x,z])=>new T.Vector2(x,z)),[]);
+  for(const tri of indices)subdivide(tri.map(i=>ring[i]),result,safe,1.15);
+ }
+ return result;
+}
+
+export function addEmergenceWingFloor(scene,world,enabled=true){
+ if(!enabled)return [];
+ const plan=planEmergenceWingFloor(world);
+ if(!plan.length)return plan;
+ const g=world.drapedGeometry(plan,.056,6);
+ if(!g)return [];
+ const v=g.attributes.position,colors=[],a=new T.Color('#93897b'),b=new T.Color('#746e62'),c=new T.Color();
+ for(let i=0;i<v.count;i++){
+  const [x,z]=[v.getX(i),v.getZ(i)];
+  c.copy(a).lerp(b,.45+.16*Math.sin(x*.45+z*.18)+.12*Math.sin(z*.81-x*.13));
+  colors.push(c.r,c.g,c.b);
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.98}));
+ mesh.name='Émergence – assise minérale devant l’aile basse';
+ mesh.receiveShadow=true;scene.add(mesh);
+ return plan;
+}

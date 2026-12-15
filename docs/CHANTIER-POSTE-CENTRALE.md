@@ -546,3 +546,15 @@ Ne pas déclarer une zone complète à partir d'une seule vue partielle. Pour ch
 La [photographie de Le360 Afrique](https://cloudfront-eu-central-1.images.arcpublishing.com/le360/JWIGTQ66WBEBLKPCSKNTDUY4DU.jpg) montre un mât fin à gauche, deux structures métalliques et deux paraboles à droite. Les emplacements et dimensions sont estimés depuis la rue. La couverture centrale reste à documenter.
 
 Comparaison locale sur la même caméra avec `?sector=poste-centrale&vue=poste`. Ajouter `&silhouette-ptt=avant&trafic-ptt=avant` pour retrouver le rendu précédent. Le premier plan manquait de véhicules. Les départs privilégient aussi Rue 3.007 et les arcs proches de la place, à budget constant. Les passants longent les deux côtés du parvis. Leur densité et les proportions de taxis sont simulées, sans comptage réel. Les contrôles visuels sur ordinateur montrent encore un sol trop uniforme, une perspective différente et des abords moins fréquentés que sur la photographie.
+
+## 15 décembre 2026 : baies sous l’aile basse d’Émergence
+
+- La [photo du 11 novembre 2020 d’ADA MBITA](https://commons.wikimedia.org/wiki/File:Image_de_la_poste_centrale_de_Yaound%C3%A9.jpg) montre de vrais poteaux et des baies sombres, pas des fenêtres à fleur du socle. L’[orbite filmée sur le carrefour](https://elements.envato.com/fr/post-centrale-roundabout-by-immeuble-de-la-mort-do-24Q87FQ), autour de 8–12 s, confirme la profondeur du dessous et le retour côté ouest. La date de la vidéo et la profondeur exacte restent inconnues.
+- Les deux faces documentées de l’aile basse sont ouvertes visuellement, avec poteaux jusqu’au terrain, sous-face et fond en retrait. La silhouette, les façades non documentées, l’emprise cartographique et la collision du bâtiment ne changent pas. Pas d’entrée jouable ni de parking intérieur déduit de ces vues.
+- Cadre fixe : `?sector=poste-centrale&vue=colonnade-emergence` ; ajouter `&colonnade-emergence=avant` pour retrouver le socle antérieur.
+
+### Émergence : sol de l’angle devant les baies
+
+- L’[orbite filmée](https://elements.envato.com/fr/post-centrale-roundabout-by-immeuble-de-la-mort-do-24Q87FQ), surtout de 9 à 13 s, montre une surface minérale grise au pied des poteaux, entre le petit espace planté et les zones de circulation. La [vue d’ADA MBITA de novembre 2020](https://commons.wikimedia.org/wiki/File:Image_de_la_poste_centrale_de_Yaound%C3%A9.jpg) recoupe la position des voitures par rapport aux poteaux, mais masque une grande partie du sol. Le matériau exact, les bordures fines et la date de la vidéo ne sont pas établis.
+- Remplacement de la terre sur une bande devant les deux faces visibles, et non dans toute la cour. La surface suit le terrain et cède la place aux chaussées, trottoirs existants, obstacles et appuis relevés. Ni places de stationnement ni accès aux baies supposés.
+- Cadre fixe : `?sector=poste-centrale&vue=colonnade-emergence` ; ajouter `&colonnade-emergence=avant&sol-colonnade-emergence=avant` pour retrouver le socle et le sol précédents.
