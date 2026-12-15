@@ -40,6 +40,7 @@ import {addPosteDetails} from './poste-details.js';
 import {posteIslandSignPlan,posteIslandSignCamera,addPosteIslandSigns} from './poste-island-signs.js';
 import {inMappedGarden, posteGardenAreas, withinPosteGarden} from './poste-garden.js';
 import {addPosteStands} from './poste-street.js';
+import {addSouthwestWalks,southwestWalksCamera} from './poste-sw-island.js';
 import {addPostePedestrian,posteZebraCamera,POSTE_OTHER_BANK,posteOtherBankCamera,posteIslandTipCamera} from './poste-pedestrian.js';
 import {addCaaApron,caaApronCamera} from './poste-caa-apron.js';
 import {addCamtelGardens} from './poste-camtel-gardens.js';
@@ -109,7 +110,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','ilot-sud-ouest','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -1022,10 +1023,13 @@ async function init(){
   if(artEnabled&&photoParams.get('vue')==='passage')posteFrame=posteZebraCamera(world)??posteFrame;
   if(artEnabled&&photoParams.get('bordures')!=='avant'){
    if(photoParams.get('vue')==='pointe-ilot')posteFrame=posteIslandTipCamera(world)??posteFrame;
+   if(photoParams.get('vue')==='ilot-sud-ouest')posteFrame=southwestWalksCamera(world)??posteFrame;
    if(photoParams.get('vue')==='rive-opposee')posteFrame=posteOtherBankCamera(world)??posteFrame;
    const pedAreas=gardenEnabled?[...gardenAreas,...landscapeData.areas.filter(a=>String(a.id)===POSTE_OTHER_BANK)]:gardenAreas;
    const ped=addPostePedestrian(scene,world,pedAreas,[spawn,position,...hubs,...protectedSites,...(posteStands?.spots||[])],
     {layeredRim:photoParams.get('rive-ilot')!=='avant',otherBank:photoParams.get('rive-opposee')!=='avant',tip:photoParams.get('pointe-ilot')!=='avant'});
+   const southwestWalks=addSouthwestWalks(scene,world,pedAreas,[spawn,position,...hubs,...protectedSites],photoParams.get('allees-sud-ouest')!=='avant');
+   $('scene').dataset.posteSouthwestWalks=String(southwestWalks.length);
    $('scene').dataset.posteOtherBank=String(ped.otherBank);
    $('scene').dataset.posteIslandTip=String(ped.tip);
    $('scene').dataset.posteIslandRim=String(ped.rim);
