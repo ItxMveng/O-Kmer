@@ -28,3 +28,7 @@ Conserver l’amorti, les appuis et le balancement réciproque ajouté dans `359
 Le mode automatique commence avec une résolution et une distance d’affichage modérées, sans ombres dynamiques coûteuses. Il observe les images lentes, y compris au-delà de 500 ms, adapte la résolution et la distance d’affichage, puis rétablit progressivement les réglages si la machine a de la marge. Une fenêtre masquée, un menu ou une vue photo n’influence pas la mesure ; les vues photo et les réglages manuels gardent leur qualité. La géométrie, les collisions, les axes et les budgets de population ne changent pas.
 
 Les accessoires de rue sont téléchargés pendant l’assemblage du quartier plutôt que dans deux vagues séparées en fin de chargement. Ils restent prêts à l’entrée dans le jeu pour éviter un gel lorsque leurs textures arrivent pendant la marche.
+
+## Tampons des façades et des moulures
+
+Les murs, panneaux et petites moulures remplissent directement des tampons par matériau et par zone. La construction ne crée plus une géométrie indexée Three.js pour chaque rectangle, suivie d’une copie non indexée. Les positions, normales, coordonnées de texture et l’ordre des triangles sont comparés à la construction Three.js précédente. Les emprises, les collisions, les matériaux et la distance d’affichage ne sont pas modifiés.
