@@ -31,3 +31,34 @@ test('the reference lower flight is wider and walkable on both sides without mov
   assert.equal(w.blocked(...q,.35),false);
  }
 });
+
+test('the documented lower plaza meets the stair apron without repainting a road or a sidewalk',async()=>{
+ const {planCathedralLowerPlaza,addCathedralLowerPlaza}=await import('../dist/poste-cathedral-plaza.js');
+ const w=build(true),b=w.buildings.find(o=>o.id==='188702599'),p=cathedralPlan(b),apron=b.cathedralApproach.apron;
+ const ts=planCathedralLowerPlaza(w);
+ assert.ok(ts.length>240&&ts.length<10000);
+ let reachesApron=false;
+ for(const t of ts){
+  assert.equal(t.length,3);
+  const a=t.reduce(([x,z],p)=>[x+p[0]/3,z+p[1]/3],[0,0]);
+  for(const q of [...t,a]){
+   assert.ok(!w.surfaceAt(...q)&&!w.roadSurfaceAt(...q)&&!w.blocked(...q,.27));
+   const [u,v]=p.toLocal(q);
+   assert.ok(Math.abs(u)<16&&v>=apron-.030001&&v<apron+9.81);
+   if(v<apron+.10)reachesApron=true;
+  }
+ }
+ assert.ok(reachesApron);
+ const walk=Array.from({length:45},(_,i)=>p.toWorld(0,22+i/4));
+ const read=()=>walk.map(q=>[w.surfaceY(...q),w.roadSurfaceAt(...q)?.id,w.blocked(...q,.32)]);
+ const state=read(),scene=new T.Scene();
+ assert.ok(state.every(([,r,blocked])=>!blocked&&!r));
+ assert.deepEqual(addCathedralLowerPlaza(scene,w,false),[]);
+ assert.deepEqual(addCathedralLowerPlaza(scene,w),ts);
+ assert.deepEqual(read(),state);
+ assert.equal(scene.children.length,1);
+ const g=scene.children[0].geometry;
+ assert.equal(g.getAttribute('position').count,g.getAttribute('color').count);
+ assert.equal(g.getAttribute('position').count,g.getAttribute('uv').count);
+ assert.ok(g.getAttribute('position').array.every(Number.isFinite));
+});

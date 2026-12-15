@@ -679,7 +679,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
    }
    cathedralBuilding.cathedralSteps=plan.count;
    cathedralBuilding.cathedralForecourt=plan.forecourt;
-   cathedralBuilding.cathedralApproach={center:plan.p.front,width:plan.footRight-plan.footLeft,top:plan.top,low:plan.low};
+   cathedralBuilding.cathedralApproach={center:plan.p.front,width:plan.footRight-plan.footLeft,top:plan.top,low:plan.low,apron:plan.apron};
   }
  }
  const stepLookup=createSurfaceIndex(stepEntries);

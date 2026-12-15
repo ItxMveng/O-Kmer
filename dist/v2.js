@@ -24,6 +24,7 @@ import {sniPoleDistances,sniWireProfile} from './poste-sni-street.js';
 import {realVehicle} from './real-assets.js';
 import {addSniEntry,sniEntryCamera,sniReferenceCamera,posteFrameFov} from './poste-sni-entry.js';
 import {sniCamera,sniMaterials,SNI_ID} from './poste-sni.js';
+import {addCathedralLowerPlaza,cathedralLowerPlazaCamera} from './poste-cathedral-plaza.js';
 import {cathedralCamera,cathedralWestWallCamera,cathedralTranseptCamera,POSTE_CATHEDRAL} from './poste-cathedral.js';
 import {emergencePhotoCamera,emergencePodiumCamera,emergenceWingCamera,emergenceMaterials,EMERGENCE} from './poste-emergence.js';
 import {officeFrontPlan,officePhotoCamera,officeGalleryCamera,officeWallMaterials} from './poste-office.js';
@@ -103,7 +104,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -706,10 +707,14 @@ async function init(){
     if(camtelApron?.court.length)$('scene').dataset.posteCamtelApron=String(camtelApron.court.length);
    }
    if(['cathedrale','cathedrale-seuil','cathedrale-parvis'].includes(photoParams.get('vue')))posteFrame=cathedralCamera(world,photoParams.get('vue')==='cathedrale-seuil',photoParams.get('vue')==='cathedrale-parvis')??posteFrame;
+   if(photoParams.get('vue')==='cathedrale-pied')posteFrame=cathedralLowerPlazaCamera(world)??posteFrame;
    if(photoParams.get('vue')==='cathedrale-mur-ouest')posteFrame=cathedralWestWallCamera(world)??posteFrame;
    if(photoParams.get('vue')==='cathedrale-transept')posteFrame=cathedralTranseptCamera(world)??posteFrame;
    const cathedral=world.buildings.find(b=>b.id===POSTE_CATHEDRAL&&b.visualStatus==='poste-cathedrale');
-   if(cathedral){$('scene').dataset.posteCathedral=String(cathedral.cathedralPylons);
+   if(cathedral){
+    const lowerPlaza=addCathedralLowerPlaza(scene,world,photoParams.get('parvis-bas-cathedrale')!=='avant');
+    $('scene').dataset.posteCathedralLowerPlaza=String(lowerPlaza.length);
+    $('scene').dataset.posteCathedral=String(cathedral.cathedralPylons);
     $('scene').dataset.posteCathedralSteps=String(cathedral.cathedralSteps??0);
     $('scene').dataset.posteCathedralWidth=String(cathedral.cathedralApproach?.width??0);
     $('scene').dataset.posteCathedralTransepts=String(cathedral.cathedralTransepts);
