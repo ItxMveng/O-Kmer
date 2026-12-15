@@ -1,5 +1,6 @@
 import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
+import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride,walkingMotion} from './gait.js';
@@ -692,7 +693,7 @@ function preparePlaces(){
    background?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
   const [geometry,landscapeSource,rawAltitude]=files;data=geometry;landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
-  if(sectorId.startsWith('axe-ouest-')){
+  if(/^axe-(ouest|so|ne)-/.test(sectorId)){
    westShops(data);
    neighborhoods.push(...localWestNames(data.places));
   }
@@ -815,6 +816,7 @@ function preparePlaces(){
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
+  if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);
   if(northRoute?.axis==='ouest')stationApron(scene,world,sidewalkTex);
   if(boulevard)world.boulevardParking=boulevardApron(scene,world,sidewalkTex);
   if(artEnabled){
@@ -954,7 +956,7 @@ function preparePlaces(){
   await addTrees(notGenericPlanting);
   groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
   const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
-  if(northRoute?.axis==="ouest")world.westRoute=northRoute;
+  if(['ouest','so','ne'].includes(northRoute?.axis))world.westRoute=northRoute;
   world.streamingBuild=background;
   if(background)await nextSlice();
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
@@ -1350,7 +1352,7 @@ function drawMap(canvas,full=false){
  }
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-cx,-cz);
  if(northRoute&&(full||sectorId!=='poste-centrale'))for(const route of departures)paintRoute(ctx,route,scale,full);
- if(full&&northRoute?.axis==='ouest')westLabels(ctx,data.places,scale);
+ if(full&&world.westRoute)westLabels(ctx,data.places,scale);
  for(const hub of hubs){
   ctx.fillStyle=state.active?.to===hub.id?'#92df9a':'#edc36a';
   ctx.beginPath();ctx.arc(hub.x,hub.z,full?9:4,0,Math.PI*2);ctx.fill();

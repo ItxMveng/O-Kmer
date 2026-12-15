@@ -94,16 +94,19 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   cylinder(root,.22,.18,.45,1.8,.225,.5,i%2?blue:green);
  }
 
- const markets=commercialAxis?mappedPlaces.filter(p=>p.tags.amenity==='marketplace'||/mvog.mbi/i.test(p.tags.name)&&/march/i.test(p.tags.name)):[];
+ const biyem=world.westRoute?.axis==='so';
+ const ivory=mat('#f3e7d0'),coral=mat('#da5045');
+ const markets=commercialAxis?mappedPlaces.filter(p=>p.tags.amenity==='marketplace'||biyem&&/^(grand march. de biyem-assi|march. acacia)$/i.test(p.tags.name)||/mvog.mbi/i.test(p.tags.name)&&/march/i.test(p.tags.name)):[];
  const nearMarket=(x,z)=>markets.some(p=>Math.hypot(x-p.point[0],z-p.point[1])<135);
  const candidates=[];let total=0;
  for(const r of world.roadSegments){
-  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);if(len<14||r.width<3||len>180)continue;
+  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);if(len<(world.westRoute?7:14)||r.width<3||len>180)continue;
   const nx=dz/len,nz=-dx/len;
-  for(let d=8;d<len;d+=nearMarket(r.a[0]+dx*d/len,r.a[1]+dz*d/len)?10:23){
+  for(let d=world.westRoute?Math.min(len/2,8):8;d<len;d+=nearMarket(r.a[0]+dx*d/len,r.a[1]+dz*d/len)?10:23){
    const t=d/len;
    for(const side of [-1,1]){
-    const x=r.a[0]+dx*t+nx*(r.width/2+3.1)*side,z=r.a[1]+dz*t+nz*(r.width/2+3.1)*side;
+    const offset=world.westRoute?5.3:3.1;
+    const x=r.a[0]+dx*t+nx*(r.width/2+offset)*side,z=r.a[1]+dz*t+nz*(r.width/2+offset)*side;
     if(Math.abs(x)>620||Math.abs(z)>620||world.blocked(x,z,2)||[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]].some(([dx,dz])=>world.roadSurfaceAt(x+dx,z+dz)||world.surfaceAt?.(x+dx,z+dz)?.sidewalk))continue;
     if(clearZones.some(p=>Math.hypot(p.x-x,p.z-z)<5))continue;
     if(candidates.some(p=>Math.hypot(p.x-x,p.z-z)<(nearMarket(x,z)?7:12)))continue;
@@ -127,10 +130,10 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   if(total>=85)break;
   if(world.streamingBuild&&total%8===0)await nextSlice();
   const root=rootAt(p.x,p.z,p.angle),i=total++;stall(root,i);
-  if(world.westRoute&&nearMarket(p.x,p.z)&&(i%6===1||i%6===4)){
+  if(world.westRoute&&nearMarket(p.x,p.z)&&(biyem?i%3!==0:i%6===1||i%6===4)){
    // A second fabric awning and a tiered display on the back of the stand.
    // The poles and racks stay inside its existing collision footprint.
-   const shade=cloth[(i+2)%cloth.length];
+   const shade=biyem?(i%2?ivory:coral):cloth[(i+2)%cloth.length];
    cylinder(root,.035,.035,2.38,.68,1.19,-.55,metal);
    cylinder(root,.09,1.26,.44,.68,2.5,-.55,shade,12);
    cylinder(root,1.26,1.26,.12,.68,2.22,-.55,shade,12);

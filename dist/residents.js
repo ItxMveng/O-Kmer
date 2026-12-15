@@ -22,6 +22,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  function normalizeContact(group){group.updateMatrixWorld(true);const box=new T.Box3().setFromObject(group),center=box.getCenter(new T.Vector3());for(const child of group.children){child.position.x-=center.x;child.position.z-=center.z;child.position.y-=box.min.y;}group.updateMatrixWorld(true);}
  const roadCandidates=world.roadSegments.flatMap(r=>{const n=Math.max(1,Math.ceil(Math.hypot(r.b[0]-r.a[0],r.b[1]-r.a[1])/40));return Array.from({length:n},(_,i)=>({...r,a:r.a.map((v,k)=>v+(r.b[k]-v)*i/n),b:r.a.map((v,k)=>v+(r.b[k]-v)*(i+1)/n)}));}).filter(r=>r.width>=4&&Math.hypot(r.b[0]-r.a[0],r.b[1]-r.a[1])>18).filter(r=>Math.abs((r.a[0]+r.b[0])/2)<620&&Math.abs((r.a[1]+r.b[1])/2)<620);
  const midpoint=r=>[(r.a[0]+r.b[0])/2,(r.a[1]+r.b[1])/2];
+ const marketBays=world.westRoute?.axis==='so'&&[8,9,10].includes(Math.round(world.westRoute.stop.m/820));
  const routeRoads=alongWest(roadCandidates,world.westRoute,midpoint,24);
  const roads=[...new Set([...routeRoads,...spatialOrder(roadCandidates,midpoint,{cell:200})])];
  const utilityTemplates=Array.from({length:6},(_,i)=>realVehicle(i,true,assets.bike));
@@ -42,7 +43,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
   if(!clear(x,z,radius)||world.roadSurfaceAt(x,z)||world.surfaceAt?.(x,z)?.sidewalk)continue;
   // Hauteur : surface de route lissée, pas terrain brut
   const groundHeight=world.surfaceY(x,z);
-  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[bay?.taxi?0:Math.abs(i+pass)%compactTemplates.length];
+  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[bay?.taxi||marketBays&&routeRoads.includes(r)&&pass===0?0:Math.abs(i+pass)%compactTemplates.length];
   const g=template.clone(true);
   g.position.set(x,groundHeight,z);
   const yaw=isBike?Math.atan2(dx,dz)+side*.45:-Math.atan2(dz,dx)+(side<0?Math.PI:0);

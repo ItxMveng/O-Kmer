@@ -18,7 +18,7 @@ export function roadSide(route,x,z){
 // Allocate the first sites in 95 m sections on alternate sides. Keep the
 // existing citywide budget. Never move a stall or vehicle onto the carriageway.
 export function alongWest(items,route,point,limit,score=()=>0){
- if(route?.axis!=='ouest')return [];
+ if(!['ouest','so','ne'].includes(route?.axis))return [];
  const cells=new Map();
  for(const item of items){
   const [x,z]=point(item),{distance,m,side}=roadSide(route,x,z);
@@ -105,6 +105,9 @@ export function stationApron(scene,world,texture){
 }
 
 const westNames=new Map([
+ ['Stade Ahmadou Ahidjo','Stade Ahmadou Ahidjo'],['Pharmacie du Stade','Pharmacie du Stade'],
+ ['Grand Marché de Biyem-Assi','Grand Marché'],['Marché Acacia','Marché Acacia'],
+ ['Santa Lucia Ngousso','Santa Lucia Ngousso'],['Fokou Omnisports','Fokou Omnisports'],
  ['Marché Mokolo','Marché Mokolo'],['Total Melen','Total Melen'],
  ['Marché De Melen','Marché de Melen'],['Marché Mvog-Betsi','Marché Mvog-Betsi'],
  ['Carrefour MEEC','Carrefour MEEC'],['Carrefour Tsimi','Carrefour Tsimi'],

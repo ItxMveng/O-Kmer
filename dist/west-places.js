@@ -27,6 +27,10 @@ export function westShops(data){
  return count;
 }
 export function localWestNames(places){
- const labels=new Map([['Total Melen','Melen'],['Marché De Melen','Melen'],['Marché Mokolo','Mokolo'],['Niki Mokolo','Mokolo'],['MRS MOKOLO','Mokolo'],['Marché Mvog-Betsi','Mvog-Betsi'],['Carrefour Nkolbisson','Nkolbisson'],['Marché De Nkolbisson','Nkolbisson'],['Total Messa','Messa']]);
+ const labels=new Map([
+  ['Stade Ahmadou Ahidjo','Omnisports'],['Fokou Omnisports','Omnisports'],
+  ['Grand Marché de Biyem-Assi','Biyem-Assi'],['Marché Acacia','Biyem-Assi'],
+  ['Santa Lucia Ngousso','Ngousso'],['Sonel Ngousso','Ngousso'],
+  ['Total Melen','Melen'],['Marché De Melen','Melen'],['Marché Mokolo','Mokolo'],['Niki Mokolo','Mokolo'],['MRS MOKOLO','Mokolo'],['Marché Mvog-Betsi','Mvog-Betsi'],['Carrefour Nkolbisson','Nkolbisson'],['Marché De Nkolbisson','Nkolbisson'],['Total Messa','Messa']]);
  return places.filter(p=>labels.has(p.tags.name)).map(p=>({x:p.point[0],z:p.point[1],name:labels.get(p.tags.name),radius:310}));
 }
