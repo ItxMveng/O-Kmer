@@ -7,7 +7,7 @@ const read=f=>JSON.parse(file(new URL('../dist/data/sectors/poste-centrale/'+f,i
 const full=read('yaounde-world.json'),near=([x,z])=>Math.hypot(x-41,z+236)<115,d={...full,roads:full.roads.filter(r=>r.points.some(near)),buildings:full.buildings.filter(b=>b.points.some(near))};
 const e=createPosteElevation(read('elevation-srtm30m.json'));const mat=()=>new T.MeshStandardMaterial({side:T.DoubleSide});
 const materials={asphalt:mat(),dirt:mat(),walls:[mat(),mat(),mat()],roof:mat(),concrete:mat(),frame:mat(),window:mat(),shutter:mat(),shoulder:mat(),unpaved:mat(),grass:mat(),sidewalk:mat(),roadMark:mat()};
-const build=wide=>buildWorld(new T.Scene(),d,materials,undefined,{elevationAt:e.groundY,extent:650,gridSize:73,posteCathedral:true,posteCathedralSteps:true,posteCathedralPorch:true,posteCathedralForecourt:true,posteCathedralTransept:true,posteCathedralWestWall:true,posteCathedralWide:wide});
+const build=(wide,terrain=e)=>buildWorld(new T.Scene(),d,materials,undefined,{elevationAt:terrain.groundY,extent:terrain===e?650:terrain.extent*2,gridSize:terrain===e?73:(terrain.size-1)*2+1,posteCathedral:true,posteCathedralSteps:true,posteCathedralPorch:true,posteCathedralForecourt:true,posteCathedralTransept:true,posteCathedralWestWall:true,posteCathedralWide:wide});
 test('the reference lower flight is wider and walkable on both sides without moving carriageways',()=>{
  const old=build(false),w=build(true),record=world=>world.buildings.find(b=>b.id==='188702599'),b=record(w),a=record(old),p=cathedralPlan(b);
  assert.equal(a.cathedralApproach.width,22.22);
@@ -61,4 +61,19 @@ test('the documented lower plaza meets the stair apron without repainting a road
  assert.equal(g.getAttribute('position').count,g.getAttribute('color').count);
  assert.equal(g.getAttribute('position').count,g.getAttribute('uv').count);
  assert.ok(g.getAttribute('position').array.every(Number.isFinite));
+});
+
+test('smoothed street grade still reaches the cathedral landing',async()=>{
+ const {streetElevation}=await import('../dist/elevation.js');
+ const w=build(true,streetElevation(e,true));
+ const b=w.buildings.find(o=>o.id==='188702599'),p=cathedralPlan(b);
+ assert.ok(b.cathedralSteps>0);
+ assert.ok(Math.abs(b.cathedralApproach.width-30.2)<1e-6);
+ let previous=b.baseY;
+ for(let v=.4;v<20;v+=.08){
+  const y=w.surfaceY(...p.toWorld(0,v));
+  assert.ok(y<=previous+.001&&previous-y<=.221);
+  previous=y;
+ }
+ assert.ok(Math.abs(previous-b.cathedralApproach.low)<.01);
 });

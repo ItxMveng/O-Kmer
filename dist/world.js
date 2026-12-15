@@ -140,12 +140,14 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const samples=triangles.flatMap(t=>terrainPieces(t,extent,gridSize)).flat().map(([x,z])=>groundY(x,z));
   const values=samples.length?samples:terrain.values;
   terrain={min:Math.min(...values),max:Math.max(...values),average:values.reduce((a,b)=>a+b,0)/values.length,values};terrain.slope=terrain.max-terrain.min;
-  const foundation=foundationForFootprint(terrain.min,terrain.max);
+  const office=options.posteOffice?officeFrontPlan(b):null;
+  // Preserve the raised public threshold independently of DEM relief.
+  const floor=office?Math.max(terrain.max,groundY(office.x,office.z)+.68):terrain.max;
+  const foundation=foundationForFootprint(terrain.min,floor);
   const baseY=foundation.baseY;
   b.terrain=terrain;b.baseY=baseY;
   const design=posteFacade(b.id,options.posteFacades===true,options.posteContext===true,options.posteRight===true,options.posteMoulin===true);
   const horizon=options.posteHorizon?posteHorizonHeight(b,cx,cz):null;
-  const office=options.posteOffice?officeFrontPlan(b):null;
   const cathedral=options.posteCathedral?cathedralPlan(b):null;
   const bronze=options.posteEmergence?emergenceVolumes(b):null;
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;

@@ -1,3 +1,5 @@
+import {lawnMaterial} from './lawn-material.js';
+import {daylight,sunnySky} from './sunny-sky.js';
 import {createContactShadows} from './contact-shadows.js';
 import {finishPosteStreets} from './poste-street-finish.js';
 import {addCamtelApron,camtelApronCamera} from './poste-camtel-apron.js';
@@ -72,7 +74,7 @@ import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {sectors,sectorAt,placeType,googleMapsSearch} from './localities.js';
 import {InputController} from './input.js';
 import {buildWorld,segmentDistance,roadWidth} from './world.js';
-import {createElevationSampler} from './elevation.js';
+import {createElevationSampler,streetElevation} from './elevation.js';
 // The reference zone uses the main world; do not generate a second city overlay.
 let refDebug=null;
 
@@ -113,10 +115,18 @@ const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
 let soundSites=[];
-let dayHour=14,dayMode='afternoon',lastDay=-1;
+let dayHour=10.5,dayMode='sunny',lastDay=-1;
+const lightHours={morning:8,sunny:10.5,afternoon:14,evening:18.5};
+function selectLight(mode){
+ dayMode=mode;
+ $('daytime').value=mode;
+ if(mode==='cycle')syncLifeTime();
+ else dayHour=lightHours[mode];
+}
 function currentDayPhase(){return dayHour<11?'morning':dayHour<17?'afternoon':'evening';}
-function ambienceMode(){return dayMode==='cycle'?currentDayPhase():dayMode==='morning'||dayMode==='evening'?dayMode:'afternoon';}
+function ambienceMode(){return currentDayPhase();}
 
+let sky,solar=daylight(10);
 const sun=new T.DirectionalLight('#fff0d2',2.4);
 sun.position.set(-35,70,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-65,right:65,top:65,bottom:-65,near:1,far:180});
@@ -570,7 +580,8 @@ async function init(){
   if(!elevationResponse.ok)throw Error('Données d’altitude indisponibles');
   const rawAltitude=await elevationResponse.json();
   const contextEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste&&photoParams.get('relief')!=='avant';
-  elevation=contextEnabled?createPosteElevation(rawAltitude):createElevationSampler(rawAltitude);
+  const surveyed=contextEnabled?createPosteElevation(rawAltitude):createElevationSampler(rawAltitude);
+  elevation=photoParams.get('relief')==='avant'||originalPoste?surveyed:streetElevation(surveyed,contextEnabled);
   if(contextEnabled){
    const source=createElevationSampler(rawAltitude);
    $('scene').dataset.posteGrade=JSON.stringify({
@@ -593,7 +604,7 @@ async function init(){
   const textureLoader=new T.TextureLoader();const [grassTex,earthTex,sidewalkTex]=await Promise.all(['grass','packed-earth','sidewalk'].map(async name=>{const t=await textureLoader.loadAsync('assets/ql-'+name+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;}));
   const shoulder=dirt.clone();shoulder.map=earthTex;shoulder.color.set('#ded5c3');shoulder.normalScale.set(.06,.06);
   const unpaved=shoulder.clone();unpaved.color.set('#d6c3a9');unpaved.roughness=.97;unpaved.normalScale.set(.10,.10);
-  const grassMaterial=new T.MeshStandardMaterial({map:grassTex,roughness:.96,side:T.DoubleSide});const sidewalkMaterial=new T.MeshStandardMaterial({map:sidewalkTex,roughness:.93,side:T.DoubleSide});
+  const grassMaterial=lawnMaterial(grassTex);const sidewalkMaterial=new T.MeshStandardMaterial({map:sidewalkTex,roughness:.93,side:T.DoubleSide});
   const weatheredWall=await loadMaterial('red_plaster_weathered');weatheredWall.color.set('#c4a58c');
   const roofs=['#b5b4ac','#b68d78','#859e91','#9aa8b8','#c0b9a7'].map(c=>{const m=roof.clone();m.color.set(c);return m;});
   materials={asphalt,walls,roof,roofs,weatheredWall,dirt,shoulder,unpaved,grass:grassMaterial,sidewalk:sidewalkMaterial,roadMark:new T.MeshStandardMaterial({color:'#b6b3a5',roughness:1,side:T.DoubleSide}),shutter,window:new T.MeshStandardMaterial({color:'#203637',roughness:.22,metalness:.45}),frame:new T.MeshStandardMaterial({color:'#c6bda8',roughness:.9}),concrete:new T.MeshStandardMaterial({color:'#776b56',roughness:1})};
@@ -795,7 +806,7 @@ async function init(){
   progress('Éclairage naturel et accessoires…',85);
   try{
    const hdr=await new RGBELoader().loadAsync('assets/sky.hdr');
-   hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;scene.background=hdr;scene.environmentIntensity=.5;scene.backgroundIntensity=.75;
+   hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;sky=sunnySky(scene,hdr);
   }catch{console.warn('HDR unavailable; using ambient lighting');}
 
   const sharedShrub=visualAssets.shrub;ambience.setRecordings(visualAssets.expansion);
@@ -1065,7 +1076,7 @@ async function init(){
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(window.__quartierDebug){window.__quartierDebug.posteTraffic=residents.traffic;window.__quartierDebug.sniWalkers=residents.people.filter(p=>p.sniLocal);}
   refreshAvatar();
-  dayMode='cycle';$('daytime').value='cycle';syncLifeTime();
+  selectLight(dayMode);
   applyDaylight();world.update(position.x,position.z,range);hud();ready=true;
   progress('Prêt.',100);$('loading').hidden=true;drawStudioMap();requestAnimationFrame(frame);return true;
  }catch(error){
@@ -1200,18 +1211,21 @@ function frame(ms){
 
  if(playing&&!overlay&&!document.hidden){lifeTick+=dt;if(lifeTick>=1){advanceLife(state.life,lifeTick*1.1);lifeTick=0;syncLifeTime();updateLifeHud();}}
  if(Math.abs(dayHour-lastDay)>.03)applyDaylight();
- const sunHeight=Math.max(9,Math.sin((dayHour-6)/14*Math.PI)*75);
- sun.position.set(position.x+(dayHour<12?-55:55),position.y+sunHeight,position.z+30);
+ if(playing&&!overlay&&!document.hidden)sky?.drift(dt);
+ sun.position.copy(position).addScaledVector(solar.sun,96);
  posteArt?.update(ms/1000);
  posteDetails?.update(ms/1000);
  posteStands?.update(dt,ms/1000,!!overlay||!playing||document.hidden);
  landscape?.update(position.x,position.z,range);groundCover?.update(position.x,position.z,range);tropicalGroves?.update(position.x,position.z,range);
  const populationView=photoActive()?photoPopulationFocus.set(posteFrame.x,world.surfaceY(posteFrame.x,posteFrame.z)+posteFrame.eye,posteFrame.z):position;
- residents?.update(dt,position,range,!!overlay||!playing||document.hidden,state.life.minute,populationView);
+ // A fixed comparison frame uses the same hour for light and street activity.
+ // Normal play keeps residents on the saved mission clock.
+ const streetMinute=photoActive()?dayHour*60:state.life.minute;
+ residents?.update(dt,position,range,!!overlay||!playing||document.hidden,streetMinute,populationView);
  if(residents)updateContacts(residents,interior||photoActive()?null:avatarRoot,populationView);
  const soundActive=playing&&!overlay&&!document.hidden;
  const listenerYaw=photoActive()?Math.atan2(posteFrame.x-posteFrame.targetX,posteFrame.z-posteFrame.targetZ):yaw;
- const mix=soundActive&&!interior?streetMix(populationView,listenerYaw,dayHour*60,soundSites,residents?.traffic.agents,residents?.people):{};
+ const mix=soundActive&&!interior?streetMix(populationView,listenerYaw,streetMinute,soundSites,residents?.traffic.agents,residents?.people):{};
  ambience.update(soundActive,ambienceMode(),mix);
  if(!interior)ambience.animalSounds(residents?.fauna.animals,populationView,ambienceMode());
  sun.target.position.set(position.x,position.y,position.z);
@@ -1251,16 +1265,25 @@ function frame(ms){
 
 function applyDaylight(){
  if(!renderer)return;lastDay=dayHour;
- const evening=Math.max(0,Math.min(1,(dayHour-16)/3)),morning=Math.max(0,Math.min(1,(11-dayHour)/5)),warm=Math.max(evening,morning*.55);
- sun.color.set('#fff0d2').lerp(new T.Color('#ff9a55'),warm);sun.intensity=2.4-evening*1.95;
- scene.environmentIntensity=.5-evening*.3;scene.backgroundIntensity=.75-evening*.6;
- scene.fog.color.set('#bdc6bf').lerp(new T.Color('#716b79'),evening);renderer.toneMappingExposure=.85-evening*.15;
+ solar=daylight(dayHour);
+ sky?.light(solar);
+ const {warm,evening,horizon}=solar;
+ sun.color.set('#fff5df').lerp(new T.Color('#ff9b50'),warm);
+ sun.intensity=solar.direct;
+ scene.environmentIntensity=.53-evening*.34;
+ scene.fog.color.copy(horizon);
+ if(scene.background?.isColor)scene.background.copy(horizon);
+ renderer.toneMappingExposure=solar.exposure;
  const hemi=scene.children.find(o=>o.isHemisphereLight);
- if(hemi){hemi.intensity=1.25-evening*.8;hemi.color.set('#d5e5f3').lerp(new T.Color('#a69cc4'),evening);}
+ if(hemi){
+  hemi.intensity=solar.ambient;
+  hemi.color.set('#d5eaff').lerp(new T.Color('#a69cc4'),evening);
+  hemi.groundColor.set('#97846b').lerp(new T.Color('#655145'),evening);
+ }
  if($('timeLabel'))$('timeLabel').textContent=dayHour<11?'Matin':dayHour<17?'Après-midi':'Soirée';
 }
 
-$('daytime').onchange=e=>{dayMode=e.target.value;if(dayMode==='cycle')syncLifeTime();else dayHour={morning:8,afternoon:14,evening:18.5}[dayMode];applyDaylight();};
+$('daytime').onchange=e=>{selectLight(e.target.value);applyDaylight();};
 $('musicVolume').oninput=e=>ambience.setMusicVolume(Number(e.target.value)/100);
 $('soundVolume').oninput=e=>{ambience.setVolume(Number(e.target.value)/100);$('audioStatus').textContent=Number(e.target.value)?'Ambiance activée · effets synthétisés':'Son coupé';ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible.';});};
 $('diagToggle').onchange=e=>{state.diagHud=!!e.target.checked;syncDiagUI();save();};
@@ -1281,7 +1304,7 @@ $('play').onclick=async()=>{
  if(!await init()){starting=false;$('play').disabled=false;return;}
  starting=false;
  const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
- const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();dayMode='cycle';$('daytime').value='cycle';syncLifeTime();save();
+ const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();selectLight(dayMode);save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
  if(!postePilot&&!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}

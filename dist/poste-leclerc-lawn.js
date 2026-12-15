@@ -1,3 +1,4 @@
+import {lawnMaterial} from './lawn-material.js';
 import * as T from 'three';
 import {insidePolygon} from './world-math.js';
 
@@ -49,7 +50,7 @@ export function addLeclercLawn(scene,world,monument,enabled=true,grassMap=null){
  g.setAttribute('color',new T.Float32BufferAttribute(color,3));
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  g.computeVertexNormals();
- const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map:grassMap,vertexColors:true,side:T.DoubleSide,roughness:.98}));
+ const mesh=new T.Mesh(g,lawnMaterial(grassMap,true));
  mesh.name='Jardin Leclerc–Éboué : talus engazonnés';mesh.receiveShadow=true;scene.add(mesh);
  return plan;
 }

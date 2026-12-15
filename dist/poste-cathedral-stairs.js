@@ -11,7 +11,9 @@ export function planCathedralStairs(building,way,ground,free,{forecourt=false,wi
  const narrowRow=v=>[u0,u0+5,0,u1-4,u1].map(u=>p.toWorld(u,v));
  const low=Math.max(...narrowRow(foot).map(q=>ground(...q)))+.10,rise=top-low;
  if(rise<2.1||rise>8.5)return null;
- const count=Math.ceil(rise/.22),tread=(foot-landing)/count;
+ // A flatter grade needs more, shallower risers to cover the mapped run.
+ const count=Math.max(Math.ceil(rise/.22),Math.ceil((foot-landing)/.66)),tread=(foot-landing)/count;
+ if(rise/count<.10)return null;
  if(tread<.30||tread>.66)return null;
  // The aerial view shows a short upper flight and a broad pause before
  // the main stair. The heights still come from the playable model, not a survey.
