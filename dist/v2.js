@@ -1,3 +1,4 @@
+import {createContactShadows} from './contact-shadows.js';
 import {finishPosteStreets} from './poste-street-finish.js';
 import {addCamtelApron,camtelApronCamera} from './poste-camtel-apron.js';
 import {addOfficeApron} from './poste-office-apron.js';
@@ -85,7 +86,7 @@ function createDefaultState(profileId='default'){
  return{version:2,profileId,money:2000,respect:0,completed:0,active:null,visited:[],distance:0,tutorialSeen:false,diagHud:false};
 }
 
-let tropicalGroves,groundCover,landscape,landscapeData,infill,residents,streetLife,renderer,world,data,elevation,materials,ready=false,playing=false,overlay='welcome',overlayReturn=null,yaw=0,pitch=0,range=450,quality='auto',near=null,walkTime=0;
+let updateContacts,tropicalGroves,groundCover,landscape,landscapeData,infill,residents,streetLife,renderer,world,data,elevation,materials,ready=false,playing=false,overlay='welcome',overlayReturn=null,yaw=0,pitch=0,range=450,quality='auto',near=null,walkTime=0;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.08,1200),position=new T.Vector3(),spawn=new T.Vector3();
 camera.rotation.order='YXZ';
 const input=new InputController(),hubs=[],props=[];
@@ -104,7 +105,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -1012,6 +1013,7 @@ async function init(){
    const previous=world.blocked;world.blocked=(x,z,r=.35)=>previous(x,z,r)||ped.blocked(x,z,r);
    $('scene').dataset.postePedestrian=JSON.stringify({curbs:ped.curbs,rails:ped.rails,stripes:ped.stripes});
   }
+  updateContacts=createContactShadows(scene);
   residents=await addResidents(scene,world,[...hubs,spawn,position,...protectedSites],position,streetLife,lifeSites,artEnabled?{x:58,z:-101,office:photoParams.get("trafic-ptt")!=="avant",sni:sniStreetEnabled,sniWalk:photoParams.get('pietons-sni')!=='avant',sniWardrobe:photoParams.get('tenues-sni')!=='avant'}:null);
   if(artEnabled){
    posteArt=addPosteArt(scene,world,realPerson,{garden:gardenEnabled,gardenAreas,organic:detailEnabled,protectedSites:[spawn,...protectedSites,...(posteStands?.spots||[])]});
@@ -1197,6 +1199,7 @@ function frame(ms){
  landscape?.update(position.x,position.z,range);groundCover?.update(position.x,position.z,range);tropicalGroves?.update(position.x,position.z,range);
  const populationView=photoActive()?photoPopulationFocus.set(posteFrame.x,world.surfaceY(posteFrame.x,posteFrame.z)+posteFrame.eye,posteFrame.z):position;
  residents?.update(dt,position,range,!!overlay||!playing||document.hidden,state.life.minute,populationView);
+ if(residents)updateContacts(residents,interior||photoActive()?null:avatarRoot,populationView);
  const nearestCar=residents?residents.traffic.agents.filter(a=>!a.g.userData.bike&&a.speed>.1).map(a=>a.g).reduce((d,c)=>Math.min(d,c.position.distanceTo(position)),100):100;
  const nearestBike=residents?[...residents.motorcycles,...residents.traffic.agents.filter(a=>a.g.userData.bike).map(a=>a.g)].reduce((d,c)=>Math.min(d,c.position.distanceTo(position)),100):100;
  const nearestGrill=streetLife?.sites.filter(s=>s.type==='grill'||s.type==='plantain').reduce((d,s)=>Math.min(d,Math.hypot(s.x-position.x,s.z-position.z)),100)??100;

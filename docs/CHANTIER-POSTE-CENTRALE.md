@@ -564,3 +564,12 @@ Comparaison locale sur la même caméra avec `?sector=poste-centrale&vue=poste`.
 - [Vue de rue du 9 janvier 2026, Tchoumegni](https://commons.wikimedia.org/wiki/File:Cath%C3%A9drale_de_Yaound%C3%A9_-_9_Janvier_2026.jpg) : la grande volée a un axe plus sombre et des petits blocs bruns visibles sur les côtés. Les grilles et les véhicules masquent une partie du pied.
 - [Vue aérienne de 2020, Simbanematick](https://commons.wikimedia.org/wiki/File:Cathedrale_de_Yaounde-_du_ciel-Simbanematick.jpg) : confirme l’axe et les deux parties de l’escalier, pas la nature du revêtement sombre vu en 2026. Teintes, largeur et joints modélisés à l’estime ; aucune supposition sur la présence d’un tapis permanent.
 - Comparaison à cadrage constant : `?sector=poste-centrale&vue=cathedrale` et ajouter `&marches-pierre=avant`. Contremarches visuelles seulement : la pente, les supports de marche, les colliders et le raccord inférieur ne changent pas. La grille du bas et ses accès restent à recouper.
+
+### Poste centrale — vue depuis la rue, 15 décembre
+
+La [photo de rue publiée par Le360 Afrique](https://cloudfront-eu-central-1.images.arcpublishing.com/le360/JWIGTQ66WBEBLKPCSKNTDUY4DU.jpg) sert de référence pour la teinte chaude de la chaussée, les traces sous la corniche, le lampadaire à droite et les groupes au pied des ailes. La position du mât, les conversations et les horaires sont des estimations pour le jeu. La photo ne permet pas de confirmer la fréquentation actuelle ni la hauteur du soubassement.
+
+- Ouvrir `?sector=poste-centrale&vue=poste-rue` pour voir la façade de biais. La touche F8 rend la main au joueur. Le cadrage frontal reste disponible avec `vue=poste`.
+- Ajouter `&sol-ptt=avant` pour isoler le traitement des chaussées. Le masque suit les segments goudronnés et son effet disparaît à 175 m du centre du secteur.
+- Les groupes se placent hors des marches centrales et des trajets locaux. Les ombres de contact des piétons et véhicules en circulation utilisent un seul lot de rendu.
+- Écarts encore visibles dans la comparaison en navigateur : la tour paraît décalée vers la gauche, le perron est haut, les flux de véhicules restent plus espacés que sur la photo et la bande de terre au premier plan reste à documenter.
