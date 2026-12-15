@@ -2,7 +2,7 @@
 
 Le premier parcours suit la route choisie par [OSRM](https://router.project-osrm.org/route/v1/driving/11.5203,3.86165;11.5149,3.87389;11.52526,3.91489;11.5242,3.935?overview=full&geometries=geojson&steps=true) sur 9 735,9 m. Les 11 secteurs supplémentaires se recouvrent tous les 850 m en coordonnées locales. Le cumul de la projection du jeu atteint 9 785 m. Les kilomètres du tableau sont ramenés à la distance routière.
 
-Dans le menu de pause à pied, choisir « Suivre le boulevard du 20 Mai ». Les changements de tronçon rechargent le secteur. La carte montre le tracé bleu. Le passage en pointillé au troisième tronçon propose une traversée à l’arrêt sans intérieur modélisé. Le menu permet de revenir à la Poste.
+Dans le menu de pause à pied, choisir « Suivre le boulevard du 20 Mai ». Le secteur voisin se prépare en arrière-plan. La carte montre le tracé bleu. Le passage en pointillé au troisième tronçon propose une traversée à l’arrêt sans intérieur modélisé. Le menu permet de revenir à la Poste.
 
 ## Contrôle visuel
 
@@ -48,7 +48,7 @@ axis-map-n8.json 11.513,3.931,11.532,3.941
 ~~~
 ## Deux autres départs depuis la Poste
 
-Les axes sud et est utilisent chacun les dix premiers kilomètres projetés de la réponse OSRM. Le départ est commun sur environ 540 mètres. Le pont de la rue 1.001 est représenté au niveau de la route. Les 12 centres par axe se succèdent tous les 820 mètres. Le menu de pause à la Poste permet de choisir le départ. Les changements de secteur nécessitent un rechargement.
+Les axes sud et est utilisent chacun les dix premiers kilomètres projetés de la réponse OSRM. Le départ est commun sur environ 540 mètres. Le pont de la rue 1.001 est représenté au niveau de la route. Les 12 centres par axe se succèdent tous les 820 mètres. Le menu de pause à la Poste permet de choisir le départ. Le trajet se poursuit dans la même page.
 
 Pour reconstruire les données, placer les réponses [sud](https://router.project-osrm.org/route/v1/driving/11.5211,3.8603;11.530,3.781?overview=full&geometries=geojson&steps=true) et [est](https://router.project-osrm.org/route/v1/driving/11.5211,3.8603;11.545,3.858;11.605,3.853?overview=full&geometries=geojson&steps=true) dans south-direct.json et east-route.json. Les extraits OSM, nommés sud-map-1.json à sud-map-12.json et est-map-1.json à est-map-12.json, sont centrés sur les origines publiées avec une marge de 0,00635 degré dans chaque direction. Utiliser les mêmes données de relief que pour le nord.
 
@@ -91,3 +91,9 @@ Décompte des bâtiments cartographiés dans la bande de 80 m de chaque côté, 
 | 7 - 8 | 92 | 123 |
 | 8 - 9 | 61 | 77 |
 | 9 - 10 | 140 | 197 |
+
+## Passage entre secteurs
+
+En exploration libre sur les six axes, à pied ou au volant, suivre le tracé de la carte. Une scène voisine se prépare pendant le déplacement. Le jeu convertit la position depuis les coordonnées géographiques et attend un emplacement libre pour changer de scène. Les deux sens utilisent des seuils différents pour éviter les allers-retours involontaires. Les courses locales et balades guidées doivent se terminer dans le secteur de départ.
+
+Le menu permet aussi de rejoindre un tronçon à pied, sans relancer la page. Les fichiers restent à télécharger lors du premier passage. La durée dépend du réseau et de la puissance de l’appareil. Les objets simulés peuvent changer entre deux secteurs. La continuité automatique suit les axes balisés et ne couvre pas toutes les rues latérales.

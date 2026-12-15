@@ -1,3 +1,4 @@
+import {nextSlice} from './sector-stream.js';
 import {alongWest} from './west-road.js';
 import {spatialOrder} from './sector-distribution.js';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
@@ -124,6 +125,7 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
  for(const p of new Set([...roadside,...priority,...spread])){
   const key=`${Math.floor(p.x/90)},${Math.floor(p.z/90)}`,n=shopDensity.get(key)||0;if(n>=(nearMarket(p.x,p.z)?10:6))continue;shopDensity.set(key,n+1);
   if(total>=85)break;
+  if(world.streamingBuild&&total%8===0)await nextSlice();
   const root=rootAt(p.x,p.z,p.angle),i=total++;stall(root,i);
   if(world.westRoute&&nearMarket(p.x,p.z)&&(i%6===1||i%6===4)){
    // A second fabric awning and a tiered display on the back of the stand.

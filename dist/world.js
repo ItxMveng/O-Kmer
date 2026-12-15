@@ -17,7 +17,7 @@ import {posteFacade,facadeModules} from './poste-facades.js';
 import {landmarkStyle} from './landmark-style.js';
 import {fitLandmark} from './asset-pack.js';
 import * as T from 'three';
-import {terrainPieces,roadStrip,createSurfaceIndex,foundationForFootprint,partitionSurfaces} from './surface-geometry.js';
+import {terrainPieces,roadStrip,createSurfaceIndex,foundationForFootprint,partitionSurfaces,partitionSteps} from './surface-geometry.js';
 import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {
  DEFAULT_ROAD_WIDTHS,
@@ -55,7 +55,13 @@ export {
  roadUVs
 };
 
-export function buildWorld(scene,data,materials,onProgress,options={}){
+export function buildWorld(...args){
+ const it=buildWorldSteps(...args);
+ let step=it.next();while(!step.done)step=it.next();
+ return step.value;
+}
+export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
+ let batch=0;
  const chunks=new Map(),colliders=new Map(),size=160;
  const groundY=typeof options.elevationAt==='function'?options.elevationAt:()=>0;
  const roadWidths=options.roadWidths||DEFAULT_ROAD_WIDTHS;
@@ -94,6 +100,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  function panel(w,h,x,y,z,material,angle,nx,nz,out,d){const geo=new T.PlaneGeometry(w,h);geo.rotateY(angle+(out<0?Math.PI:0));geo.translate(x+nx*out*d,y,z+nz*out*d);add(geo,material,x,z);}
 
  for(const [index,b] of data.buildings.entries()){
+  if(++batch%6===0)yield;
   const p=b.points,xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
   const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
   if(maxX< -extent||minX>extent||maxZ< -extent||minZ>extent)continue;
@@ -562,6 +569,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
 
  const roadSegments=[],roadCandidates=[],sidewalkCandidates=[],shoulderCandidates=[],junctions=new Map();
  for(const road of data.roads){
+  if(++batch%5===0)yield;
   const width=roadWidth(road.tags,roadWidths),paved=isPavedRoad(road.tags),unpaved=!paved;
   const strip=roadStrip(road.points,width),p=strip.points,offset=paved?.075:.035;
   if(p.length<2)continue;
@@ -593,17 +601,18 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;roadCandidates.push({...source,triangle:[center,[center[0]+Math.cos(a)*radius,center[1]+Math.sin(a)*radius],[center[0]+Math.cos(b)*radius,center[1]+Math.sin(b)*radius]]});}
  }
  // Exact planar partition: no pavement faces compete for the same area.
- const roadsUnion=partitionSurfaces(roadCandidates.sort((a,b)=>b.offset-a.offset));
+ const roadsUnion=yield* partitionSteps(roadCandidates.sort((a,b)=>b.offset-a.offset));
  // Keep mapped buildings and their actual footprints; never render a carriageway
  // through solid walls. A real centreline conflict remains a data-quality issue.
- const roadsFinal=partitionSurfaces(roadsUnion,buildingFootprints);
+ const roadsFinal=yield* partitionSteps(roadsUnion,buildingFootprints);
  const area=t=>Math.abs((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[1][1]-t[0][1])*(t[2][0]-t[0][0]))/2;
  const overlapArea=Math.max(0,roadsUnion.reduce((s,e)=>s+area(e.triangle),0)-roadsFinal.reduce((s,e)=>s+area(e.triangle),0));
  const roadLookup=createSurfaceIndex(roadsFinal);
- const sidewalksFinal=partitionSurfaces(sidewalkCandidates,[...roadsFinal,...buildingFootprints]);
- const shouldersFinal=partitionSurfaces(shoulderCandidates,[...roadsFinal,...sidewalksFinal,...buildingFootprints]);
+ const sidewalksFinal=yield* partitionSteps(sidewalkCandidates,[...roadsFinal,...buildingFootprints]);
+ const shouldersFinal=yield* partitionSteps(shoulderCandidates,[...roadsFinal,...sidewalksFinal,...buildingFootprints]);
  const surfaceEntries=[...roadsFinal,...sidewalksFinal,...shouldersFinal];
  for(const e of surfaceEntries){
+  if(++batch%100===0)yield;
   const t=e.triangle,g=drapedGeometry([t],e.offset,e.sidewalk?1.5:e.paved?4.5:2.5);if(!g)continue;
   const x=t.reduce((s,p)=>s+p[0],0)/3,z=t.reduce((s,p)=>s+p[1],0)/3;
   const mat=e.sidewalk?((isSniCarriageway(e.id)&&materials.sniSidewalk)||materials.sidewalk||materials.concrete):e.shoulder?(materials.shoulder||materials.dirt):e.paved?materials.asphalt:(materials.unpaved||materials.dirt);
@@ -625,6 +634,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  const buildingBlocked=createBuildingCollider(colliders,size,650);
  const stepCorners=(x,z,nx,nz,w,d)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x-nz*u*w/2+nx*v*d/2,z+nx*u*w/2+nz*v*d/2]);
  for(const building of buildingRecords){
+  if(++batch%32===0)yield;
   const entry=building.entry;if(!entry)continue;const {nx,nz}=entry,w=entry.width??1.10;
   if(Math.abs(entry.x)>645||Math.abs(entry.z)>645)continue;
   const near=groundY(entry.x+nx*.7,entry.z+nz*.7),rise=building.baseY-near;
@@ -696,6 +706,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  const stepLookup=createSurfaceIndex(stepEntries);
  const surfaceLookup=createSurfaceIndex(surfaceEntries);
  for(const chunk of chunks.values()){
+  if(++batch%1===0)yield;
   for(const [material,geos]of chunk.buckets){
    const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
    if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=!material.userData.noFacadeShadow&&material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=material!==materials.sniFin&&!material.userData.noFacadeShadow;chunk.group.add(mesh);}

@@ -67,7 +67,12 @@ export function subtractConvex(poly,clip){
   if(outside.length>=3&&areaOf(outside)>1e-7)out.push(outside);remaining=inside;
  }return out;
 }
-export function partitionSurfaces(entries,blockers=[],cell=24){
+export function partitionSurfaces(...args){
+ const it=partitionSteps(...args);
+ let step=it.next();while(!step.done)step=it.next();
+ return step.value;
+}
+export function* partitionSteps(entries,blockers=[],cell=24){
  const grid=new Map(),output=[];
  const bounds=triangle=>{
   const [a,b,c]=triangle;
@@ -82,8 +87,10 @@ export function partitionSurfaces(entries,blockers=[],cell=24){
   const b={entry:e,...bounds(e.triangle)};
   eachCell(b,k=>{if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b);});
  };
- for(const e of blockers)add(e);
+ let batch=0;
+ for(const e of blockers){if(++batch%512===0)yield;add(e);}
  for(const e of entries){
+  if(++batch%96===0)yield;
   const b=bounds(e.triangle),nearby=new Set();
   eachCell(b,k=>{
    const list=grid.get(k);if(!list)return;
