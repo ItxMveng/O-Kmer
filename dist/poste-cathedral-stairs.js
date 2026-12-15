@@ -51,7 +51,7 @@ export function planCathedralStairs(building,way,ground,free,{forecourt=false}={
  return {steps,apronFaces,foot,apron,top,low,u0,u1,p,corners,count,forecourt:useTerrace};
 }
 
-export function buildCathedralStairs(plan,ground,add,addSupport,{tiles=false}={}){
+export function buildCathedralStairs(plan,ground,add,addSupport,{tiles=false,masonry=false}={}){
  const {steps,apronFaces,p,corners,u0,u1,foot,apron}=plan;
  const tones=['#706259','#756960','#766b5f','#726357','#75665c'].map(color=>new T.MeshStandardMaterial({color,roughness:.98,side:T.DoubleSide}));
  const stone=new T.MeshStandardMaterial({color:'#827a70',roughness:.97,side:T.DoubleSide});
@@ -59,6 +59,13 @@ export function buildCathedralStairs(plan,ground,add,addSupport,{tiles=false}={}
  const tileTones=['#b39a69','#af9466','#baa171','#b39c73','#aa9168'].map(color=>new T.MeshStandardMaterial({color,roughness:.96,side:T.DoubleSide}));
  const terraceStone=new T.MeshStandardMaterial({color:'#726458',roughness:.97,side:T.DoubleSide});
  const centralPavers=new T.MeshStandardMaterial({color:'#99846b',roughness:.97,side:T.DoubleSide});
+ // Street photograph (January 2026): small warm blocks flanking a
+ // smoother, darker central run. This is a finish, not a second stair mesh
+ // for locomotion; the exact masonry module is a visual approximation.
+ const masonryTones=['#86705d','#766052','#927965','#766658','#9a826a','#816856'].map(color=>new T.MeshStandardMaterial({color,roughness:.98,side:T.DoubleSide}));
+ const centralRun=new T.MeshStandardMaterial({color:'#59453e',roughness:.96,side:T.DoubleSide});
+ const centralRiser=new T.MeshStandardMaterial({color:'#43342e',roughness:.99,side:T.DoubleSide});
+ const axis=.34,halfLane=1.64;
  const faces=new Map();
  function append(verts,mat){
   if(!faces.has(mat))faces.set(mat,[]);
@@ -92,11 +99,33 @@ export function buildCathedralStairs(plan,ground,add,addSupport,{tiles=false}={}
   }
   const next=steps[index+1]?.top??h;
   if(h>next)quad(vert(d,h),vert(c,h),vert(c,next),vert(d,next),vertical);
+  if(masonry&&index>0&&!s.forecourt&&(!plan.forecourt||index>4)){
+   const innerLeft=axis-halfLane,innerRight=axis+halfLane;
+   quad(...corners(s.a+.004,s.b-.004,innerLeft,innerRight).map(q=>vert(q,h+.012)),centralRun);
+   if(h-next>.07){
+    const face=(left,right,lo,hi,material)=>{
+     const l=p.toWorld(left,s.b+.003),r=p.toWorld(right,s.b+.003);
+     quad(vert(l,lo),vert(r,lo),vert(r,hi),vert(l,hi),material);
+    };
+    face(innerLeft,innerRight,next+.016,h-.014,centralRiser);
+    for(const [left,right] of [[u0+.24,innerLeft],[innerRight,u1-.24]]){
+     const n=Math.ceil((right-left)/.29),w=(right-left)/n;
+     for(let j=-1;j<n;j++){
+      const l=Math.max(left,left+(j+(index%2)*.5)*w+.010),r=Math.min(right,left+(j+1+(index%2)*.5)*w-.010);
+      if(r-l<.035)continue;
+      face(l,r,next+.027,h-.023,masonryTones[(j+7+index*11+Math.abs(j*index)%5)%masonryTones.length]);
+     }
+    }
+   }
+  }
   for(const [l,r] of [[a,d],[c,b]])quad(vert(l,h),vert(r,h),vert(r,ground(...r)-.13),vert(l,ground(...l)-.13),vertical);
   // Fine nosing, no permanent red carpet: absent in the January 2026 view.
   if(index&&!s.forecourt){
    const line=corners(s.b-.046,s.b-.014,u0+.13,u1-.13);
-   quad(...line.map(q=>vert(q,h+.009)),stone);
+   if(masonry&&(!plan.forecourt||index>4)){
+    for(const [l,r] of [[u0+.13,axis-halfLane],[axis+halfLane,u1-.13]])
+     quad(...corners(s.b-.046,s.b-.014,l,r).map(q=>vert(q,h+.009)),stone);
+   }else quad(...line.map(q=>vert(q,h+.009)),stone);
   }
   for(const u of [u0,u1-.24]){
    const edge=corners(s.a,s.b,u,u+.24);

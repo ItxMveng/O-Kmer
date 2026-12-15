@@ -668,7 +668,7 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
     if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])>0){triangle.reverse();heights.reverse();}
     stepEntries.push({triangle,offset:Math.max(...heights),heights});
    };
-   const edges=buildCathedralStairs(plan,groundY,add,addSupport,{tiles:options.posteCathedralPorch});
+   const edges=buildCathedralStairs(plan,groundY,add,addSupport,{tiles:options.posteCathedralPorch,masonry:options.posteCathedralMasonry});
    for(const points of edges) {
     points.push(points[0]);
     const xs=points.map(q=>q[0]),zs=points.map(q=>q[1]);
