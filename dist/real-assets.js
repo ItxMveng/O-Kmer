@@ -5,9 +5,27 @@ import {loadExpansion,selectAsset} from './asset-pack.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {clone} from './vendor/utils/SkeletonUtils.js';
-let library,previewPromise;
-export function loadPreviewAssets(){return previewPromise||=(async()=>{const loader=new GLTFLoader();const [person,expansion]=await Promise.all([loader.loadAsync('assets/person-animated.glb'),loadExpansion({charactersOnly:true})]);return library={person,hero:person,textures:{},expansion};})();}
-export async function loadRealAssets({sector=null}={}){const preview=await previewPromise?.catch(()=>null);const loader=new GLTFLoader();const [person,car,bike,tree,shrub]=await Promise.all([preview?.person||loader.loadAsync('assets/person-animated.glb'),...['taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`))]);const hero=typeof Image!=='undefined'?await loader.loadAsync('assets/person-hero.glb').catch(()=>person):person;const textures={};if(typeof Image!=='undefined'){const tl=new T.TextureLoader();await Promise.all(['person-blue','person-green','person-red','person-cream','person-grey','person-violet','sedan-silver','sedan-white','sedan-blue','sedan-red'].map(async name=>{try{const tex=await tl.loadAsync(`assets/variants/${name}.webp`);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;textures[name]=tex;}catch(e){console.warn('Variante texture indisponible',name,e);}}));}return library={person,hero,car,bike,tree,shrub,textures,expansion:await loadExpansion({sector})};}
+let library,previewPromise,personPromise;
+function basePerson(loader){return personPromise||=loader.loadAsync('assets/person-animated.glb').catch(error=>{personPromise=null;throw error;});}
+export function loadPreviewAssets(){return previewPromise||=(async()=>{
+ const [person,expansion]=await Promise.all([basePerson(new GLTFLoader()),loadExpansion({charactersOnly:true})]);
+ // A preview finishing late must not replace the complete in-game library.
+ return library||={person,hero:person,textures:{},expansion};
+})().catch(error=>{previewPromise=null;throw error;});}
+export async function loadRealAssets({sector=null,highResolutionHero=true}={}){
+ const loader=new GLTFLoader(),person=basePerson(loader),browser=typeof Image!=='undefined',textures={};
+ const hero=browser&&highResolutionHero?loader.loadAsync('assets/person-hero.glb').catch(()=>person):person;
+ const variants=browser?Promise.all(['person-blue','person-green','person-red','person-cream','person-grey','person-violet','sedan-silver','sedan-white','sedan-blue','sedan-red'].map(async name=>{
+  try{const tex=await new T.TextureLoader().loadAsync(`assets/variants/${name}.webp`);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;textures[name]=tex;}
+  catch(e){console.warn('Variante texture indisponible',name,e);}
+ })):Promise.resolve();
+ const [core,displayHero,expansion]=await Promise.all([
+  Promise.all([person,...['taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`))]),
+  hero,loadExpansion({sector}),variants
+ ]);
+ const [body,car,bike,tree,shrub]=core;
+ return library={person:body,hero:displayHero,car,bike,tree,shrub,textures,expansion};
+}
 export function realAssets(){return library;}
 function normalize(model,height,axis='y',rotation=0){const root=new T.Group();root.add(model);model.rotation.y+=rotation;root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),s=height/Math.max(.001,size[axis]);model.scale.multiplyScalar(s);root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),c=b.getCenter(new T.Vector3());model.position.sub(new T.Vector3(c.x,b.min.y,c.z));root.updateMatrixWorld(true);return root;}
 function tint(model,color,map=null){const mats=new Map();model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const convert=m=>{if(!mats.has(m)){const n=m.clone();if(color)n.color.multiply(new T.Color(color));if(map)n.map=map;mats.set(m,n);}return mats.get(m);};o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);});}

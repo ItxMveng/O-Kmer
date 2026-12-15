@@ -6,6 +6,7 @@ import {lawnMaterial} from './lawn-material.js';
 import {daylight,sunnySky} from './sunny-sky.js';
 import {createContactShadows} from './contact-shadows.js';
 import {finishPosteStreets} from './poste-street-finish.js';
+import {createShadowCadence} from './shadow-cadence.js';
 import {addCamtelApron,camtelApronCamera} from './poste-camtel-apron.js';
 import {addOfficeApron} from './poste-office-apron.js';
 import {addLeclercThreshold,leclercThresholdCamera} from './poste-leclerc-threshold.js';
@@ -60,7 +61,7 @@ import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
 import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './market-game.js';
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
-import {loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
+import {playableModels,loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
 import {createInterior} from './interiors.js';
 import {career,schoolExercise,finishLesson,offerFare,driveFuel,finishFare,vehicleService,workShift,saveForHome,withdrawHome,buyFurniture,packGood,consumeGood,socialVisit} from './life-v6.js';
 import {shopOpen} from './urban-routines.js';
@@ -394,27 +395,33 @@ function complete(reward,respect){
  toast(`Service terminé · +${reward} FCFA · respect ${state.respect}`);
 }
 
+const shadowCadence=createShadowCadence();
+let shadowMode='off';
 function chooseQuality(value){
  quality=value;
  const mode=value==='auto'?(coarse?'medium':'medium'):value;
  range={low:240,medium:420,high:650}[mode];
  renderer.setPixelRatio(mode==='high'?Math.min(devicePixelRatio,1.8):mode==='medium'?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,1));
- renderer.shadowMap.enabled=mode!=='low'&&!coarse;
+ shadowMode=mode==='low'||coarse?'off':mode;
+ renderer.shadowMap.enabled=shadowMode!=='off';
+ renderer.shadowMap.autoUpdate=false;
+ renderer.shadowMap.needsUpdate=false;
+ shadowCadence.reset();
  renderer.setSize(innerWidth,innerHeight);
  scene.fog.density={low:.0045,medium:.0028,high:.0018}[mode];
  world?.update(position.x,position.z,range);
 }
 
-async function loadMaterial(id,color='#ffffff'){
+async function loadMaterial(id,{roughnessMap=true}={}){
  const loader=new T.TextureLoader();
- const maps=await Promise.all(['Diffuse','nor_gl','rough'].map(async name=>{
+ const maps=await Promise.all((roughnessMap?['Diffuse','nor_gl','rough']:['Diffuse','nor_gl']).map(async name=>{
   const tex=await loader.loadAsync(`assets/${id}-${name}.jpg`);
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   if(name==='Diffuse')tex.colorSpace=T.SRGBColorSpace;
   return tex;
  }));
- return new T.MeshStandardMaterial({color,map:maps[0],normalMap:maps[1],roughnessMap:maps[2],roughness:1,normalScale:new T.Vector2(.7,.7),side:T.DoubleSide});
+ return new T.MeshStandardMaterial({map:maps[0],normalMap:maps[1],roughnessMap:maps[2]??null,roughness:1,normalScale:new T.Vector2(.7,.7),side:T.DoubleSide});
 }
 
 function label(text,x,y,z){
@@ -593,32 +600,54 @@ function setupSectorUI(paths){
 let starting=false;
 async function welcomeInit(){
  try{
-  progress('Chargement du studio de personnages…',15);
-  const [catalog]=await Promise.all([fetch('data/sectors/index.json').then(r=>r.ok?r.json():null).catch(()=>null),loadPreviewAssets()]);
+  progress('Chargement des quartiers…',15);
+  const catalog=await fetch('data/sectors/index.json').then(r=>r.ok?r.json():null).catch(()=>null);
   cityCatalog=sectorCatalog(catalog);if(!cityCatalog.some(p=>p.id===sectorId))sectorId=DEFAULT_SECTOR.id;
   for(const spec of cityCatalog){const o=document.createElement('option');o.value=spec.id;o.textContent=spec.name;$('welcomeSector').append(o);}
   $('welcomeSector').value=sectorId;$('welcomeSectorTitle').textContent=cityCatalog.find(p=>p.id===sectorId).name;
   $('welcomeTravel').hidden=true;$('welcomeSectorLabel').textContent='Le quartier sera chargé après validation.';
   $('welcomeSector').onchange=()=>{$('welcomeSectorTitle').textContent=cityCatalog.find(p=>p.id===$('welcomeSector').value)?.name||'';};
   $('loading').hidden=true;setOverlay('welcome');
-  studio=mountStudio({canvas:$('studioCanvas'),appearance:$('appearanceChoice'),profile:$('profileChoice'),modelChoice:$('modelChoice'),seedFor:id=>(PROFILES[id]||PROFILES.default).appearance});
+  $('studioStatus').textContent='Chargement de l’aperçu 3D… Tu peux déjà lancer le jeu.';
+  loadPreviewAssets().then(()=>{
+   if(starting||playing)return;
+   studio=mountStudio({canvas:$('studioCanvas'),appearance:$('appearanceChoice'),profile:$('profileChoice'),modelChoice:$('modelChoice'),seedFor:id=>(PROFILES[id]||PROFILES.default).appearance});
+  }).catch(()=>{if(!starting&&!playing)$('studioStatus').textContent='Aperçu indisponible. Le jeu reste accessible.';});
+
  }catch(error){console.error(error);$('loadText').textContent='Studio indisponible : '+error.message;$('retry').hidden=false;}
 }
-async function init(){
+async function init(requestedModel){
  try{
   renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;renderer.shadowMap.type=T.PCFSoftShadowMap;
   chooseQuality('auto');
   progress('Chargement des rues de Yaoundé…',12);
-  const catalogResponse=await fetch('data/sectors/index.json',{cache:'no-store'});if(catalogResponse.ok)cityCatalog=sectorCatalog(await catalogResponse.json());
   currentSector=cityCatalog.find(p=>p.id===sectorId);if(!currentSector)throw Error('Secteur non installé : '+sectorId);
   const paths=sectorPaths(sectorId);
-  const response=await fetch(paths.world);if(!response.ok)throw Error('Données géographiques indisponibles');
-  data=await response.json();neighborhoods=mappedNeighborhoods(data.places);
-  landscapeData=await (await fetch(paths.landscape)).json();
-  const elevationResponse=await fetch(paths.elevation);
-  if(!elevationResponse.ok)throw Error('Données d’altitude indisponibles');
-  const rawAltitude=await elevationResponse.json();
+  const json=async (url,message)=>{const response=await fetch(url);if(!response.ok)throw Error(message);return response.json();};
+  const textureLoader=new T.TextureLoader();
+  const axes=['nord','sud','est'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
+  const routeData=Promise.all(axes.map(async axis=>{
+   const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
+   return route&&sectorRoute(route,sectorId,currentSector.origin);
+  })).then(routes=>routes.filter(Boolean));
+  // Start independent downloads together instead of making them wait for world parsing.
+  const [files,finish,visualAssets,hdr,axisRoutes]=await Promise.all([
+   Promise.all([json(paths.world,'Données géographiques indisponibles'),json(paths.landscape,'Décor du secteur indisponible'),json(paths.elevation,'Données d’altitude indisponibles')]),
+   Promise.all([
+    loadMaterial('asphalt_02',{roughnessMap:false}),loadMaterial('plastered_wall_02'),
+    loadMaterial('rusty_corrugated_iron'),loadMaterial('red_dirt_mud_01',{roughnessMap:false}),
+    loadMaterial('rusted_shutter'),loadMaterial('red_plaster_weathered'),
+    ...['grass','packed-earth','sidewalk'].map(async name=>{const t=await textureLoader.loadAsync('assets/ql-'+name+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;})
+   ]),
+   loadRealAssets({sector:sectorId,highResolutionHero:requestedModel==='original'}),
+   new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
+  ]);
+  const [geometry,landscapeSource,rawAltitude]=files;data=geometry;landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
+  const [asphalt,wall,roof,dirt,shutter,weatheredWall,grassTex,earthTex,sidewalkTex]=finish;
+  const models=playableModels();
+  state.modelId=requestedModel==='original'||models.some(m=>m.id===requestedModel)?requestedModel:
+   models.find(m=>m.id==='Male_Adult_12')?.id||models[0]?.id||'original';
   const contextEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste&&photoParams.get('relief')!=='avant';
   const surveyed=contextEnabled?createPosteElevation(rawAltitude):createElevationSampler(rawAltitude);
   elevation=photoParams.get('relief')==='avant'||originalPoste?surveyed:streetElevation(surveyed,contextEnabled);
@@ -629,16 +658,10 @@ async function init(){
     after:elevation.groundY(51,-73)-elevation.groundY(51,-108)
    });
   }
-  const axes=['nord','sud','est'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
-  departures=(await Promise.all(axes.map(async axis=>{
-   const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
-   return route&&sectorRoute(route,sectorId,currentSector.origin);
-  }))).filter(Boolean);
+  departures=axisRoutes;
   northRoute=departures[0];
   setupSectorUI(paths);
 
-  progress('Chargement des matériaux photographiques…',25);
-  const [asphalt,wall,roof,dirt,shutter]=await Promise.all([loadMaterial('asphalt_02'),loadMaterial('plastered_wall_02'),loadMaterial('rusty_corrugated_iron'),loadMaterial('red_dirt_mud_01'),loadMaterial('rusted_shutter')]);
   for(const m of [dirt,asphalt]){m.roughnessMap=null;m.roughness=1;m.metalness=0;m.envMapIntensity=0;m.normalScale.set(.18,.18);m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1;
   // Anisotropie maximale pour éviter le flou en perspective
   if(m.map){m.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());m.map.needsUpdate=true;}
@@ -647,11 +670,10 @@ async function init(){
   // Teinte latérite rééquilibrée d'après les sols en terre rouge de Yaoundé (texture red_dirt_mud_01).
   dirt.color.set('#a8a18e');asphalt.color.set('#a5a4a0');
   const walls=['#e6d3ab','#c7d4be','#e2b9a2','#b9cac8','#d8ccba','#d9b879','#c0bdb0','#d3c8a9','#a8b8ba','#c9a28d','#e3ded0','#f0eadc','#d6ac76','#afc6d1','#91a79b','#d9a69a','#b5b0a7','#e7c77f'].map(c=>{const m=wall.clone();m.color.set(c);return m;});
-  const textureLoader=new T.TextureLoader();const [grassTex,earthTex,sidewalkTex]=await Promise.all(['grass','packed-earth','sidewalk'].map(async name=>{const t=await textureLoader.loadAsync('assets/ql-'+name+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;}));
   const shoulder=dirt.clone();shoulder.map=earthTex;shoulder.color.set('#ded5c3');shoulder.normalScale.set(.06,.06);
   const unpaved=shoulder.clone();unpaved.color.set('#d6c3a9');unpaved.roughness=.97;unpaved.normalScale.set(.10,.10);
   const grassMaterial=lawnMaterial(grassTex);const sidewalkMaterial=new T.MeshStandardMaterial({map:sidewalkTex,roughness:.93,side:T.DoubleSide});
-  const weatheredWall=await loadMaterial('red_plaster_weathered');weatheredWall.color.set('#c4a58c');
+  weatheredWall.color.set('#c4a58c');
   const roofs=['#b5b4ac','#b68d78','#859e91','#9aa8b8','#c0b9a7'].map(c=>{const m=roof.clone();m.color.set(c);return m;});
   materials={asphalt,walls,roof,roofs,weatheredWall,dirt,shoulder,unpaved,grass:grassMaterial,sidewalk:sidewalkMaterial,roadMark:new T.MeshStandardMaterial({color:'#b6b3a5',roughness:1,side:T.DoubleSide}),shutter,window:new T.MeshStandardMaterial({color:'#203637',roughness:.22,metalness:.45}),frame:new T.MeshStandardMaterial({color:'#c6bda8',roughness:.9}),concrete:new T.MeshStandardMaterial({color:'#776b56',roughness:1})};
 
@@ -675,7 +697,6 @@ async function init(){
   const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
   // Imported districts retain mapped footprints; do not invent houses on unsurveyed ground.
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
-  const visualAssets=await loadRealAssets({sector:sectorId});
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const sniStreetEnabled=artEnabled&&photoParams.get('flux-sni')!=='avant';
   if(sniStreetEnabled)materials.sniSidewalk=new T.MeshStandardMaterial({map:sidewalkTex,color:'#aaa095',roughness:1,side:T.DoubleSide});
@@ -867,10 +888,8 @@ async function init(){
   if(state.active&&(!hubs[state.active.to]||!Number.isFinite(state.active.reward)))state.active=null;
 
   progress('Éclairage naturel et accessoires…',85);
-  try{
-   const hdr=await new RGBELoader().loadAsync('assets/sky.hdr');
-   hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;sky=sunnySky(scene,hdr);
-  }catch{console.warn('HDR unavailable; using ambient lighting');}
+  if(hdr){hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;sky=sunnySky(scene,hdr);}
+  else console.warn('HDR unavailable; using ambient lighting');
 
   const sharedShrub=visualAssets.shrub;ambience.setRecordings(visualAssets.expansion);
   const credits=document.createElement('div');for(const e of visualAssets.expansion){const p=document.createElement('p');p.textContent=e.id+' — '+e.author+' · '+e.license+' · '+e.source;credits.append(p);}if(credits.children.length)$('sourcesPanel').append(credits);
@@ -1145,7 +1164,6 @@ async function init(){
   }
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(window.__quartierDebug){window.__quartierDebug.posteTraffic=residents.traffic;window.__quartierDebug.sniWalkers=residents.people.filter(p=>p.sniLocal);}
-  refreshAvatar();
   selectLight(dayMode);
   applyDaylight();world.update(position.x,position.z,range);hud();ready=true;
   progress('Prêt.',100);$('loading').hidden=true;drawStudioMap();requestAnimationFrame(frame);return true;
@@ -1325,6 +1343,13 @@ function frame(ms){
   frames=0;elapsed=0;
  }
  const framing=photoActive();
+ const refreshShadow=shadowCadence.update({mode:shadowMode,exterior:!interior,view:framing?posteFrame:'walk',x:position.x,z:position.z,hour:dayHour});
+ renderer.shadowMap.needsUpdate=refreshShadow;
+ if(window.__quartierDebug){
+  const stats=window.__quartierDebug.shadowFrames??={rendered:0,refreshed:0};
+  stats.rendered++;
+  if(refreshShadow)stats.refreshed++;
+ }
  document.body.classList.toggle('postePhoto',framing);
  if(framing){
   const v=posteFrame;
@@ -1374,12 +1399,14 @@ $('play').onclick=async()=>{
  starting=true;$('play').disabled=true;ambience.start().catch(()=>{});
  const target=$('welcomeSector').value;
  if(target!==sectorId){state=loadSectorState(state,target);sectorId=target;const url=new URL(location.href);url.searchParams.set('sector',target);history.replaceState(null,'',url);}
- state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;
+ const requestedModel=studio?$('modelChoice').value:(state.modelId||'auto');
+ studio?.dispose();studio=null;
+ state.appearance=$('appearanceChoice').value;
  $('welcome').hidden=true;$('loading').hidden=false;
- if(!await init()){starting=false;$('play').disabled=false;return;}
+ if(!await init(requestedModel)){starting=false;$('play').disabled=false;return;}
  starting=false;
  const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
- const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();selectLight(dayMode);save();
+ const appearance=$('appearanceChoice').value;state.appearance=appearance;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();selectLight(dayMode);save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
  if(!northRoute&&!postePilot&&!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
