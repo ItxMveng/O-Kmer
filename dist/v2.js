@@ -601,7 +601,7 @@ function setupSectorUI(paths){
   if(!stop.m){
    $('northNext').hidden=true;
    for(const {axis,next} of departures){
-    const [button,label]=({ouest:['westNext','Ouest · Melen et Nkolbisson'],nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
+    const [button,label]=({so:['swNext','Sud-ouest · Mvolyé et Biyem-Assi'],ne:['neNext','Nord-est · Omnisports et Ngousso'],ouest:['westNext','Ouest · Melen et Nkolbisson'],nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
     link(button,next,next.m/2,label);
    }
   }else $('routeTitle').textContent=currentSector.name;
@@ -641,7 +641,7 @@ async function init(requestedModel){
   const paths=sectorPaths(sectorId);
   const json=async (url,message)=>{const response=await fetch(url);if(!response.ok)throw Error(message);return response.json();};
   const textureLoader=new T.TextureLoader();
-  const axes=['nord','sud','est','ouest'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
+  const axes=['nord','sud','est','ouest','so','ne'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
   const routeData=Promise.all(axes.map(async axis=>{
    const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
    return route&&sectorRoute(route,sectorId,currentSector.origin);
@@ -925,7 +925,7 @@ async function init(requestedModel){
   const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
   if(northRoute?.axis==="ouest")world.westRoute=northRoute;
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
-   detailAssets:streetDetails,commercialAxis:/^axe-(sud|est|ouest)-/.test(sectorId),
+   detailAssets:streetDetails,commercialAxis:/^axe-(sud|est|ouest|so|ne)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
   });

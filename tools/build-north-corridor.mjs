@@ -1,4 +1,4 @@
-import {connectOcam} from './ocam-bridge.mjs';
+import {connectOcam,connectAtangana} from './ocam-bridge.mjs';
 import fs from 'node:fs';
 import {convertOSM,project} from './city-import.mjs';
 import {execFileSync} from 'node:child_process';
@@ -8,7 +8,7 @@ const cache=process.argv[2]||'..';
 const read=f=>JSON.parse(fs.readFileSync(path.join(cache,f)));
 const root='dist/data/sectors/',index=JSON.parse(fs.readFileSync(root+'index.json'));
 const axis=process.argv[3]||'nord';
-const file={nord:'axis-direct',sud:'south-direct',est:'east-route',ouest:'west-route'}[axis];
+const file={nord:'axis-direct',sud:'south-direct',est:'east-route',ouest:'west-route',so:'sw-route',ne:'ne-route'}[axis];
 if(!file)throw Error('Unknown direction');
 const north=axis==='nord',count=north?11:12,spacing=north?850:820;
 const route=read(file+'.json').routes[0],line=route.geometry.coordinates;
@@ -21,7 +21,7 @@ const point=m=>{
 };
 const nodes=new Map(),ways=new Map();
 const files=north?['','0',...Array.from({length:9},(_,i)=>'-n'+i)].map(s=>'axis-map'+s):
- Array.from({length:count},(_,i)=>axis+'-map-'+(i+1));
+ Array.from({length:count},(_,i)=>(axis==='so'?'sw':axis)+'-map-'+(i+1));
 for(const file of files){
  const raw=read(file+'.json');
  for(const {type,id,lat,lon,tags,timestamp,nodes:ids} of raw.elements){
@@ -45,12 +45,13 @@ for(let i=1;i<=count;i++){
  const name=route.legs.flatMap(l=>l.steps).find(step=>(s+=step.distance)>m)?.name||(north?'Après Étoudi':'Yaoundé');
  const {world,landscape}=convertOSM({elements},origin);
  if(!north)connectOcam(world);
+ if(axis==='so')connectAtangana(world);
  const folder=root+id+'/';fs.mkdirSync(folder,{recursive:true});
  const dem=JSON.parse(execFileSync('python',['tools/corridor-dem.py',cache,...origin.map(String)]));
  dem.retrievedAt=world.retrievedDate;
  for(const [key,data] of Object.entries({'yaounde-world':world,landscape,'elevation-srtm30m':dem,origin:{origin}}))
   fs.writeFileSync(folder+key+'.json',JSON.stringify(data));
- index.sectors.push({id,name:'Axe '+axis+' · '+(m/1000).toFixed(2).replace('.',',')+' km · '+name.replace("l' OUA","l'OUA"),origin,extent:650,source:'OSM / Terrarium',retrievedDate:world.retrievedDate,roads:world.roads.length,buildings:world.buildings.length});
+ index.sectors.push({id,name:'Axe '+({so:'sud-ouest',ne:'nord-est'}[axis]||axis)+' · '+(m/1000).toFixed(2).replace('.',',')+' km · '+name.replace("l' OUA","l'OUA"),origin,extent:650,source:'OSM / Terrarium',retrievedDate:world.retrievedDate,roads:world.roads.length,buildings:world.buildings.length});
  itinerary.stops.push({id,m});
  console.log(id,world.roads.length,world.buildings.length,world.places.length);
 }
