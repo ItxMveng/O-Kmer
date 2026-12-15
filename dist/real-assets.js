@@ -66,7 +66,7 @@ export function rocketboxWalk(model,seed=0){
   const p=upper.getWorldPosition(new T.Vector3()),e=elbow.getWorldPosition(new T.Vector3());
   model.getWorldQuaternion(rootQ);
   const direction=e.sub(p).normalize().applyQuaternion(rootQ.clone().invert());
-  const desired=new T.Vector3(Math.sign(direction.x||1)*.12,-.98,.09).normalize();
+  const desired=new T.Vector3(Math.sign(direction.x||1)*.135,-.98,-.105).normalize();
   const adjust=new T.Quaternion().setFromUnitVectors(direction,desired);
   upper.parent.getWorldQuaternion(parentQ);
   const relative=parentQ.clone().invert().multiply(rootQ);
@@ -83,6 +83,7 @@ export function rocketboxWalk(model,seed=0){
  });
  const length=legs[0]?legs[0].a+legs[0].b:.81;
  const profile=gaitProfile(seed,length),baseX=model.position.x;
+ let previousHeading=null,bank=0;
  let blend=0,gesture=0,last=null,phase=0,running=0,velocity=1.48;
 
  const baseY=model.position.y,pose=[],point=new T.Vector3(),worldScale=new T.Vector3();
@@ -90,6 +91,13 @@ export function rocketboxWalk(model,seed=0){
   .map(b=>({bone:b,rest:b.getWorldPosition(point).y-model.getWorldPosition(new T.Vector3()).y}));
  const animate=(time,moving,activity='walk',speed=1.48)=>{
   const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;
+  // Read the actor heading (the preview rotates independently). Lead turns
+  // with the eyes and shoulders, while both feet remain on the support plane.
+  const heading=model.parent?.parent?.rotation.y??0;
+  const change=heading-(previousHeading??heading);
+  previousHeading=heading;
+  const rate=dt>0&&moving?Math.atan2(Math.sin(change),Math.cos(change))/dt:0;
+  bank+=(Math.max(-1,Math.min(1,rate/3))-bank)*(1-Math.exp(-dt*9));
   const pace=moving?Math.max(.05,Math.min(7,speed)):0;
   blend+=(Math.min(1,pace/.86)-blend)*(1-Math.exp(-dt*12));
   running+=(Math.min(1,Math.max(0,(pace-1.9)/1.4))-running)*(1-Math.exp(-dt*8));
@@ -117,7 +125,9 @@ export function rocketboxWalk(model,seed=0){
   rotate('Spine',zAxis,-.067*Math.sin(cycle)*blend);
   rotate('Spine',xAxis,(.045+.15*running)*blend);
   rotate('Spine1',yAxis,(.15+.09*running)*twist);
-  rotate('Neck',yAxis,-.082*twist);
+  rotate('Neck',yAxis,-.082*twist+.23*bank);
+  rotate('Spine',zAxis,-bank*(.048+.065*running)*blend);
+  rotate('Spine1',yAxis,.09*bank);
   rotate('Head',xAxis,-(.037+.115*running)*blend+.012*Math.sin(2*cycle)*blend);
   rotate('Spine',xAxis,.011*Math.sin(time*1.94+seed)*(1-blend));
   const idle=1-blend;rotate('Head',yAxis,.075*Math.sin(time*.7)*idle);rotate('Neck',zAxis,.018*Math.sin(time*.93)*idle);
@@ -139,8 +149,12 @@ export function rocketboxWalk(model,seed=0){
    rotate(side+' Thigh',xAxis,hip*blend);
    rotate(side+' Calf',xAxis,knee*blend);
    rotate(side+' Foot',xAxis,(sole-hip-knee)*blend);
-   rotate(side+' UpperArm',xAxis,arm*blend*profile.arms+.014*Math.sin(time*1.7+(side==='L'?1:-1)));
-   rotate(side+' Forearm',xAxis,elbow*blend-.075*(1-blend));
+   const sweep=2*Math.PI*(t-profile.lag);
+   const swing=arm*profile.arms+.055+.12*running;
+   rotate(side+' Clavicle',yAxis,(side==='L'?1:-1)*.045*Math.cos(sweep)*blend);
+   rotate(side+' UpperArm',xAxis,swing*blend+.014*Math.sin(time*1.7+(side==='L'?1:-1)));
+   rotate(side+' UpperArm',zAxis,(side==='L'?1:-1)*(.034+.028*Math.sin(sweep))*blend);
+   rotate(side+' Forearm',xAxis,elbow*blend-.155*(1-blend));
    rotate(side+' Hand',xAxis,.064*Math.sin(t*2*Math.PI-.58)*blend);
   }
   // Ground the lowest ankle/toe after posing. Account for the GLB parent's scale.

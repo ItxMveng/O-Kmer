@@ -26,6 +26,20 @@ export function stride(speed){
  return 1.33+.14*Math.min(2,speed)+run*(.12+.30*speed);
 }
 
+// Integrate velocity rather than advancing at the full requested speed
+// on the first frame. Use a short braking time near walls and tight turns.
+export function walkingMotion(v,x,z,dt){
+ const brake=(!x&&!z)||x*v.x+z*v.z<0;
+ const k=brake?24:12;
+ const t=(1-Math.exp(-dt*k))/k;
+ v.dx=x*dt+(v.x-x)*t;
+ v.dz=z*dt+(v.z-z)*t;
+ v.x+=(x-v.x)*k*t;
+ v.z+=(z-v.z)*k*t;
+ if(!x&&Math.abs(v.x)<.015)v.x=0;
+ if(!z&&Math.abs(v.z)<.015)v.z=0;
+ return v;
+}
 export function gaitProfile(seed,length){
  const noise=n=>Math.sin(seed*17.09+n*6.97);
  const scale=Math.min(1.17,Math.max(.66,length/.81));

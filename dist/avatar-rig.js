@@ -1,2 +1,2 @@
-const aliases={LeftToeBase:'L Toe0',RightToeBase:'R Toe0',LeftUpLeg:'L Thigh',RightUpLeg:'R Thigh',LeftLeg:'L Calf',RightLeg:'R Calf',LeftArm:'L UpperArm',RightArm:'R UpperArm',LeftForeArm:'L Forearm',RightForeArm:'R Forearm',LeftFoot:'L Foot',RightFoot:'R Foot',Hips:'Pelvis'};
+const aliases={LeftHand:'L Hand',RightHand:'R Hand',LeftShoulder:'L Clavicle',RightShoulder:'R Clavicle',LeftToeBase:'L Toe0',RightToeBase:'R Toe0',LeftUpLeg:'L Thigh',RightUpLeg:'R Thigh',LeftLeg:'L Calf',RightLeg:'R Calf',LeftArm:'L UpperArm',RightArm:'R UpperArm',LeftForeArm:'L Forearm',RightForeArm:'R Forearm',LeftFoot:'L Foot',RightFoot:'R Foot',Hips:'Pelvis'};
 export function canonicalBoneName(name=''){const n=name.replace(/^Bip0[12][ _]*/,'').replace(/_/g,' ');return aliases[n]||n;}

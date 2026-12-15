@@ -1,5 +1,5 @@
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
-import {stride} from './gait.js';
+import {stride,walkingMotion} from './gait.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
 let northRoute,departures=[];
 import {lawnMaterial} from './lawn-material.js';
@@ -194,6 +194,7 @@ function syncDiagUI(){
 }
 
 function setOverlay(id,returnTarget=null){
+ if(id)footVelocity.x=footVelocity.z=0;
  if(overlay==='dialogPanel'&&id!=='dialogPanel')ambience.stopVoice();
  overlay=id;
  overlayReturn=id?returnTarget:null;
@@ -243,6 +244,7 @@ function dialog(speaker,title,text,choices,returnTarget=null){
 function updateLifeHud(){if(!$('lifeHud'))return;const l=state.life,p=PROFILES[l.profile],progress=dayProgress(l);$('lifeProfile').textContent=p.name;$('lifeClock').textContent='J'+l.day+' · '+timeLabel(l);$('lifeEnergy').textContent=Math.round(l.energy);$('lifeFood').textContent=Math.round(l.satiety);$('lifeHygiene').textContent=Math.round(l.hygiene);$('lifeMood').textContent=Math.round(l.mood);const next=p.tasks.find(t=>!l.done.includes(t));$('lifeGoal').textContent=next?`${progress.done}/${progress.total} · ${TASK_LABELS[next]}`:'Objectifs du jour atteints. À toi de choisir la suite !';}
 function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
 let avatarFacing=0;
+const footVelocity={x:0,z:0};
 function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*(1-Math.exp(-dt*12));avatarRoot.visible=playing&&viewMode==='third'&&!driving;moveClock+=dt;avatar.animate(moveClock,moved>.001,'walk',moved/Math.max(.001,dt));}
 function updateView(moved,dt){const gy=position.y;updateAvatar(moved,dt);camera.rotation.set(pitch,yaw,0,'YXZ');if(viewMode==='first'&&!driving){camera.position.set(position.x,gy+1.72+(moved?Math.sin(walkTime*2)*.018:0),position.z);return;}
  const target=new T.Vector3(position.x,gy+(driving?1.5:1.38),position.z),back=new T.Vector3(0,0,1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')),length=driving?6.2:3.35;
@@ -1281,11 +1283,12 @@ function frame(ms){
   else if(!photoActive()){
    if(!driving)yaw-=actions.lookX*dt*2.2;pitch=Math.max(-1.25,Math.min(1.2,pitch-actions.lookY*dt*1.6));
    if(!driving&&input.keys.has('ArrowLeft'))yaw+=dt*1.5;if(!driving&&input.keys.has('ArrowRight'))yaw-=dt*1.5;
-   if(interior){updateInterior(actions,dt);}else if(driving){updateDriving(actions,dt);updateView(0,dt);updateNear();if(actions.interactPressed)interact();}else{
-   const stamina=.65+.35*Math.min(1,state.life.energy/45,state.life.satiety/35),speed=(actions.run?4.65:1.75)*stamina,dx=(actions.moveX*Math.cos(yaw)-actions.moveY*Math.sin(yaw))*speed*dt,dz=(-actions.moveY*Math.cos(yaw)-actions.moveX*Math.sin(yaw))*speed*dt;
+   if(interior){updateInterior(actions,dt);}else if(driving){footVelocity.x=footVelocity.z=0;updateDriving(actions,dt);updateView(0,dt);updateNear();if(actions.interactPressed)interact();}else{
+   const stamina=.65+.35*Math.min(1,state.life.energy/45,state.life.satiety/35),speed=(actions.run?4.65:1.75)*stamina;
+   const {dx,dz}=walkingMotion(footVelocity,(actions.moveX*Math.cos(yaw)-actions.moveY*Math.sin(yaw))*speed,(-actions.moveY*Math.cos(yaw)-actions.moveX*Math.sin(yaw))*speed,dt);
    const ox=position.x,oz=position.z;
-   if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;
-   if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;
+   if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;else footVelocity.x=0;
+   if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;else footVelocity.z=0;
    const moved=Math.hypot(position.x-ox,position.z-oz);if(moved>.0001)avatarFacing=Math.atan2(position.x-ox,position.z-oz);
    state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=avatar?.stepLength||stride(moved/Math.max(.001,dt))/2;ambience.walk(moved,!world.roadSurfaceAt(position.x,position.z)||world.roadSurfaceAt(position.x,position.z)?.unpaved,stepLength);walkTime+=moved*Math.PI/stepLength;
    const gy=world.surfaceY(position.x,position.z);
