@@ -22,3 +22,9 @@ Le profil de génération a montré de nombreuses recherches répétées du segm
 ## Animation de la marche et des virages
 
 Conserver l’amorti, les appuis et le balancement réciproque ajouté dans `3598d00`. Les axes de rotation propres à l’avatar se calculent une fois par pose ; les rotations consécutives du même os ou de deux os frères réutilisent l’orientation du parent. Les modèles déjà animés par cette méthode ne créent pas un deuxième lecteur de clips inutilisé. Le joueur immobile ne lance pas de requête de collision ou de matière pour un pas inexistant. Tester départ, arrêt, virage, marche/course et dialogue sur les cinq morphologies, sans confondre temps de calcul d’une pose et fréquence d’affichage de la scène.
+
+## Qualité automatique et première image
+
+Le mode automatique commence avec une résolution et une distance d’affichage modérées, sans ombres dynamiques coûteuses. Il observe les images lentes, y compris au-delà de 500 ms, adapte la résolution et la distance d’affichage, puis rétablit progressivement les réglages si la machine a de la marge. Une fenêtre masquée, un menu ou une vue photo n’influence pas la mesure ; les vues photo et les réglages manuels gardent leur qualité. La géométrie, les collisions, les axes et les budgets de population ne changent pas.
+
+Les accessoires de rue sont téléchargés pendant l’assemblage du quartier plutôt que dans deux vagues séparées en fin de chargement. Ils restent prêts à l’entrée dans le jeu pour éviter un gel lorsque leurs textures arrivent pendant la marche.

@@ -10,18 +10,24 @@ function segmentDistanceLocal(x,z,a,b){
  return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);
 }
 
+export function loadStreetDetails(){
+ const loader=new GLTFLoader();
+ return Promise.all(['plastic-stacking-chair','patio-umbrella','tyre'].map(name=>
+  loader.loadAsync(`assets/${name}.glb`).catch(()=>null)));
+}
+
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
-export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false}={}){
+export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false,detailAssets=null}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
- const detailAssets=await Promise.all(['plastic-stacking-chair','patio-umbrella','tyre'].map(name=>new GLTFLoader().loadAsync('assets/'+name+'.glb')));
- const templates=detailAssets.map((asset,i)=>{
+ const templates=(await (detailAssets??loadStreetDetails())).map((asset,i)=>{
+  if(!asset)return null;
   const o=asset.scene,b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),scale=(i===0?.85:i===1?2.45:.66)/(i===2?Math.max(size.x,size.y,size.z):size.y);
   o.scale.setScalar(scale);o.position.set(-c.x*scale,-b.min.y*scale,-c.z*scale);
   o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.material.envMapIntensity=.2;}});
   const group=new T.Group();group.add(o);return group;
  });
 
- function detail(root,i,x,z){const obj=templates[i].clone(true);obj.position.set(x,0,z);obj.applyMatrix4(root.matrix);if(world.roadSurfaceAt(obj.position.x,obj.position.z)||world.surfaceAt?.(obj.position.x,obj.position.z)?.sidewalk||world.blocked(obj.position.x,obj.position.z,.22))return;obj.position.y=world.surfaceY(obj.position.x,obj.position.z);bucket(root.x,root.z).group.add(obj);}
+ function detail(root,i,x,z){if(!templates[i])return;const obj=templates[i].clone(true);obj.position.set(x,0,z);obj.applyMatrix4(root.matrix);if(world.roadSurfaceAt(obj.position.x,obj.position.z)||world.surfaceAt?.(obj.position.x,obj.position.z)?.sidewalk||world.blocked(obj.position.x,obj.position.z,.22))return;obj.position.y=world.surfaceY(obj.position.x,obj.position.z);bucket(root.x,root.z).group.add(obj);}
  function addObstacle(x,z,r){
   const o={x,z,r};obstacles.push(o);
   const pad=r+3;

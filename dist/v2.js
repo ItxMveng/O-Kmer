@@ -1,3 +1,4 @@
+import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
@@ -75,7 +76,7 @@ import {addLandscape,addGroundCover} from './landscape.js';
 import {addResidents} from './residents.js';
 import {streetMix,streetSources} from './street-audio.js';
 import {Ambience} from './ambience.js';
-import {addStreetLife} from './street-life.js';
+import {addStreetLife,loadStreetDetails} from './street-life.js';
 import * as T from 'three';
 import {RGBELoader} from './vendor/loaders/RGBELoader.js';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
@@ -399,21 +400,28 @@ function complete(reward,respect){
  toast(`Service terminé · +${reward} FCFA · respect ${state.respect}`);
 }
 
-const shadowCadence=createShadowCadence();
-let shadowMode='off';
-function chooseQuality(value){
- quality=value;
- const mode=value==='auto'?(coarse?'medium':'medium'):value;
- range={low:240,medium:420,high:650}[mode];
- renderer.setPixelRatio(mode==='high'?Math.min(devicePixelRatio,1.8):mode==='medium'?Math.min(devicePixelRatio,1.25):Math.min(devicePixelRatio,1));
- shadowMode=mode==='low'||coarse?'off':mode;
+const shadowCadence=createShadowCadence(),autoQuality=createAutoQuality();
+let shadowMode='off',qualityFrame='';
+function applyQuality(){
+ const frame=quality==='auto'?(photoActive()?'photo':autoQuality.mode):quality;
+ if(frame===qualityFrame)return;
+ qualityFrame=frame;
+ const auto=AUTO_QUALITY[frame],preset=frame==='photo'?'medium':frame;
+ range=auto?.range??{low:240,medium:420,high:650}[preset];
+ const cap=auto?.pixelCap??{low:1,medium:1.25,high:1.8}[preset];
+ renderer.setPixelRatio(Math.min(devicePixelRatio,cap));
+ shadowMode=coarse?'off':auto?(auto.shadows?'medium':'off'):preset==='low'?'off':preset;
  renderer.shadowMap.enabled=shadowMode!=='off';
  renderer.shadowMap.autoUpdate=false;
  renderer.shadowMap.needsUpdate=false;
  shadowCadence.reset();
  renderer.setSize(innerWidth,innerHeight);
- scene.fog.density={low:.0045,medium:.0028,high:.0018}[mode];
+ scene.fog.density=range<=240?.0045:range<=310?.00345:range<=420?.0028:.0018;
+ $('scene').dataset.autoTier=quality==='auto'?frame:'manual';
  world?.update(position.x,position.z,range);
+}
+function chooseQuality(value){
+ quality=value;autoQuality.reset();qualityFrame='';applyQuality();
 }
 
 async function loadMaterial(id,{roughnessMap=true}={}){
@@ -465,9 +473,12 @@ function addHubs(){
  }
 }
 
-async function addProps(sharedAssets={}){
+function loadPropDetails(){
  const loader=new GLTFLoader();
- const entries=await Promise.allSettled(['wooden_crate_01','covered_car','shrub_01'].map(id=>id==='shrub_01'&&sharedAssets.shrub?Promise.resolve(sharedAssets.shrub):loader.loadAsync(id==='shrub_01'?'assets/shrub-lod.glb':`assets/${id}/model.gltf`)));
+ return Promise.allSettled(['wooden_crate_01','covered_car'].map(id=>loader.loadAsync(`assets/${id}/model.gltf`)));
+}
+function addProps(details,shrubs){
+ const entries=[...details,{status:'fulfilled',value:shrubs}];
  entries.forEach((result,index)=>{
   if(result.status!=='fulfilled'){console.warn('Optional prop unavailable',index);return;}
   const base=result.value.scene.clone(true);
@@ -700,6 +711,8 @@ async function init(requestedModel){
   const groundMaterial=dirt.clone();groundMaterial.polygonOffset=false;
   const ground=new T.Mesh(groundGeo,groundMaterial);ground.receiveShadow=true;scene.add(ground);
 
+  // Fetch secondary decoration while the buildings and roads are assembled.
+  const propDetails=loadPropDetails(),streetDetails=loadStreetDetails();
   progress('Assemblage des bâtiments et des rues…',55);
   await new Promise(r=>setTimeout(r,20));
   const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
@@ -906,13 +919,13 @@ async function init(requestedModel){
 
   const sharedShrub=visualAssets.shrub;ambience.setRecordings(visualAssets.expansion);
   const credits=document.createElement('div');for(const e of visualAssets.expansion){const p=document.createElement('p');p.textContent=e.id+' — '+e.author+' · '+e.license+' · '+e.source;credits.append(p);}if(credits.children.length)$('sourcesPanel').append(credits);
-  await addProps({shrub:sharedShrub});
+  addProps(await propDetails,sharedShrub);
   await addTrees(notGenericPlanting);
   groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
   const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
   if(northRoute?.axis==="ouest")world.westRoute=northRoute;
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
-   commercialAxis:/^axe-(sud|est|ouest)-/.test(sectorId),
+   detailAssets:streetDetails,commercialAxis:/^axe-(sud|est|ouest)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
   });
@@ -1180,7 +1193,9 @@ async function init(requestedModel){
   if(window.__quartierDebug){window.__quartierDebug.posteTraffic=residents.traffic;window.__quartierDebug.sniWalkers=residents.people.filter(p=>p.sniLocal);}
   selectLight(dayMode);
   applyDaylight();world.update(position.x,position.z,range);hud();ready=true;
-  progress('Prêt.',100);$('loading').hidden=true;drawStudioMap();requestAnimationFrame(frame);return true;
+  progress('Prêt.',100);$('loading').hidden=true;drawStudioMap();requestAnimationFrame(frame);
+  $('scene').dataset.streetAccessories='complete';
+  return true;
  }catch(error){
   console.error(error);
   $('loadText').textContent='Chargement impossible : '+(error?.message||'vérifie WebGL et les fichiers du secteur')+'. Pour revenir à Mvog-Mbi, ouvre la page sans le paramètre sector.';
@@ -1273,10 +1288,10 @@ function updateDriving(actions,dt){if(!driving)return;const v=driving;const thro
  const heights=footprints.map(p=>p.y);if(blocked||Math.max(...heights)-Math.min(...heights)>1.6){driveSpeed=0;return;}
  yaw=heading;const sx=(footprints[0].y+footprints[1].y-footprints[2].y-footprints[3].y)/6.8,sz=(footprints[0].y+footprints[2].y-footprints[1].y-footprints[3].y)/3.04;const up=new T.Vector3(-sx,1,-sz).normalize();v.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),localYaw).multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up));const base=footprints[4].y;const lift=Math.max(0,...footprints.slice(0,4).map((p,i)=>p.y-base-(i<2?1.7:-1.7)*sx-(i%2===0?.76:-.76)*sz));v.position.set(x,base+lift+.025,z);position.copy(v.position);driveDistance+=Math.hypot(dx,dz);driveFuel(state.life,Math.hypot(dx,dz));if(driveDistance>60)markTask(state.life,'drive');$('speed').textContent=Math.round(Math.abs(driveSpeed)*3.6)+' KM/H';}
 
-let last=0,frames=0,elapsed=0,slowWindows=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false;
+let last=0,frames=0,elapsed=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false;
 function frame(ms){
  requestAnimationFrame(frame);
- const raw=(ms-last)/1000,dt=Math.min(raw||.016,.05);last=ms;
+ const raw=last?(ms-last)/1000:0,dt=Math.min(raw||.016,.05);last=ms;
  const actions=input.sample();
  let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean);}catch{}
  const pad=pads.find(p=>p.mapping==='standard');
@@ -1358,14 +1373,15 @@ function frame(ms){
   lastMap=ms;
  }
  if(playing&&ms-lastSave>10000){save();lastSave=ms;}
- if(document.hidden||raw>0.5){frames=0;elapsed=0;slowWindows=0;}else{frames++;elapsed+=raw||.016;}
- if(elapsed>2){
-  const fps=Math.round(frames/elapsed);$('fps').textContent=fps+' FPS';
-  if(quality==='auto'&&!overlay&&fps<25)slowWindows++;else slowWindows=0;
-  if(slowWindows>=3){chooseQuality('low');$('quality').value='low';toast('Qualité ajustée pour améliorer la fluidité.');slowWindows=0;}
-  frames=0;elapsed=0;
- }
  const framing=photoActive();
+ if(document.hidden||!playing){frames=0;elapsed=0;}
+ else if(raw>0){
+  frames++;elapsed+=raw;
+  if(elapsed>=1){$('fps').textContent=Math.round(frames/elapsed)+' FPS';frames=0;elapsed=0;}
+ }
+ if(document.hidden||overlay||!playing||framing)autoQuality.discard();
+ else if(quality==='auto')autoQuality.sample(raw);
+ applyQuality();
  const refreshShadow=shadowCadence.update({mode:shadowMode,exterior:!interior,view:framing?posteFrame:'walk',x:position.x,z:position.z,hour:dayHour});
  renderer.shadowMap.needsUpdate=refreshShadow;
  if(window.__quartierDebug){
