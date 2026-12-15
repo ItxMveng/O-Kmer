@@ -31,6 +31,36 @@ export function segmentDistance(x,z,a,b){
  return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);
 }
 
+// A cheap conservative reject for chains of static walls/hedges. Keep the
+// original distance calculation for nearby points (including end caps).
+export function segmentBlocker(segments,padding){
+ const boxes=segments.map(({a,b})=>({a,b,minX:Math.min(a[0],b[0]),maxX:Math.max(a[0],b[0]),minZ:Math.min(a[1],b[1]),maxZ:Math.max(a[1],b[1])}));
+ const minX=Math.min(...boxes.map(b=>b.minX)),maxX=Math.max(...boxes.map(b=>b.maxX));
+ const minZ=Math.min(...boxes.map(b=>b.minZ)),maxZ=Math.max(...boxes.map(b=>b.maxZ));
+ return (x,z,r=.35)=>{
+  const reach=r+padding;
+  // A tiny guard keeps bounding checks conservative at floating-point ties.
+  if(!(reach>0)||!boxes.length)return false;
+  const pad=reach+1e-9;
+  if(x<minX-pad||x>maxX+pad||z<minZ-pad||z>maxZ+pad)return false;
+  for(const b of boxes){
+   if(x<b.minX-pad||x>b.maxX+pad||z<b.minZ-pad||z>b.maxZ+pad)continue;
+   if(segmentDistance(x,z,b.a,b.b)<reach)return true;
+  }
+  return false;
+ };
+}
+
+// Adjacent tessellated faces repeatedly ask the same static support question.
+export function memoizeGroundTest(test){
+ const rows=new Map();
+ return ([x,z])=>{
+  let row=rows.get(x);if(!row){row=new Map();rows.set(x,row);}
+  let safe=row.get(z);if(safe===undefined){safe=!!test([x,z]);row.set(z,safe);}
+  return safe;
+ };
+}
+
 export function roadWidth(tags,widths=DEFAULT_ROAD_WIDTHS){
  const raw=String(tags?.width??'').trim();
  const explicit=/^\d+(?:\.\d+)?(?:\s*m)?$/i.test(raw)?parseFloat(raw):NaN;

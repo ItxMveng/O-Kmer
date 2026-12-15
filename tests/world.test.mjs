@@ -7,6 +7,8 @@ import {
   createRoadIndex,
   roadWidth,
   segmentDistance,
+  segmentBlocker,
+  memoizeGroundTest,
   isPavedRoad,
   terrainFootprint,
   estimateBuildingEntrance
@@ -152,4 +154,26 @@ test('indexed proximity preserves original segment identity on ties and finds ad
  assert.equal(across(700,-700),second);
  assert.equal(across(NaN,1),null);
  assert.equal(createRoadIndex([])(0,0),null);
+});
+
+test('static segment broad-phase preserves exact distance checks and thresholds',()=>{
+ const segments=[{a:[0,0],b:[2,0]},{a:[6,-8],b:[3,-2]},{a:[-5,4],b:[-5,4]}];
+ const blocked=segmentBlocker(segments,.25);
+ for(const r of [0,.35,1.5,20]){
+  for(let ix=-80;ix<=80;ix++)for(let iz=-70;iz<=70;iz++){
+   const x=ix/5,z=iz/7;
+   assert.equal(blocked(x,z,r),segments.some(({a,b})=>segmentDistance(x,z,a,b)<r+.25));
+  }
+ }
+ assert.equal(blocked(1,.25,0),false);
+ assert.equal(blocked(1,.25-Number.EPSILON,0),true);
+ assert.equal(segmentBlocker([],1)(0,0),false);
+});
+test('static support queries reuse both accepted and rejected exact points',()=>{
+ let calls=0;
+ const memo=memoizeGroundTest(([x,z])=>{calls++;return x>z;});
+ assert.equal(memo([2,1]),true);assert.equal(memo([2,1]),true);
+ assert.equal(memo([2,2]),false);assert.equal(memo([2,2]),false);
+ assert.equal(memo([2+Number.EPSILON*2,2]),true);
+ assert.equal(calls,3);
 });

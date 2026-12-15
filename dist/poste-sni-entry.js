@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {insidePolygon,segmentDistance} from './world-math.js';
+import {insidePolygon,segmentDistance,segmentBlocker} from './world-math.js';
 import {pilotRoadside} from './poste-pilot.js';
 import {growPosteFoliage,growSniCanopy} from './poste-foliage.js';
 
@@ -308,7 +308,8 @@ export function addSniEntry(scene,world,protectedSites=[],{refined=true,canopy=t
   shrubs:[],tufts:[],trees:smallPlants.map((p,i)=>({...p,size:[8.0,6.6,7.2,9.0,7.6,7.8,6.4,6.1,7.5,6.6][i]}))
  });
  if(plan.canopies.length)growSniCanopy(root,world,plan.canopies);
+ const hedgeBlocked=segmentBlocker(plan.hedge,.54),wallBlocked=segmentBlocker(plan.walls,.25);
  return {lamp:lampPoint,canopies:plan.canopies.map(p=>p.kind),hedge:plan.hedge.length,paving:plan.paving.length,walls:plan.walls.length,sign:plan.walls.some(w=>w.sign),court:plan.court.length,parked:parked.length,plants:smallPlants.length,
-  blocked:(x,z,r=.35)=>(!!lampPoint&&Math.hypot(x-lampPoint.x,z-lampPoint.z)<r+lampPoint.radius)||plan.hedge.some(q=>segmentDistance(x,z,q.a,q.b)<r+.54)||plan.walls.some(q=>segmentDistance(x,z,q.a,q.b)<r+.25)||
+  blocked:(x,z,r=.35)=>(!!lampPoint&&Math.hypot(x-lampPoint.x,z-lampPoint.z)<r+lampPoint.radius)||hedgeBlocked(x,z,r)||wallBlocked(x,z,r)||
    parked.some(q=>Math.abs(x-q.x)<2.18+r&&Math.abs(z-q.z)<1.02+r)||smallPlants.some(q=>Math.hypot(x-q.x,z-q.z)<r+.23)||plan.canopies.some(q=>Math.hypot(x-q.x,z-q.z)<r+(q.kind==='canopy'?.43:.28))};
 }

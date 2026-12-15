@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {insidePolygon} from './world-math.js';
+import {insidePolygon,memoizeGroundTest} from './world-math.js';
 
 // Only the paved center visible in the overhead image, stopping short of
 // the uncertain street edge and preserving the planted recesses.
@@ -10,9 +10,9 @@ const contour=edge.slice(0,-1).map(([x,z])=>new T.Vector2(x,z));
 const faces=T.ShapeUtils.triangulateShape(contour,[]).map(ids=>ids.map(i=>edge[i]));
 export function planCamtelCourt(world,porch){
  if(!porch)return null;
- const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&
+ const safe=memoizeGroundTest(([x,z])=>!world.roadSurfaceAt(x,z)&&
   !world.surfaceAt(x,z)?.sidewalk&&!world.blocked(x,z,.075)&&
-  Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.14;
+  Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.14);
  const stone=[],trim=[];
  const mid=([x,z],[a,b])=>[(x+a)/2,(z+b)/2];
  const span=([x,z],[a,b])=>Math.max(Math.abs(x-a),Math.abs(z-b));

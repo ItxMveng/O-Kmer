@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {MERINA_ID,merinaPlan} from './poste-merina.js';
-import {insidePolygon,segmentDistance} from './world-math.js';
+import {insidePolygon,segmentDistance,segmentBlocker} from './world-math.js';
 
 export function planMerinaApron(world,protectedSites=[],{detail=true,street=true,landscaping=true}={}){
  const b=world.buildings.find(o=>String(o.id)===MERINA_ID),model=merinaPlan(b,{street});
@@ -206,6 +206,7 @@ export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCa
   const merged=mergeGeometries(gs);gs.forEach(g=>g.dispose());
   if(merged){const mesh=new T.Mesh(merged,m);mesh.receiveShadow=true;root.add(mesh);}
  }
+ const fenceBlocked=segmentBlocker(fence,.16);
  return {fence:fence.length,paving:paving.length,awning:!!awning,gatePoint:fence[0]?at((plan.gate[0]+plan.gate[1])/2,fence[0].d):null,
   steps:steps.map(s=>({point:at(s.u,(s.d0+s.d1)/2),y:s.y})),parked:parked.map(p=>p.point),beds:beds.length,pots:pots.length,
   support(x,z){
@@ -214,7 +215,7 @@ export function addMerinaApron(scene,world,protectedSites=[],{detail=true,makeCa
    return -Infinity;
   },
   blocked(x,z,r=.35){
-   if(fence.some(s=>segmentDistance(x,z,s.a,s.b)<r+.16)||(awning?.posts??[]).some(([a,b])=>Math.hypot(x-a,z-b)<r+.12))return true;
+   if(fenceBlocked(x,z,r)||(awning?.posts??[]).some(([a,b])=>Math.hypot(x-a,z-b)<r+.12))return true;
    const [u,d]=local(x,z);
    return parked.some(p=>Math.abs(u-p.u)<p.halfU+r&&Math.abs(d-p.d)<p.halfD+r)
      ||beds.some(b=>u>b.u0-r&&u<b.u1+r&&Math.abs(d-b.d)<.22+r)

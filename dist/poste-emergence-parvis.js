@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {memoizeGroundTest} from './world-math.js';
 import {pilotRoadside} from './poste-pilot.js';
 
 const HOTEL='192838868', MINISTRY='198990014';
@@ -28,8 +29,8 @@ function subdivide(points,triangles,ok,maxEdge=2.7){
 export function planEmergenceParvis(world){
  const plan={verge:[],paving:[],planted:[]};
  if(![HOTEL,MINISTRY].every(id=>world.buildings.some(b=>String(b.id)===id)))return plan;
- const safe=([x,z])=>!world.surfaceAt(x,z)&&!world.roadSurfaceAt(x,z)&&
-  !world.blocked(x,z,.85)&&world.surfaceY(x,z)-world.groundY(x,z)<.02;
+ const safe=memoizeGroundTest(([x,z])=>!world.surfaceAt(x,z)&&!world.roadSurfaceAt(x,z)&&
+  !world.blocked(x,z,.85)&&world.surfaceY(x,z)-world.groundY(x,z)<.02);
  for(const [kind,poly] of AREAS){
   const indices=T.ShapeUtils.triangulateShape(poly.map(([x,z])=>new T.Vector2(x,z)),[]);
   for(const tri of indices)subdivide(tri.map(i=>poly[i]),plan[kind],safe);
@@ -49,9 +50,9 @@ const inside=([x,z],p)=>p.reduce((hit,[ax,az],i)=>{
 
 export function planEmergenceTerrace(world){
  if(![MINISTRY,'192839551'].every(id=>world.buildings.some(b=>String(b.id)===id)))return [];
- const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&
+ const safe=memoizeGroundTest(([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&
   !world.blocked(x,z,.4)&&Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.02&&
-  !AREAS.some(([kind,p])=>kind==='planted'&&inside([x,z],p));
+  !AREAS.some(([kind,p])=>kind==='planted'&&inside([x,z],p)));
  const result=[];
  const indices=T.ShapeUtils.triangulateShape(TERRACE.map(([x,z])=>new T.Vector2(x,z)),[]);
  for(const tri of indices)subdivide(tri.map(i=>TERRACE[i]),result,safe);
