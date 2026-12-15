@@ -1293,12 +1293,19 @@ function frame(ms){
    if(!driving&&input.keys.has('ArrowLeft'))yaw+=dt*1.5;if(!driving&&input.keys.has('ArrowRight'))yaw-=dt*1.5;
    if(interior){updateInterior(actions,dt);}else if(driving){footVelocity.x=footVelocity.z=0;updateDriving(actions,dt);updateView(0,dt);updateNear();if(actions.interactPressed)interact();}else{
    const stamina=.65+.35*Math.min(1,state.life.energy/45,state.life.satiety/35),speed=(actions.run?4.65:1.75)*stamina;
-   const {dx,dz}=walkingMotion(footVelocity,(actions.moveX*Math.cos(yaw)-actions.moveY*Math.sin(yaw))*speed,(-actions.moveY*Math.cos(yaw)-actions.moveX*Math.sin(yaw))*speed,dt);
+   const cos=Math.cos(yaw),sin=Math.sin(yaw);
+   const {dx,dz}=walkingMotion(footVelocity,(actions.moveX*cos-actions.moveY*sin)*speed,(-actions.moveY*cos-actions.moveX*sin)*speed,dt);
    const ox=position.x,oz=position.z;
-   if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;else footVelocity.x=0;
-   if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;else footVelocity.z=0;
+   if(dx||footVelocity.x){
+    if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;
+    else footVelocity.x=0;
+   }
+   if(dz||footVelocity.z){
+    if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;
+    else footVelocity.z=0;
+   }
    const moved=Math.hypot(position.x-ox,position.z-oz);if(moved>.0001)avatarFacing=Math.atan2(position.x-ox,position.z-oz);
-   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=avatar?.stepLength||stride(moved/Math.max(.001,dt))/2;ambience.walk(moved,!world.roadSurfaceAt(position.x,position.z)||world.roadSurfaceAt(position.x,position.z)?.unpaved,stepLength);walkTime+=moved*Math.PI/stepLength;
+   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=avatar?.stepLength||stride(moved/Math.max(.001,dt))/2;if(moved>0){const road=world.roadSurfaceAt(position.x,position.z);ambience.walk(moved,!road||road.unpaved,stepLength);}walkTime+=moved*Math.PI/stepLength;
    const gy=world.surfaceY(position.x,position.z);
    position.y=gy;
    updateView(moved,dt);

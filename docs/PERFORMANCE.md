@@ -18,3 +18,7 @@ Tester l’accueil à cache vide, entrer dans la Poste Centrale et un autre sect
 ## Construction du secteur
 
 Le profil de génération a montré de nombreuses recherches répétées du segment de route le plus proche, notamment pour éviter que les façades ne débordent sur la chaussée. L’index garde les vecteurs des segments et réutilise ses marques de visite ; quand la meilleure réponse est déjà plus près que le bord de la zone examinée, il ne parcourt pas les cases suivantes. L’assemblage des routes écarte aussi les triangles dont les emprises ne se touchent pas avant de calculer leurs intersections. La distance, l’ordre aux égalités, la géométrie des rues et les règles de collision restent inchangés.
+
+## Animation de la marche et des virages
+
+Conserver l’amorti, les appuis et le balancement réciproque ajouté dans `3598d00`. Les axes de rotation propres à l’avatar se calculent une fois par pose ; les rotations consécutives du même os ou de deux os frères réutilisent l’orientation du parent. Les modèles déjà animés par cette méthode ne créent pas un deuxième lecteur de clips inutilisé. Le joueur immobile ne lance pas de requête de collision ou de matière pour un pas inexistant. Tester départ, arrêt, virage, marche/course et dialogue sur les cinq morphologies, sans confondre temps de calcul d’une pose et fréquence d’affichage de la scène.

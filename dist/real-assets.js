@@ -56,9 +56,17 @@ export function rocketboxWalk(model,seed=0){
  const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
  if(!required.every(n=>bones.has(n)))return null;
  const rest=new Map([...bones.values()].map(b=>[b,b.quaternion.clone()]));
- const parentQ=new T.Quaternion(),rootQ=new T.Quaternion(),delta=new T.Quaternion(),localAxis=new T.Vector3(),worldAxis=new T.Vector3();
+ const parentQ=new T.Quaternion(),rootQ=new T.Quaternion(),delta=new T.Quaternion(),localAxis=new T.Vector3();
  const xAxis=new T.Vector3(1,0,0),yAxis=new T.Vector3(0,1,0),zAxis=new T.Vector3(0,0,1);
- function rotate(name,axis,angle){const b=bones.get(name);if(!b)return;model.getWorldQuaternion(rootQ);b.parent.getWorldQuaternion(parentQ);worldAxis.copy(axis).applyQuaternion(rootQ);localAxis.copy(worldAxis).applyQuaternion(parentQ.invert());b.quaternion.premultiply(delta.setFromAxisAngle(localAxis,angle));}
+ const frameX=new T.Vector3(),frameY=new T.Vector3(),frameZ=new T.Vector3();
+ let previousParent=null;
+ function rotate(name,axis,angle){
+  const b=bones.get(name);if(!b||angle===0)return;
+  // Consecutive siblings, or rotations of the same bone, leave their parent unchanged.
+  if(b.parent!==previousParent){b.parent.getWorldQuaternion(parentQ).invert();previousParent=b.parent;}
+  localAxis.copy(axis===xAxis?frameX:axis===yAxis?frameY:frameZ).applyQuaternion(parentQ);
+  b.quaternion.premultiply(delta.setFromAxisAngle(localAxis,angle));
+ }
  // Derive the hanging-arm pose from geometry in the model coordinate system.
  model.updateWorldMatrix(true,true);
  for(const side of ['L','R']){
@@ -99,9 +107,10 @@ export function rocketboxWalk(model,seed=0){
   const rate=dt>0&&moving?Math.atan2(Math.sin(change),Math.cos(change))/dt:0;
   bank+=(Math.max(-1,Math.min(1,rate/3))-bank)*(1-Math.exp(-dt*9));
   const pace=moving?Math.max(.05,Math.min(7,speed)):0;
-  blend+=(Math.min(1,pace/.86)-blend)*(1-Math.exp(-dt*12));
+  const walkEase=1-Math.exp(-dt*12);
+  blend+=(Math.min(1,pace/.86)-blend)*walkEase;
   running+=(Math.min(1,Math.max(0,(pace-1.9)/1.4))-running)*(1-Math.exp(-dt*8));
-  if(moving)velocity+=(pace-velocity)*(1-Math.exp(-dt*12));
+  if(moving)velocity+=(pace-velocity)*walkEase;
   const span=cycleLength(velocity,profile);
   phase=(phase+dt*pace/span)%1;
   animate.stepLength=span/2;
@@ -120,6 +129,10 @@ export function rocketboxWalk(model,seed=0){
    const limit=Math.sqrt(Math.max(0,(leg.a+leg.b)**2-path.forward**2));
    drop=Math.max(drop,path.down-limit+.003);
   }
+  // Unlike the bones, the actor root doesn't rotate during a pose calculation.
+  model.getWorldQuaternion(rootQ);
+  frameX.copy(xAxis).applyQuaternion(rootQ);frameY.copy(yAxis).applyQuaternion(rootQ);frameZ.copy(zAxis).applyQuaternion(rootQ);
+  previousParent=null;
   rotate('Pelvis',yAxis,-.065*twist);
   rotate('Pelvis',zAxis,roll);
   rotate('Spine',zAxis,-.067*Math.sin(cycle)*blend);
@@ -172,9 +185,15 @@ export function rocketboxWalk(model,seed=0){
 export function realPerson(seed,options={},asset=library?.person){
  if(options.hero)asset=library?.hero||asset;
  const entries=library?.expansion||[],role=options.role||(['man','woman','child'][Math.abs(seed)%3]);
- const explicit=playableModels().find(e=>e.id===options.modelId);
- const candidates=entries.filter(e=>e.role===role&&!e.reviewOnly&&(!e.stationaryOnly||options.stationary===true||e.proceduralWalk));
- const extra=options.baseOnly?null:explicit||candidates[Math.abs(Math.trunc(seed))%candidates.length]||(!options.stationary?playableModels().filter(e=>e.role==='man')[Math.abs(Math.trunc(seed))%playableModels().filter(e=>e.role==='man').length]:null);
+ const index=Math.abs(Math.trunc(seed));let extra=null;
+ if(!options.baseOnly){
+  if(options.modelId)extra=playableModels().find(e=>e.id===options.modelId);
+  if(!extra){
+   const candidates=entries.filter(e=>e.role===role&&!e.reviewOnly&&(!e.stationaryOnly||options.stationary===true||e.proceduralWalk));
+   if(candidates.length)extra=candidates[index%candidates.length];
+   else if(!options.stationary){const fallback=playableModels().filter(e=>e.role==='man');extra=fallback[index%fallback.length];}
+  }
+ }
  if(extra?.asset)asset=extra.asset;if(!asset)throw Error('Personnage GLB non chargé');
  const model=clone(asset.scene),names=['blue','green','red','cream','grey','violet'],style=options.style||names[Math.abs(seed)%names.length];
  tint(model,null,extra?null:library?.textures['person-'+(style==='ochre'?'cream':style)]);
@@ -185,7 +204,7 @@ export function realPerson(seed,options={},asset=library?.person){
  const g=normalize(model,extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025,'y',extra?.yaw||0);
  g.userData.avatarHeight=extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025;
  const procedural=extra?.proceduralWalk?rocketboxWalk(model,seed):null;
- const mixer=new T.AnimationMixer(model),action=n=>{const clip=asset.animations.find(a=>a.name===n);return clip?mixer.clipAction(clip):null;},idle=action('Idle'),walk=action('Walk');let current=idle||walk,last=null;current?.play();
+ const mixer=procedural?null:new T.AnimationMixer(model),action=n=>{const clip=mixer&&asset.animations.find(a=>a.name===n);return clip?mixer.clipAction(clip):null;},idle=action('Idle'),walk=action('Walk');let current=idle||walk,last=null;current?.play();
  return {g,get stepLength(){return procedural?.stepLength;},modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving,activity='walk',speed=1.48){if(procedural){procedural(time,moving,activity,speed);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}if(walk)walk.timeScale=Math.max(.55,Math.min(2.2,speed/1.48));mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
 }
 export function realVehicle(seed,bike=false,asset=bike?library?.bike:library?.car,options={}){const extra=(bike||seed%3!==0)?selectAsset((library?.expansion||[]).filter(e=>!e.parkedOnly||options.parked),bike?'utility-bike':'car',bike?Math.abs(seed):Math.max(0,Math.abs(seed)-Math.floor(Math.abs(seed)/3)-1)):null;if(extra?.asset)asset=extra.asset;const custom=asset===extra?.asset;if(!asset)throw Error('Véhicule GLB non chargé');const model=asset.scene.clone(true);const color=['taxi','silver','white','blue','red'][seed%5];tint(model,null,bike||custom?null:library?.textures['sedan-'+color]);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());const axis=bike?'z':'x';const rotate=(axis==='x'&&s.z>s.x)||(axis==='z'&&s.x>s.z)?Math.PI/2:0;const root=normalize(model,custom&&extra.length?extra.length:bike?2.05:4.25+(seed%3)*.10,axis,rotate+(custom?(extra.yaw||0):0));if(custom){root.userData.assetId=extra.id;root.userData.parkedOnly=!!extra.parkedOnly;}return root;}
