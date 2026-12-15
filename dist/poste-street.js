@@ -140,3 +140,32 @@ export function officeWalks(front,world,clear){
  }
  return paths.slice(0,8);
 }
+
+// Small conversations by the two wings. Reserve walking corridors and the
+// middle of the steps, and avoid splitting a pair across a level change.
+export function officeGroups(front,world,clear,walks){
+ const groups=[];
+ if(!front)return groups;
+ const safe=({x,z})=>!world.roadSurfaceAt(x,z)&&clear(x,z,.4)&&
+  groups.flat().every(q=>Math.hypot(x-q.x,z-q.z)>1.65)&&
+  walks.every(({a,b})=>{
+   const dx=b[0]-a[0],dz=b[1]-a[1];
+   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz)));
+   return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)>.78;
+  });
+ for(const side of [-1,1]){
+  let count=0;
+  for(let d=8.4;d<front.total/2-2&&count<(side<0?4:3);d+=1.17){
+   const f=front.at(front.center+d*side);
+   for(const off of [1.32,3.32,5.16,7.15]){
+    const pair=[-1,1].map(k=>{
+     const h=off+k*.14*Math.sin(d);
+     return {x:f.x+f.nx*h-k*f.nz*.57,z:f.z+f.nz*h+k*f.nx*.57};
+    });
+    if(!pair.every(safe)||Math.abs(pair.map(q=>world.surfaceY(q.x,q.z)).reduce((a,b)=>a-b))>.24)continue;
+    groups.push(pair);count++;break;
+   }
+  }
+ }
+ return groups;
+}

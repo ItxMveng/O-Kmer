@@ -1,4 +1,4 @@
-import {officeWalks} from './poste-street.js';
+import {officeWalks,officeGroups} from './poste-street.js';
 import {officeFrontPlan} from './poste-office.js';
 import {sniOutfit} from './poste-sni-wardrobe.js';
 import {isSniCarriageway,sniWalkStarts} from './poste-sni-street.js';
@@ -71,7 +71,20 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  }
  if(trafficFocus?.office){
   const front=officeFrontPlan(world.buildings.find(b=>String(b.id)==='192838410'));
-  officeWalks(front,world,clear).forEach(({a,b},i)=>{
+  const walks=officeWalks(front,world,clear);
+  officeGroups(front,world,clear,walks).forEach((pair,i)=>pair.forEach(({x,z},j)=>{
+   const other=pair[1-j],seed=720+i*2+j,role=seed%5<2?'woman':'man';
+   const procedural=realPerson(seed,{role,stationary:true,
+    modelId:role==='woman'?'Female_Adult_07':seed%3?'Male_Adult_12':'Business_Male_05',
+    style:['cream','red','green','blue','ochre','violet','grey'][seed%7]},personAsset);
+   const g=new T.Group();g.add(procedural.g);normalizeContact(g);
+   g.position.set(x,world.surfaceY(x,z),z);
+   g.rotation.y=Math.atan2(other.x-x,other.z-z);
+   scene.add(g);
+   people.push({id:'poste-visitor-'+seed,name:residentName(role,seed),role,g,procedural,
+    stationary:true,officeVisitor:true,phase:i*1.3+j*3,mode:'idle'});
+  }));
+  walks.forEach(({a,b},i)=>{
    walker(a,b,500+i);
    const p=people.at(-1);p.officeLocal=true;p.pause=i*.35;
    p.travel=p.len*((i*.37+.14)%1);
@@ -106,12 +119,17 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  let budgetTime=1,previousView=null;
  return {people,cars,motorcycles,traffic,fauna,blocked(x,z){return traffic.blocked(x,z)||motorcycles.some(c=>Math.hypot(x-c.position.x,z-c.position.z)<1.05)||cars.some(c=>{const dx=x-c.position.x,dz=z-c.position.z,a=c.rotation.y;return Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<2.35&&Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<1.17;});},update(dt,pos,range,paused,minute=720,view=pos){
  fauna.update(pos,range,dt,paused);traffic.update(dt,pos,range,paused,minute,people.filter(p=>p.g.visible),(p,at)=>{
-  let node=-1,dist=5;for(let i=0;i<walkGraph.nodes.length;i++){const n=walkGraph.nodes[i],d=Math.hypot(n[0]-at.x,n[1]-at.z);if(d<dist&&!walkers[i>>1].sniLocal&&walkGraph.edges[i].length&&!world.blocked(...n,.35)&&!world.roadSurfaceAt(...n)){node=i;dist=d;}}
+  let node=-1,dist=5;for(let i=0;i<walkGraph.nodes.length;i++){const n=walkGraph.nodes[i],d=Math.hypot(n[0]-at.x,n[1]-at.z);if(d<dist&&!walkers[i>>1].officeLocal&&!walkers[i>>1].sniLocal&&walkGraph.edges[i].length&&!world.blocked(...n,.35)&&!world.roadSurfaceAt(...n)){node=i;dist=d;}}
   if(node<0)return false;const next=walkGraph.edges[node][0].to;p.node=node;p.next=next;p.a=walkGraph.nodes[node];p.b=walkGraph.nodes[next];p.len=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1]);p.travel=0;p.dir=1;p.pause=1;p.route=[];p.arrived=false;p.inTaxi=false;p.taxiWaiting=0;p.taxiCooldown=90;p.g.position.set(p.a[0],world.surfaceY(...p.a),p.a[1]);return true;
  });
- budgetTime+=dt;if(budgetTime>.5||view!==previousView){budgetTime=0;previousView=view;const limit=range<=240?18:40;people.sort((a,b)=>a.g.position.distanceToSquared(view)-b.g.position.distanceToSquared(view));people.forEach((p,i)=>p.active=i<limit);}
+ budgetTime+=dt;if(budgetTime>.5||view!==previousView){budgetTime=0;previousView=view;const limit=range<=240?18:40;people.sort((a,b)=>a.g.position.distanceToSquared(view)-b.g.position.distanceToSquared(view));
+ let active=0,visitors=0;
+ for(const p of people){
+  const present=!p.officeVisitor||(minute>=390&&minute<1140&&visitors++<limit*.35);
+  p.active=present&&active++<limit;
+ }}
  if(!paused)socialStep(people,dt,minute);
- for(const p of people){p.activity=p.stationary?(shopOpen(p.shopType,minute)?'vendor':'closed'):agentActivity(p.agent,minute);p.g.visible=!p.inTaxi&&p.active&&p.g.position.distanceTo(view)<Math.min(range,155)&&p.activity!=='closed'&&!(p.activity==='home'&&p.atHome);if(paused||!p.g.visible)continue;p.phase=(p.phase||0)+dt;if(p.stationary){p.procedural.animate(p.phase,false,'vendor');continue;}if(!p.stationary){p.taxiCooldown=Math.max(0,(p.taxiCooldown||0)-dt);if(!p.taxiReserved)p.taxiWaiting=Math.max(0,(p.taxiWaiting||0)-dt);if(!p.officeLocal&&!p.sniLocal&&!p.taxiWaiting&&!p.taxiCooldown&&!p.social&&p.seed%7===0&&['work','shopping','homeward'].includes(p.activity)){p.taxiWaiting=12;p.taxiCooldown=65;}if(p.taxiWaiting||p.taxiReserved){p.procedural.animate(p.phase,false);continue;}}if(p.social){facePartner(p,dt);p.procedural.animate(p.phase,false,'talk');p.mode='idle';continue;}if(p.routine!==p.activity){p.routine=p.activity;p.route=[];p.atHome=false;p.arrived=false;}p.pause=Math.max(0,p.pause-dt);if(p.arrived){if(p.procedural)p.procedural.animate(p.phase,false);else if(p.mode!=='idle'){p.idle.reset().play();p.walk.crossFadeTo(p.idle,.3,false);p.mode='idle';}p.mixer?.update(dt);continue;}const next=p.travel+(p.pause?0:dt*p.agent.pace*p.dir),t=Math.max(0,Math.min(1,next/p.len)),x=p.a[0]+(p.b[0]-p.a[0])*t,z=p.a[1]+(p.b[1]-p.a[1])*t;
+ for(const p of people){p.activity=p.officeVisitor?(minute>=390&&minute<1140?'talk':'closed'):p.stationary?(shopOpen(p.shopType,minute)?'vendor':'closed'):agentActivity(p.agent,minute);p.g.visible=!p.inTaxi&&p.active&&p.g.position.distanceTo(view)<Math.min(range,155)&&p.activity!=='closed'&&!(p.activity==='home'&&p.atHome);if(paused||!p.g.visible)continue;p.phase=(p.phase||0)+dt;if(p.stationary){p.procedural.animate(p.phase,false,p.officeVisitor?(p.phase%6<3?'talk':'idle'):'vendor');continue;}if(!p.stationary){p.taxiCooldown=Math.max(0,(p.taxiCooldown||0)-dt);if(!p.taxiReserved)p.taxiWaiting=Math.max(0,(p.taxiWaiting||0)-dt);if(!p.officeLocal&&!p.sniLocal&&!p.taxiWaiting&&!p.taxiCooldown&&!p.social&&p.seed%7===0&&['work','shopping','homeward'].includes(p.activity)){p.taxiWaiting=12;p.taxiCooldown=65;}if(p.taxiWaiting||p.taxiReserved){p.procedural.animate(p.phase,false);continue;}}if(p.social){facePartner(p,dt);p.procedural.animate(p.phase,false,'talk');p.mode='idle';continue;}if(p.routine!==p.activity){p.routine=p.activity;p.route=[];p.atHome=false;p.arrived=false;}p.pause=Math.max(0,p.pause-dt);if(p.arrived){if(p.procedural)p.procedural.animate(p.phase,false);else if(p.mode!=='idle'){p.idle.reset().play();p.walk.crossFadeTo(p.idle,.3,false);p.mode='idle';}p.mixer?.update(dt);continue;}const next=p.travel+(p.pause?0:dt*p.agent.pace*p.dir),t=Math.max(0,Math.min(1,next/p.len)),x=p.a[0]+(p.b[0]-p.a[0])*t,z=p.a[1]+(p.b[1]-p.a[1])*t;
  let moving=!p.pause&&(!p.sniLocal||sniWalkable(x,z))&&!world.blocked(x,z,.35)&&!streetLife?.blocked(x,z,.35)&&!parked.some(c=>Math.hypot(x-c.position.x,z-c.position.z)<c.userData.radius+.35)&&!traffic.blocked(x,z)&&Math.hypot(x-pos.x,z-pos.z)>1.2;
  if(moving){p.travel=next;p.g.position.set(x,world.surfaceY(x,z),z);const target=Math.atan2((p.b[0]-p.a[0])*p.dir,(p.b[1]-p.a[1])*p.dir);p.g.rotation.y+=Math.atan2(Math.sin(target-p.g.rotation.y),Math.cos(target-p.g.rotation.y))*Math.min(1,dt*6);}else if(!p.pause&&Math.hypot(x-pos.x,z-pos.z)>1.2){p.dir*=-1;p.route=[];p.arrived=false;p.pause=1;}
  if(p.travel>=p.len||p.travel<0){const arrived=p.travel>=p.len?p.next:p.node;const prev=arrived===p.next?p.node:p.next;if(!p.route.length&&!p.arrived){const targets=p.activity==='home'||p.activity==='homeward'?[{x:walkGraph.nodes[p.homeNode][0],z:walkGraph.nodes[p.homeNode][1],name:'Point de retour'}]:p.activity==='school'?destinations.filter(s=>s.kind==='school'||s.kind==='institute'):p.activity==='meal'?(streetLife?.sites||[]).filter(s=>['food','breakfast','grill','plantain'].includes(s.type)&&shopOpen(s.type,minute)):['work','shopping'].includes(p.activity)?(streetLife?.sites||[]).filter(s=>shopOpen(s.type,minute)):[];const plan=routeToActivity(walkGraph,arrived,targets,p.activity==='home'||p.activity==='homeward'?.01:35);if(plan){p.route=plan.nodes;p.arrived=plan.goal===arrived;p.destination=plan.target;}}

@@ -54,7 +54,7 @@ export function rocketboxWalk(model){
   upper.quaternion.premultiply(relative.clone().multiply(adjust).multiply(relative.invert()));
   upper.updateMatrixWorld(true);rest.set(upper,upper.quaternion.clone());
  }
- let blend=0,last=null,phase=0;const baseY=model.position.y;
+ let blend=0,gesture=0,last=null,phase=0;const baseY=model.position.y;
  return (time,moving,activity='walk')=>{
   const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;
   blend+=(Number(!!moving)-blend)*(1-Math.exp(-dt*5.5));phase+=dt*(5.8+blend*1.6);
@@ -64,7 +64,8 @@ export function rocketboxWalk(model){
   rotate('Spine',zAxis,.018*Math.sin(phase)*blend);
   rotate('Spine1',yAxis,.035*Math.sin(phase)*blend);
   const idle=1-blend;rotate('Head',yAxis,.075*Math.sin(time*.7)*idle);rotate('Neck',zAxis,.018*Math.sin(time*.93)*idle);
-  if(activity==='talk'||activity==='vendor'){rotate('R UpperArm',xAxis,-.15*idle);rotate('R Forearm',xAxis,-(.30+.10*Math.sin(time*2.7))*idle);rotate('Head',xAxis,.035*Math.sin(time*2)*idle);}
+  gesture+=(Number(activity==='talk'||activity==='vendor')-gesture)*(1-Math.exp(-dt*6));
+  if(gesture>.002){const amount=idle*gesture;rotate('R UpperArm',xAxis,-.15*amount);rotate('R Forearm',xAxis,-(.30+.10*Math.sin(time*2.7))*amount);rotate('Head',xAxis,.035*Math.sin(time*2)*amount);}
   for(const [side,sign] of [['L',1],['R',-1]]){
    const swing=Math.sin(phase)*sign;
    rotate(side+' Thigh',xAxis,.25*swing*blend);

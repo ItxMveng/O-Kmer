@@ -31,6 +31,18 @@ export function officePhotoCamera(world,p){
  return null;
 }
 
+// Oblique street-level comparison. Keep the original survey camera available.
+export function officeStreetCamera(world,p){
+ if(!p)return null;
+ for(const d of [38,41,44,47,50])for(const u of [15,18,12,9,6]){
+  const x=p.x+p.nx*d+p.nz*u,z=p.z+p.nz*d-p.nx*u;
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.56))
+   return {x,z,eye:1.68,targetX:p.x-p.nz*2,targetZ:p.z+p.nx*2,
+    rise:5.1,fov:2*Math.atan(11.4/Math.hypot(d,u))*180/Math.PI,minAspect:1.24};
+ }
+ return officePhotoCamera(world,p);
+}
+
 // The west wing is the left side in the street photos, toward Ã‰mergence.
 export function officeWestGallery(p){
  if(!p)return null;
@@ -103,9 +115,9 @@ const material=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.
 export function officeWallMaterials(){
  const tex=canvas(256,256,c=>{
   for(let i=0;i<256;i++){
-   const k=213+((i*37)%13);c.fillStyle=`rgb(${k},${k-2},${k-12})`;c.fillRect(i%16*16,Math.floor(i/16)*16,16,16);
+   const k=211+Math.floor(13*(.5+.5*Math.sin(i*17.53+Math.cos(i*13.7)*12)));c.fillStyle=`rgb(${k},${k-2},${k-12})`;c.fillRect(i%16*16,Math.floor(i/16)*16,16,16);
   }
-  c.strokeStyle='#a5a398';c.lineWidth=.85;
+  c.strokeStyle='#8c8275';c.lineWidth=1.15;
   for(let i=0;i<256;i+=16){c.beginPath();c.moveTo(i,0);c.lineTo(i,256);c.moveTo(0,i);c.lineTo(256,i);c.stroke();}
  });
  tex.wrapS=tex.wrapT=T.RepeatWrapping;
@@ -165,8 +177,25 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,wes
  }
  ochre.side=pale.side=T.DoubleSide;
  ribbon(.04,p.total-.04,0,1.05,ochre,.03);
- const basePaint=material('#234e68',{side:T.DoubleSide});
+ const basePaint=material('#766250',{side:T.DoubleSide});
  for(const [a,e] of [[.06,p.center-6.1],[p.center+6.1,p.total-.06]])ribbon(a,e,-b.foundation.depth+.03,.02,basePaint,.032);
+ // Rain trails below the coping, and the soft occlusion beneath the canopy.
+ const stain=canvas(1024,128,c=>{
+  const wash=c.createLinearGradient(0,0,0,128);
+  wash.addColorStop(0,'rgba(63,44,28,.54)');
+  wash.addColorStop(.24,'rgba(91,66,34,.10)');
+  wash.addColorStop(1,'rgba(91,66,34,0)');
+  c.fillStyle=wash;c.fillRect(0,0,1024,128);
+  for(let i=0;i<152;i++){
+   const h=14+(i*137%107);
+   const trail=c.createLinearGradient(0,0,0,h);
+   trail.addColorStop(0,'rgba(68,46,29,.26)');trail.addColorStop(1,'rgba(68,46,29,0)');
+   c.fillStyle=trail;c.fillRect((i*i*11+i*23)%1024,0,1+i%4,h);
+  }
+ });
+ const patina=material('#fff',{map:stain,side:T.DoubleSide,transparent:true,depthWrite:false});
+ ribbon(.06,p.total-.06,b.h-1.42,b.h-.1,patina,.038);
+ ribbon(p.center-7,p.center+7,1.08,4.32,patina,.039);
  ribbon(.04,p.total-.04,b.h-.10,b.h+.16,pale,.055);
  const sign=canvas(2048,512,c=>{
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#252b2a';
@@ -364,4 +393,35 @@ export function addOfficeSkyline(root,b,p){
    bar([0,h-.23,0],[0,h+.23,.42],.019);
   }
  }
+}
+
+// Single swept arm on the east approach, as seen from across the street.
+// The position is estimated. Reject the pole if the mapped paving is occupied.
+export function addOfficeLamp(scene,world,building){
+ const p=officeFrontPlan(building);
+ if(!p)return null;
+ const f=p.at(p.center+10.7);
+ for(const d of [4.85,4.1,3.55,3.05]){
+  const x=f.x+d*f.nx,z=f.z+d*f.nz;
+  if(world.roadSurfaceAt(x,z)||world.blocked(x,z,.48))continue;
+  const root=new T.Group();root.name='PTT — lampadaire du parvis';
+  root.position.set(x,world.surfaceY(x,z)-.1,z);
+  root.rotation.y=Math.atan2(f.nx,f.nz);
+  const steel=material('#8b8981'),dark=material('#454947');
+  function part(geometry,mat,y,z=0,tilt=0){
+   const o=new T.Mesh(geometry,mat);o.position.set(0,y,z);
+   o.rotation.x=tilt;o.castShadow=true;root.add(o);
+  }
+  part(new T.CylinderGeometry(.055,.122,12.25,10),steel,6.125);
+  part(new T.CylinderGeometry(.145,.215,1.18,10),dark,.59);
+  for(const y of [1.18,3.24,3.66,12.16])part(new T.CylinderGeometry(.134,.134,.066,10),dark,y);
+  part(new T.CylinderGeometry(.04,.053,1.38,8),steel,12.51,.61,1.12);
+  part(new T.BoxGeometry(.4,.13,1.06),dark,12.85,1.43,-.23);
+  part(new T.BoxGeometry(.32,.058,.81),material('#d4d0be'),12.77,1.45,-.23);
+  scene.add(root);
+  const previous=world.blocked;
+  world.blocked=(px,pz,r=.35)=>Math.hypot(x-px,z-pz)<.21+r||previous(px,pz,r);
+  return root;
+ }
+ return null;
 }
