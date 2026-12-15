@@ -14,3 +14,7 @@ En réglage moyen (y compris le mode automatique sur bureau lorsqu’il choisit 
 ## Contrôle de régression
 
 Tester l’accueil à cache vide, entrer dans la Poste Centrale et un autre secteur, marcher, puis revenir à une caméra photo. Mesurer séparément le délai avant le bouton Jouer et le délai jusqu’à l’état jouable. Pour une mesure de fluidité comparable, garder le même secteur, cadrage, réglage graphique et appareil ; ne pas assimiler le débit d’images d’un navigateur en rendu logiciel à celui d’un PC joueur.
+
+## Construction du secteur
+
+Le profil de génération a montré de nombreuses recherches répétées du segment de route le plus proche, notamment pour éviter que les façades ne débordent sur la chaussée. L’index garde les vecteurs des segments et réutilise ses marques de visite ; quand la meilleure réponse est déjà plus près que le bord de la zone examinée, il ne parcourt pas les cases suivantes. L’assemblage des routes écarte aussi les triangles dont les emprises ne se touchent pas avant de calculer leurs intersections. La distance, l’ordre aux égalités, la géométrie des rues et les règles de collision restent inchangés.

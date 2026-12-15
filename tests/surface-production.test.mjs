@@ -71,3 +71,9 @@ test('SNI walks are on the sidewalks built from the production street data',asyn
  assert.ok(paths.length>=3,JSON.stringify(paths));
  for(const {a,b} of paths)for(let i=0;i<=24;i++)assert.ok(canWalk(a[0]+(b[0]-a[0])*i/24,a[1]+(b[1]-a[1])*i/24));
 });
+
+test('the partition ignores disjoint shapes in one bucket without changing the order of touches',()=>{
+ const road=[[0,0],[0,8],[6,0]],blocker=[[9,9],[9,17],[16,9]],touch=[[6,0],[6,7],[13,0]];
+ const input=[{id:'road',triangle:road,offset:.10},{id:'touch',triangle:touch,offset:.06}];
+ assert.deepEqual(partitionSurfaces(input,[{triangle:blocker}]),input);
+});

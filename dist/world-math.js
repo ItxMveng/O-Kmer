@@ -216,39 +216,59 @@ export function createBuildingCollider(colliders,size=160,bounds=650){
 }
 
 export function createRoadIndex(roadSegments,cellSize=80){
- const grid=new Map();
- for(const r of roadSegments){
-  const minIx=Math.floor(Math.min(r.a[0],r.b[0])/cellSize),maxIx=Math.floor(Math.max(r.a[0],r.b[0])/cellSize);
-  const minIz=Math.floor(Math.min(r.a[1],r.b[1])/cellSize),maxIz=Math.floor(Math.max(r.a[1],r.b[1])/cellSize);
-  for(let ix=minIx;ix<=maxIx;ix++)for(let iz=minIz;iz<=maxIz;iz++){
-   const k=`${ix},${iz}`;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(r);
+ const grid=new Map(),length=roadSegments.length;
+ const ax=new Float64Array(length),az=new Float64Array(length),dx=new Float64Array(length),dz=new Float64Array(length),norm=new Float64Array(length);
+ const visits=new Uint32Array(length);
+ for(let i=0;i<length;i++){
+  const r=roadSegments[i];ax[i]=r.a[0];az[i]=r.a[1];dx[i]=r.b[0]-ax[i];dz[i]=r.b[1]-az[i];
+  norm[i]=dx[i]*dx[i]+dz[i]*dz[i];
+  const minIx=Math.floor(Math.min(ax[i],r.b[0])/cellSize),maxIx=Math.floor(Math.max(ax[i],r.b[0])/cellSize);
+  const minIz=Math.floor(Math.min(az[i],r.b[1])/cellSize),maxIz=Math.floor(Math.max(az[i],r.b[1])/cellSize);
+  for(let ix=minIx;ix<=maxIx;ix++){
+   let column=grid.get(ix);if(!column)grid.set(ix,column=new Map());
+   for(let iz=minIz;iz<=maxIz;iz++){
+    let list=column.get(iz);if(!list)column.set(iz,list=[]);
+    list.push(i);
+   }
   }
  }
+ let serial=0;
+ const squaredDistance=(x,z,i)=>{
+  const u=x-ax[i],v=z-az[i],n=norm[i],t=n?Math.max(0,Math.min(1,(u*dx[i]+v*dz[i])/n)):0;
+  const ex=u-t*dx[i],ez=v-t*dz[i];return ex*ex+ez*ez;
+ };
  return function nearestRoad(x,z){
+  if(!length||!Number.isFinite(x)||!Number.isFinite(z))return null;
+  if(serial===0xffffffff){visits.fill(0);serial=0;}serial++;
   const cx=Math.floor(x/cellSize),cz=Math.floor(z/cellSize);
-  let best=null,bestDist=Infinity;
-  const seen=new Set();
+  let best=-1,bestDist=Infinity;
   for(let ring=0;ring<=4;ring++){
-   for(let ix=cx-ring;ix<=cx+ring;ix++)for(let iz=cz-ring;iz<=cz+ring;iz++){
-    if(ring>0&&Math.abs(ix-cx)<ring&&Math.abs(iz-cz)<ring)continue;
-    const list=grid.get(`${ix},${iz}`);if(!list)continue;
-    for(const r of list){
-     if(seen.has(r))continue;seen.add(r);
-     const d=segmentDistance(x,z,r.a,r.b);
-     if(d<bestDist){bestDist=d;best=r;}
+   for(let ix=cx-ring;ix<=cx+ring;ix++){
+    const column=grid.get(ix);if(!column)continue;
+    for(let iz=cz-ring;iz<=cz+ring;iz++){
+     if(ring>0&&Math.abs(ix-cx)<ring&&Math.abs(iz-cz)<ring)continue;
+     const list=column.get(iz);if(!list)continue;
+     for(const i of list){
+      if(visits[i]===serial)continue;visits[i]=serial;
+      const d=squaredDistance(x,z,i), tolerance=bestDist*1e-14;
+      // Preserve the original ordering of tied or numerically adjacent edges.
+      if(best<0||d<bestDist-tolerance||(Math.abs(d-bestDist)<=tolerance&&
+       segmentDistance(x,z,roadSegments[i].a,roadSegments[i].b)<segmentDistance(x,z,roadSegments[best].a,roadSegments[best].b))){
+       bestDist=d;best=i;
+      }
+     }
     }
    }
-   const minEdgeDist=ring===0?0:Math.min(
-    x-(cx-ring)*cellSize,(cx+ring+1)*cellSize-x,
-    z-(cz-ring)*cellSize,(cz+ring+1)*cellSize-z
-   );
-   if(best&&bestDist<=minEdgeDist&&ring>=1)return best;
+   const edge=Math.min(x-(cx-ring)*cellSize,(cx+ring+1)*cellSize-x,z-(cz-ring)*cellSize,(cz+ring+1)*cellSize-z);
+   // No segment limited to an unvisited cell can be nearer than this boundary.
+   if(best>=0&&bestDist<edge*edge*(1-1e-14))return roadSegments[best];
   }
-  if(best)return best;
-  for(const r of roadSegments){
-   const d=segmentDistance(x,z,r.a,r.b);
-   if(d<bestDist){bestDist=d;best=r;}
+  if(best>=0)return roadSegments[best];
+  // Retain the proven sparse-map fallback and its input order.
+  for(let i=0;i<length;i++){
+   const r=roadSegments[i],d=segmentDistance(x,z,r.a,r.b);
+   if(d<bestDist){bestDist=d;best=i;}
   }
-  return best;
+  return best<0?null:roadSegments[best];
  };
 }

@@ -139,3 +139,17 @@ test('pole placement rejects roads and buildings',()=>{
   assert.equal(validatePolePlacement({x:10,z:10},()=>null,()=>true).reason,'building');
   assert.equal(validatePolePlacement({x:10,z:10},()=>null,()=>false).valid,true);
 });
+
+test('indexed proximity preserves original segment identity on ties and finds adjacent cells',()=>{
+ const first={id:'first',a:[-11,4],b:[7,4]},second={id:'second',a:[-11,-4],b:[7,-4]};
+ // The converging ways share an endpoint; the same in-cell road wins the tie.
+ const t1={id:'join-a',a:[2,2],b:[5,5]},t2={id:'join-b',a:[2,2],b:[9,7]};
+ const sameCell=createRoadIndex([t1,t2],10);
+ assert.equal(sameCell(2,2),t1);
+ const across=createRoadIndex([first,second],10);
+ assert.equal(across(3,3.8),first);
+ assert.equal(across(3,-3.8),second);
+ assert.equal(across(700,-700),second);
+ assert.equal(across(NaN,1),null);
+ assert.equal(createRoadIndex([])(0,0),null);
+});

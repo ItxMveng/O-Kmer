@@ -69,11 +69,33 @@ export function subtractConvex(poly,clip){
 }
 export function partitionSurfaces(entries,blockers=[],cell=24){
  const grid=new Map(),output=[];
- const keys=t=>{const xs=t.map(p=>p[0]),zs=t.map(p=>p[1]),out=[];for(let i=Math.floor(Math.min(...xs)/cell);i<=Math.floor(Math.max(...xs)/cell);i++)for(let j=Math.floor(Math.min(...zs)/cell);j<=Math.floor(Math.max(...zs)/cell);j++)out.push(`${i},${j}`);return out;};
- const add=e=>{for(const k of keys(e.triangle)){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(e);}};
+ const bounds=triangle=>{
+  const [a,b,c]=triangle;
+  return {minX:Math.min(a[0],b[0],c[0]),maxX:Math.max(a[0],b[0],c[0]),
+   minZ:Math.min(a[1],b[1],c[1]),maxZ:Math.max(a[1],b[1],c[1])};
+ };
+ const eachCell=(b,fn)=>{
+  const endX=Math.floor(b.maxX/cell),endZ=Math.floor(b.maxZ/cell);
+  for(let i=Math.floor(b.minX/cell);i<=endX;i++)for(let j=Math.floor(b.minZ/cell);j<=endZ;j++)fn(`${i},${j}`);
+ };
+ const add=e=>{
+  const b={entry:e,...bounds(e.triangle)};
+  eachCell(b,k=>{if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b);});
+ };
  for(const e of blockers)add(e);
  for(const e of entries){
-  const nearby=new Set(keys(e.triangle).flatMap(k=>grid.get(k)||[]));let pieces=[e.triangle];
+  const b=bounds(e.triangle),nearby=new Set();
+  eachCell(b,k=>{
+   const list=grid.get(k);if(!list)return;
+   for(const old of list){
+    // Most elements share a coarse grid cell without sharing any surface.
+    // Keep an epsilon so numerical boundary contacts reach the same clipper.
+    const pad=1e-5;
+    if(old.maxX+pad<b.minX||old.minX-pad>b.maxX||old.maxZ+pad<b.minZ||old.minZ-pad>b.maxZ)continue;
+    nearby.add(old.entry);
+   }
+  });
+  let pieces=[e.triangle];
   for(const old of nearby){pieces=pieces.flatMap(p=>subtractConvex(p,old.triangle));if(!pieces.length)break;}
   for(const p of pieces)for(let i=1;i+1<p.length;i++){
    const t=[p[0],p[i],p[i+1]],a=cross(...t);if(Math.abs(a)<1e-7)continue;const v={...e,triangle:a<0?t:[t[0],t[2],t[1]]};output.push(v);add(v);
