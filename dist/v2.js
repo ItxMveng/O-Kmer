@@ -65,6 +65,8 @@ import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
 import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './market-game.js';
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
+import {createDistanceLods} from './distance-lod.js';
+import {createInstanceFrustum} from './instance-frustum.js';
 import {playableModels,loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
 import {createInterior} from './interiors.js';
 import {career,schoolExercise,finishLesson,offerFare,driveFuel,finishFare,vehicleService,workShift,saveForHome,withdrawHome,buyFurniture,packGood,consumeGood,socialVisit} from './life-v6.js';
@@ -648,7 +650,7 @@ async function addTrees(excluded=()=>false){
    for(const source of treeMeshes){
     const inst=new T.InstancedMesh(source.geometry,source.material,points.length);
     for(let i=0;i<points.length;i++){const [x,z]=points[i],s=.65+(i%5)*.11,m=new T.Matrix4().makeRotationY(i*2.39);m.scale(new T.Vector3(s,s,s));m.setPosition(x-group.position.x,world.groundY(x,z)-gy,z-group.position.z);inst.setMatrixAt(i,m);}
-    inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.receiveShadow=true;inst.castShadow=false;group.add(inst);
+    inst.userData.staticPlantBatch=true;inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.receiveShadow=true;inst.castShadow=false;group.add(inst);
    }
    scene.add(group);props.push(group);
   }
@@ -1228,7 +1230,7 @@ function preparePlaces(){
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(!background&&window.__quartierDebug){window.__quartierDebug.posteTraffic=residents.traffic;window.__quartierDebug.sniWalkers=residents.people.filter(p=>p.sniLocal);}
 
- return {root:scene,forks,spawn,position,yaw,paths,sectorId,currentSector,departures,northRoute,world,data,landscapeData,elevation,materials,infill,landscape,streetLife,groundCover,tropicalGroves,soundSites,residents,updateContacts,hubs,props,places,neighborhoods,lifeSites,refDebug,postePilot,posteStands,posteArt,posteDetails,posteContext,shopfronts,defaultSpawnYaw,posteFrame};
+ return {root:scene,instanceFrustum:createInstanceFrustum(scene),distanceLods:createDistanceLods(scene),forks,spawn,position,yaw,paths,sectorId,currentSector,departures,northRoute,world,data,landscapeData,elevation,materials,infill,landscape,streetLife,groundCover,tropicalGroves,soundSites,residents,updateContacts,hubs,props,places,neighborhoods,lifeSites,refDebug,postePilot,posteStands,posteArt,posteDetails,posteContext,shopfronts,defaultSpawnYaw,posteFrame};
 }
 let standby=null,buildingId=null,manualTravel=null,preferredAxis=null,retryAfter=0,lastCheck=0;
 async function warm(target){
@@ -1507,13 +1509,18 @@ function frame(ms){
   if(refreshShadow)stats.refreshed++;
  }
  document.body.classList.toggle('postePhoto',framing);
+ currentStage?.instanceFrustum.update(camera,quality==='auto'&&shadowMode==='off'&&!framing&&!interior);
  if(framing){
   const v=posteFrame;
   photoCamera.aspect=innerWidth/innerHeight;photoCamera.fov=posteFrameFov(v,photoCamera.aspect);photoCamera.updateProjectionMatrix();
   photoCamera.position.set(v.x,world.surfaceY(v.x,v.z)+v.eye,v.z);
   photoCamera.lookAt(v.targetX,world.groundY(v.targetX,v.targetZ)+v.rise,v.targetZ);
   renderer.render(scene,photoCamera);
- }else if(interior){camera.position.copy(interior.position).add(new T.Vector3(0,1.65,0));camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(interior.scene,camera);}else renderer.render(scene,camera);
+ }else if(interior){camera.position.copy(interior.position).add(new T.Vector3(0,1.65,0));camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(interior.scene,camera);}else{
+  const lods=currentStage?.distanceLods;
+  lods?.apply(camera,quality==='auto'&&autoQuality.mode==='minimum');
+  try{renderer.render(scene,camera);}finally{lods?.restore();}
+ }
  const renderInfo=renderer.info.render;
  $('scene')?.setAttribute('data-draw-calls',String(renderInfo.calls));
  $('scene')?.setAttribute('data-triangles',String(renderInfo.triangles));

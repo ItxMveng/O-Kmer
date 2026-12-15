@@ -4,6 +4,7 @@ import {canonicalBoneName} from './avatar-rig.js';
 import {loadExpansion,selectAsset} from './asset-pack.js';
 import * as T from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
+import {preloadDistanceLods,registerDistanceLod} from './distance-lod.js';
 import {clone} from './vendor/utils/SkeletonUtils.js';
 let library,previewPromise,personPromise;
 function basePerson(loader){return personPromise||=loader.loadAsync('assets/person-animated.glb').catch(error=>{personPromise=null;throw error;});}
@@ -14,13 +15,14 @@ export function loadPreviewAssets(){return previewPromise||=(async()=>{
 })().catch(error=>{previewPromise=null;throw error;});}
 export async function loadRealAssets({sector=null,highResolutionHero=true}={}){
  const loader=new GLTFLoader(),person=basePerson(loader),browser=typeof Image!=='undefined',textures={};
+ if(browser)void preloadDistanceLods();
  const hero=browser&&highResolutionHero?loader.loadAsync('assets/person-hero.glb').catch(()=>person):person;
  const variants=browser?Promise.all(['person-blue','person-green','person-red','person-cream','person-grey','person-violet','sedan-silver','sedan-white','sedan-blue','sedan-red'].map(async name=>{
   try{const tex=await new T.TextureLoader().loadAsync(`assets/variants/${name}.webp`);tex.flipY=false;tex.colorSpace=T.SRGBColorSpace;textures[name]=tex;}
   catch(e){console.warn('Variante texture indisponible',name,e);}
  })):Promise.resolve();
  const [core,displayHero,expansion]=await Promise.all([
-  Promise.all([person,...['taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`))]),
+  Promise.all([person,...['taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`).then(a=>registerDistanceLod(n,a)))]),
   hero,loadExpansion({sector}),variants
  ]);
  const [body,car,bike,tree,shrub]=core;

@@ -1,3 +1,4 @@
+import {registerDistanceLod} from './distance-lod.js';
 import {nextSlice} from './sector-stream.js';
 import {alongWest} from './west-road.js';
 import {spatialOrder} from './sector-distribution.js';
@@ -14,7 +15,7 @@ function segmentDistanceLocal(x,z,a,b){
 export function loadStreetDetails(){
  const loader=new GLTFLoader();
  return Promise.all(['plastic-stacking-chair','patio-umbrella','tyre'].map(name=>
-  loader.loadAsync(`assets/${name}.glb`).catch(()=>null)));
+  loader.loadAsync(`assets/${name}.glb`).then(a=>registerDistanceLod(name,a)).catch(()=>null)));
 }
 
 // Reconstitution scénique générique, sans enseignes commerciales réelles.

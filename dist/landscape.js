@@ -110,7 +110,7 @@ export async function addGroundCover(scene,world,data,preloadedAsset=null,exclud
   for(const src of sources){
    const mesh=new T.InstancedMesh(src.geometry,src.material,points.length);
    for(let i=0;i<points.length;i++){const [x,z]=points[i],sc=.5+(i%7)*.13,m=new T.Matrix4().makeRotationY(i*2.39);m.scale(new T.Vector3(sc,sc,sc));m.setPosition(x-group.position.x,world.groundY(x,z)-gy,z-group.position.z);mesh.setMatrixAt(i,m);}
-   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;group.add(mesh);
+   mesh.userData.staticPlantBatch=true;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.receiveShadow=true;group.add(mesh);
   }
   scene.add(group);groups.push(group);
  }
