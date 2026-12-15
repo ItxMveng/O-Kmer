@@ -36,3 +36,16 @@ test('the CAA corner glazing uses a regular rhythm on the existing bands',()=>{
  assert.ok(r.faces.every(f=>f.cells.length===4&&f.cells.every(t=>Math.abs(t)+.112<.5)));
  assert.ok(r.faces.every((f,i)=>i===0||Math.abs(f.angle-r.faces[i-1].angle-Math.PI/4)<1e-8));
 });
+
+test('the CAA lookout distinguishes slim glass joints from the pale corner posts',async()=>{
+ const {caaLookoutGrid}=await import('../dist/poste-caa-front.js');
+ const after=caaLookoutGrid(3.24),before=caaLookoutGrid(3.24,false);
+ assert.equal(after.rows.length,3);
+ assert.ok(after.rows.every(r=>r>0&&r<1));
+ assert.equal(after.verticals.length,7);
+ assert.ok(after.verticals.every(x=>Math.abs(x)<.5));
+ assert.ok(after.postWidth>0);
+ assert.deepEqual(before.rows,[]);
+ assert.equal(before.postWidth,0);
+ assert.equal(caaLookoutGrid(.2),null);
+});

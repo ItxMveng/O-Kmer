@@ -569,3 +569,39 @@ export function addEmergenceWingFloor(scene,world,enabled=true){
  mesh.receiveShadow=true;scene.add(mesh);
  return plan;
 }
+
+// Visible apron at the southern end of the tower, not the lot across
+// Rue 1.031 or the approach to the underground parking. Leave the uncertain
+// mapped footprint to the south intact and project onto the existing grade.
+const TOWER_PARKING_EDGE=[[115,18],[121,13],[126,14],[133,21],[141,26],[150,29],
+ [157,35],[158,42],[151,44],[143,35],[133,27],[122,36],[118,30]];
+export function planEmergenceTowerCourt(world){
+ if(!world.buildings.some(b=>String(b.id)===MINISTRY))return [];
+ const safe=([x,z])=>!world.roadSurfaceAt(x,z)&&!world.surfaceAt(x,z)&&!world.blocked(x,z,.44)
+  &&!AREAS.some(([,p])=>inside([x,z],p))&&!inside([x,z],TERRACE)
+  &&Math.abs(world.surfaceY(x,z)-world.groundY(x,z))<.035;
+ const result=[];
+ const indices=T.ShapeUtils.triangulateShape(TOWER_PARKING_EDGE.map(([x,z])=>new T.Vector2(x,z)),[]);
+ for(const tri of indices)subdivide(tri.map(i=>TOWER_PARKING_EDGE[i]),result,safe,1.05);
+ return result;
+}
+
+export function emergenceTowerCourtCamera(world){
+ for(const [x,z] of [[91,35],[92,47],[96,50],[97,38],[101,57],[98,34],[97,46]]){
+  if(!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.45))
+   return {x,z,eye:16,targetX:132,targetZ:24,rise:1.75,fov:43};
+ }
+ return null;
+}
+
+export function addEmergenceTowerCourt(scene,world,enabled=true){
+ if(!enabled)return [];
+ const plan=planEmergenceTowerCourt(world);
+ if(!plan.length)return plan;
+ const geometry=world.drapedGeometry(plan,.046,8);
+ if(!geometry)return plan;
+ const map=parvisTexture(false);
+ const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({map,color:'#aaa8a1',side:T.DoubleSide,roughness:.98}));
+ mesh.name='Émergence – sol minéral visible de la cour sud';mesh.receiveShadow=true;
+ scene.add(mesh);return plan;
+}
