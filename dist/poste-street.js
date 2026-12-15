@@ -169,3 +169,34 @@ export function officeGroups(front,world,clear,walks){
  }
  return groups;
 }
+
+// Trace incoming streets backwards once. This keeps the original directions,
+// blocked turns and one-way restrictions of the game's validated lane graph.
+export function officeApproaches(lanes,priority){
+ const incoming=lanes.map(()=>[]),steps=new Map(),queue=[];
+ for(const lane of lanes)for(const id of lane.next)incoming[id].push(lane);
+ for(const l of priority){
+  if(Math.hypot((l.p[0]+l.q[0])/2+30,(l.p[1]+l.q[1])/2+22)>=38)continue;
+  steps.set(l.id,0);queue.push(l);
+ }
+ const starts=[];
+ for(let i=0;i<queue.length;i++){
+  const l=queue[i],depth=steps.get(l.id);
+  if(depth>=36)continue;
+  for(const prev of incoming[l.id]){
+   if(steps.has(prev.id))continue;
+   steps.set(prev.id,depth+1);queue.push(prev);
+   const x=(prev.p[0]+prev.q[0])/2,z=(prev.p[1]+prev.q[1])/2;
+   const distance=Math.hypot(x+30,z+22);
+   if(prev.len>6&&distance>39&&distance<134&&starts.length<10)starts.push(prev);
+  }
+ }
+ return {steps,starts};
+}
+
+export function approachTurn(lane,steps,index){
+ const depth=steps.get(lane.id);
+ const options=depth>0?lane.next.filter(id=>steps.get(id)===depth-1):lane.next;
+ const choices=options.length?options:lane.next;
+ return choices[index%choices.length];
+}

@@ -39,3 +39,23 @@ test('visitors leave a walking corridor and avoid the central stairs',()=>{
  }
  assert.deepEqual(officeGroups(front,world,()=>false,walks),[]);
 });
+
+test('inbound traffic reaches the post office using only mapped legal turns',async()=>{
+ const {makeLaneGraph,viableLanes}=await import('../dist/urban-routines.js');
+ const {officeApproaches,approachTurn,posteTrafficPriority}=await import('../dist/poste-street.js');
+ const segments=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,tags:r.tags,width:roadWidth(r.tags),id:r.id})));
+ const lanes=makeLaneGraph(segments,()=>true),live=viableLanes(lanes);
+ for(const l of lanes)l.next=l.next.filter(id=>live.has(id));
+ const priority=posteTrafficPriority(lanes,live,{x:58,z:-101,office:true});
+ const {starts,steps}=officeApproaches(lanes,priority);
+ assert.ok(starts.length>1&&starts.length<=10);
+ for(let l of starts){
+  for(let i=0;steps.get(l.id)>0;i++){
+   const id=approachTurn(l,steps,i);
+   assert.ok(l.next.includes(id));
+   assert.equal(steps.get(id),steps.get(l.id)-1);
+   l=lanes[id];
+  }
+  assert.ok(priority.includes(l));
+ }
+});
