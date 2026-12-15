@@ -46,3 +46,18 @@ axis-map-n6.json 11.512,3.917,11.530,3.925
 axis-map-n7.json 11.510,3.924,11.529,3.932
 axis-map-n8.json 11.513,3.931,11.532,3.941
 ~~~
+## Deux autres départs depuis la Poste
+
+Les axes sud et est utilisent chacun les dix premiers kilomètres projetés de la réponse OSRM. Le départ est commun sur environ 540 mètres. Le pont de la rue 1.001 est représenté au niveau de la route. Les 12 centres par axe se succèdent tous les 820 mètres. Le menu de pause à la Poste permet de choisir le départ. Les changements de secteur nécessitent un rechargement.
+
+Pour reconstruire les données, placer les réponses [sud](https://router.project-osrm.org/route/v1/driving/11.5211,3.8603;11.530,3.781?overview=full&geometries=geojson&steps=true) et [est](https://router.project-osrm.org/route/v1/driving/11.5211,3.8603;11.545,3.858;11.605,3.853?overview=full&geometries=geojson&steps=true) dans south-direct.json et east-route.json. Les extraits OSM, nommés sud-map-1.json à sud-map-12.json et est-map-1.json à est-map-12.json, sont centrés sur les origines publiées avec une marge de 0,00635 degré dans chaque direction. Utiliser les mêmes données de relief que pour le nord.
+
+~~~
+node tools/build-north-corridor.mjs .. sud
+node tools/build-north-corridor.mjs .. est
+node tools/east-footprints.mjs ../building-122232020.gz
+node tools/audit-north.mjs sud
+node tools/audit-north.mjs est
+~~~
+
+Les secteurs 09 à 12 de l’est complètent OSM avec les empreintes détectées sur images satellites par [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints), Cameroun, tuile 122232020, version du 3 février 2026, [licence CDLA Permissive 2.0](../dist/data/LICENSE-CDLA-Permissive-2.0.txt). Cette date concerne la publication des données. La date de prise de vue de chaque bâtiment reste inconnue. Les bâtiments proches des voies ou en conflit avec le bâti existant sont filtrés. Les commerces et les étals sont répartis en priorité autour des marchés et des boutiques cartographiés. Les façades restent des estimations.
