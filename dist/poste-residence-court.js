@@ -52,7 +52,7 @@ function pavingTexture(){
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
  map.wrapS=map.wrapT=T.RepeatWrapping;map.rotation=-.325;map.anisotropy=4;return map;
 }
-function addPalms(root,world,palms){
+export function addPalms(root,world,palms){
  const bark=new T.MeshStandardMaterial({color:'#77644a',roughness:.96});
  const leafColors=['#647a38','#405a2c','#77864f'].map(color=>new T.Color(color));
  const verts=[],colors=[];
@@ -63,7 +63,7 @@ function addPalms(root,world,palms){
   stem.position.set(p.x,y+p.h/2,p.z);stem.castShadow=true;root.add(stem);
   for(let n=0;n<9;n++){
    const yaw=n*2.39996+p.seed*.42,dx=Math.cos(yaw),dz=Math.sin(yaw);
-   const length=1.02+.14*(n%4);
+   const length=(1.02+.14*(n%4))*(p.crown??1);
    const at=(s,w)=>[p.x+dx*length*s-dz*w,y+p.h+.68*s-.94*s*s,p.z+dz*length*s+dx*w];
    for(let j=0;j<8;j++){
     const t=j/8,u=(j+1)/8,w=.15*Math.sin(Math.PI*(j+.5)/8);

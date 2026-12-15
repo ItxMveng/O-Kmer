@@ -1,3 +1,7 @@
+import {addBoulevard,boulevardApron} from './boulevard-mai.js';
+import {stride} from './gait.js';
+import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
+let northRoute;
 import {lawnMaterial} from './lawn-material.js';
 import {daylight,sunnySky} from './sunny-sky.js';
 import {createContactShadows} from './contact-shadows.js';
@@ -110,7 +114,7 @@ const photoParams=new URLSearchParams(location.search);
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
-let postePhoto=['photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','ilot-sud-ouest','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
+let postePhoto=['boulevard-mai','photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','ilot-sud-ouest','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
 const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -238,7 +242,7 @@ function dialog(speaker,title,text,choices,returnTarget=null){
 function updateLifeHud(){if(!$('lifeHud'))return;const l=state.life,p=PROFILES[l.profile],progress=dayProgress(l);$('lifeProfile').textContent=p.name;$('lifeClock').textContent='J'+l.day+' · '+timeLabel(l);$('lifeEnergy').textContent=Math.round(l.energy);$('lifeFood').textContent=Math.round(l.satiety);$('lifeHygiene').textContent=Math.round(l.hygiene);$('lifeMood').textContent=Math.round(l.mood);const next=p.tasks.find(t=>!l.done.includes(t));$('lifeGoal').textContent=next?`${progress.done}/${progress.total} · ${TASK_LABELS[next]}`:'Objectifs du jour atteints. À toi de choisir la suite !';}
 function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
 let avatarFacing=0;
-function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*Math.min(1,dt*10);avatarRoot.visible=playing&&viewMode==='third'&&!driving;moveClock+=dt;avatar.animate(moveClock,moved>.001);}
+function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*(1-Math.exp(-dt*12));avatarRoot.visible=playing&&viewMode==='third'&&!driving;moveClock+=dt;avatar.animate(moveClock,moved>.001,'walk',moved/Math.max(.001,dt));}
 function updateView(moved,dt){const gy=position.y;updateAvatar(moved,dt);camera.rotation.set(pitch,yaw,0,'YXZ');if(viewMode==='first'&&!driving){camera.position.set(position.x,gy+1.72+(moved?Math.sin(walkTime*2)*.018:0),position.z);return;}
  const target=new T.Vector3(position.x,gy+(driving?1.5:1.38),position.z),back=new T.Vector3(0,0,1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')),length=driving?6.2:3.35;
  let distance=length;for(let i=.45;i<=length;i+=.30){const p=target.clone().addScaledVector(back,i);if(world.blocked(p.x,p.z,.12)||world.surfaceY(p.x,p.z)>p.y-.12){distance=Math.max(.35,i-.32);break;}}
@@ -357,7 +361,20 @@ function offerStory(hub){
  const comic=comedyFor(hub.person);const chapter=STORY_CHAPTERS[index],dest=hubs.filter(h=>h.id!==hub.id).sort((a,b)=>Math.hypot(a.x-hub.x,a.z-hub.z)-Math.hypot(b.x-hub.x,b.z-hub.z))[0];if(!dest)return;
  dialog(hub.person,chapter.title,chapter.offer+' Rencontre '+dest.person+'.',[['Commencer',()=>{state.active={from:hub.id,to:dest.id,reward:0,title:chapter.title,story:index};save();toast('Objectif indiqué sur la carte.');}],...(comic?[['Écouter une histoire drôle',()=>showComedy(hub)]]:[]),...(hub.person==='Mado'?[['Tenir le stand du marché',()=>startMarket(hub)]]:[]),...(hub.person==='Patrick'?[['Faire le parcours du quartier',()=>startNeighborhoodWalk(hub)]]:[]),['Plus tard']]);
 }
+function crossTunnel(portal){
+ const exit=tunnelExit(portal,!!driving,world,(x,z)=>streetLife?.blocked(x,z,.5)||residents?.blocked(x,z));
+ if(!exit){toast('La sortie est occupée. Patiente un instant.');return;}
+ const {x,z}=exit;
+ yaw=exit.yaw;driveSpeed=0;
+ position.set(x,world.surfaceY(x,z)+(driving?.025:0),z);
+ if(driving){driving.position.copy(position);driving.rotation.set(0,yaw+Math.PI/2,0);}
+ else avatarFacing=yaw+Math.PI;
+ toast('Rue Albert Ateba Ebé · Sortie du tunnel');
+ updateNear();
+}
 function interact(){
+ const portal=tunnelAt(sectorId,currentSector.origin,position);
+ if(playing&&!overlay&&portal&&(!driving||Math.abs(driveSpeed)<.5)){crossTunnel(portal);return;}
  if(!playing||overlay)return;if(posteNear&&!driving){talkPostePilot();return;}if(!driving&&walkNear&&neighborhoodRun){walkInteraction();return;}if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}
  if(nearLife&&!(near&&state.active?.to===near.id)){lifeInteract(nearLife);return;}if(!near)return;
  const hub=near;
@@ -547,7 +564,22 @@ function setupSectorUI(paths){
  $('sectorSource').textContent=`Données du secteur : ${currentSector.name} · ${data.retrievedDate||'date non renseignée'} · ${data.roads.length} voies et ${data.buildings.length} emprises OSM.`;
  $('sectorDataDownload').href=paths.world;
  const photos=$('sectorPhotoRefs');if(photos){photos.replaceChildren();fetch('data/visual-references.json').then(r=>r.ok?r.json():null).then(c=>{const refs=(c?.references||[]).filter(r=>r.sectors?.includes(sectorId)&&r.license==='CC BY-SA 4.0');for(const r of refs){const p=document.createElement('p'),a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=r.name;p.append(a,document.createTextNode(' — '+r.author+' · '+r.photoDate+' · '+r.license+'. '+r.limitations));photos.append(p);}}).catch(()=>{});}
- const switchSector=id=>{const target=$(id).value;if(target===sectorId||!cityCatalog.some(p=>p.id===target))return;if(driving||interior||career(state.life).ride){toast('Termine ou annule la course et sors du bâtiment ou du véhicule avant de changer de secteur.');return;}if(ready){if(id==='welcomeSector'){state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;}save();}const url=new URL(location.href);url.searchParams.set('sector',target);location.href=url.href;};
+ const switchSector=(id,arrival=null)=>{const target=$(id).value;if(target===sectorId||!cityCatalog.some(p=>p.id===target))return;if(driving||interior||career(state.life).ride){toast('Termine ou annule la course et sors du bâtiment ou du véhicule avant de changer de secteur.');return;}if(ready){if(id==='welcomeSector'){state.appearance=$('appearanceChoice').value;state.modelId=$('modelChoice').value;}save();}const url=new URL(location.href);url.searchParams.set('sector',target);url.searchParams.delete('vue');url.searchParams.delete('etape');
+ if(arrival!==null)url.searchParams.set('etape',arrival);
+ location.href=url.href;};
+ if(northRoute){
+  $('northRoute').hidden=false;
+  const {stop,previous,next}=northRoute;
+  const link=(button,target,m,label)=>{
+   const el=$(button);el.hidden=!target;
+   if(!target)return;
+   el.textContent=label;
+   el.onclick=()=>{$('pauseSector').value=target.id;switchSector('pauseSector',m);};
+  };
+  link('northNext',next,(stop.m+(next?.m??0))/2,stop.m?'Tronçon suivant · '+((next?.m??0)/1000).toFixed(2).replace('.',',')+' km':'Suivre le boulevard du 20 Mai');
+  link('northBack',previous?.m?previous:null,(stop.m+(previous?.m??0))/2,'Tronçon précédent');
+  link('northHome',previous?{id:'poste-centrale'}:null,0,'Retour à la Poste centrale');
+ }
  $('welcomeTravel').onclick=()=>switchSector('welcomeSector');$('pauseTravel').onclick=()=>switchSector('pauseSector');
 }
 
@@ -589,6 +621,10 @@ async function init(){
     before:source.groundY(51,-73)-source.groundY(51,-108),
     after:elevation.groundY(51,-73)-elevation.groundY(51,-108)
    });
+  }
+  if(sectorId==='poste-centrale'||sectorId.startsWith('axe-nord-')){
+   const route=await fetch('data/axe-nord.json').then(r=>r.json()).catch(()=>null);
+   if(route)northRoute=sectorRoute(route,sectorId,currentSector.origin);
   }
   setupSectorUI(paths);
 
@@ -685,11 +721,17 @@ async function init(){
   const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
+  const boulevard=artEnabled||sectorId==="axe-nord-01";
+  world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   if(artEnabled&&photoParams.get('sol-ptt')!=='avant')finishPosteStreets(world.roadSegments,materials,groundMaterial);
+  if(boulevard)addBoulevard(scene,world);
+  if(artEnabled&&photoParams.get('vue')==='boulevard-mai'){
+   posteFrame={x:-188,z:-225,eye:2.1,targetX:-270,targetZ:-330,rise:3.9,fov:55,minAspect:1.28};
+  }
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
+  if(boulevard)world.boulevardParking=boulevardApron(scene,world,sidewalkTex);
   if(artEnabled){
    const showLeclerc=photoParams.get('monument-leclerc')!=='avant';
    const leclerc=addLeclerc(scene,world,data.places,showLeclerc);
@@ -792,11 +834,18 @@ async function init(){
   const arrivalTarget=sectorId===DEFAULT_SECTOR.id?data.places.find(p=>/carrefour.*mvog.mbi|marché.*mvog.mbi/i.test(p.tags?.name||'')):null;
   const target=arrivalTarget?.point||[0,0];
   const pilotStart=sectorId===POSTE_PILOT.sector?posteSpawn(world):null;
-  const start=pilotStart||safeRoadPoint(...target);if(!start)throw Error('Aucun point de départ accessible');
+  const stepParam=photoParams.get('etape');
+  const stepM=Number(stepParam);
+  const routeStart=northRoute&&sectorId!=='poste-centrale'&&routeEntry(northRoute,world,
+   stepParam!==null&&Math.abs(stepM-northRoute.stop.m)<=430?stepM:northRoute.stop.m);
+  const start=routeStart||pilotStart||safeRoadPoint(...target);if(!start)throw Error('Aucun point de départ accessible');
   spawn.set(start.x,world.surfaceY(start.x,start.z),start.z);position.copy(spawn);
-  defaultSpawnYaw=pilotStart?.yaw??Math.atan2(-(start.r.b[0]-start.r.a[0]),-(start.r.b[1]-start.r.a[1]));
+  defaultSpawnYaw=start.yaw??Math.atan2(-(start.r.b[0]-start.r.a[0]),-(start.r.b[1]-start.r.a[1]));
   yaw=defaultSpawnYaw;
-  if(state.position&&Number.isFinite(state.position.x)&&Number.isFinite(state.position.z)&&!world.blocked(state.position.x,state.position.z)){
+  if(stepParam!==null){
+   const clean=new URL(location.href);clean.searchParams.delete('etape');history.replaceState(null,'',clean);
+  }
+  if(stepParam===null&&state.position&&Number.isFinite(state.position.x)&&Number.isFinite(state.position.z)&&!world.blocked(state.position.x,state.position.z)){
    position.set(state.position.x,world.surfaceY(state.position.x,state.position.z),state.position.z);
    if(Number.isFinite(state.yaw))yaw=state.yaw;
   }
@@ -1122,6 +1171,7 @@ function drawMap(canvas,full=false){
   ctx.restore();
  }
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-cx,-cz);
+ if(northRoute&&(full||sectorId!=='poste-centrale'))paintRoute(ctx,northRoute,scale,full);
  for(const hub of hubs){
   ctx.fillStyle=state.active?.to===hub.id?'#92df9a':'#edc36a';
   ctx.beginPath();ctx.arc(hub.x,hub.z,full?9:4,0,Math.PI*2);ctx.fill();
@@ -1151,6 +1201,10 @@ function updateNear(){
  $('interaction').hidden=(!near&&!nearLife&&!driving&&!walkNear&&!posteNear)||!!overlay;
  $('interaction').textContent=posteNear?'E / A · '+PILOT_STEPS[postePilot.step].name:walkNear?'E / A · Valider le point de passage':driving?(state.profileId==='chauffeur'?'E / A · Service taxi (à l’arrêt)':'E / A · Descendre (à l’arrêt)'):nearLife?`E / A · ${nearLife.name}`:near?`E / A · ${state.active?.to===near.id?(Number.isInteger(state.active.story)?'Poursuivre le chapitre':'Terminer le service'):near.name}`:'';
 
+ if(!overlay&&tunnelAt(sectorId,currentSector.origin,position)&&(!driving||Math.abs(driveSpeed)<.5)){
+  $('interaction').hidden=false;
+  $('interaction').textContent='E / A · Traverser le tunnel';
+ }
  if(state.active){
   const h=hubs[state.active.to];if(!h)return;
   $('distance').textContent=Math.round(Math.hypot(h.x-position.x,h.z-position.z))+' m à vol d’oiseau';
@@ -1193,12 +1247,12 @@ function frame(ms){
    if(!driving)yaw-=actions.lookX*dt*2.2;pitch=Math.max(-1.25,Math.min(1.2,pitch-actions.lookY*dt*1.6));
    if(!driving&&input.keys.has('ArrowLeft'))yaw+=dt*1.5;if(!driving&&input.keys.has('ArrowRight'))yaw-=dt*1.5;
    if(interior){updateInterior(actions,dt);}else if(driving){updateDriving(actions,dt);updateView(0,dt);updateNear();if(actions.interactPressed)interact();}else{
-   const stamina=.65+.35*Math.min(1,state.life.energy/45,state.life.satiety/35),speed=(actions.run?6.2:3.1)*stamina,dx=(actions.moveX*Math.cos(yaw)-actions.moveY*Math.sin(yaw))*speed*dt,dz=(-actions.moveY*Math.cos(yaw)-actions.moveX*Math.sin(yaw))*speed*dt;
+   const stamina=.65+.35*Math.min(1,state.life.energy/45,state.life.satiety/35),speed=(actions.run?4.65:1.75)*stamina,dx=(actions.moveX*Math.cos(yaw)-actions.moveY*Math.sin(yaw))*speed*dt,dz=(-actions.moveY*Math.cos(yaw)-actions.moveX*Math.sin(yaw))*speed*dt;
    const ox=position.x,oz=position.z;
    if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;
    if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;
    const moved=Math.hypot(position.x-ox,position.z-oz);if(moved>.0001)avatarFacing=Math.atan2(position.x-ox,position.z-oz);
-   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');ambience.walk(moved,!world.roadSurfaceAt(position.x,position.z)||world.roadSurfaceAt(position.x,position.z)?.unpaved);walkTime+=moved*2;
+   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=stride(moved/Math.max(.001,dt))/2;ambience.walk(moved,!world.roadSurfaceAt(position.x,position.z)||world.roadSurfaceAt(position.x,position.z)?.unpaved,stepLength);walkTime+=moved*Math.PI/stepLength;
    const gy=world.surfaceY(position.x,position.z);
    position.y=gy;
    updateView(moved,dt);
@@ -1311,7 +1365,7 @@ $('play').onclick=async()=>{
  const appearance=$('appearanceChoice').value;state.appearance=appearance;state.modelId=$('modelChoice').value;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();selectLight(dayMode);save();
  ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible sur ce navigateur.';});
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
- if(!postePilot&&!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
+ if(!northRoute&&!postePilot&&!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
  updateLocalContext(true);
 };
 $('menuButton').onclick=()=>{if(ready&&playing)setOverlay(overlay==='pausePanel'?null:'pausePanel');};

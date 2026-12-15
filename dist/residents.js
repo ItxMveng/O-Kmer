@@ -27,14 +27,16 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const occupied=[];
  const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
  // Several passes cover the road network before adding extra parked vehicles locally.
- for(let pass=0;pass<3;pass++)for(let i=0;i<roads.length;i++){
-  const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),side=(i+pass)%2?1:-1,t=[.32,.68,.5][pass],isBike=(i+pass)%3!==0;
-  if((isBike?motorcycles.length>=110:cars.length>=85)||(!isBike&&r.width<5.5))continue;
-  const offset=r.width/2+(isBike?2.1:2.6),x=r.a[0]+dx*t+dz/len*offset*side,z=r.a[1]+dz*t-dx/len*offset*side,radius=isBike?1.05:2.4;
+ const bays=(world.boulevardParking||[]).filter((_,i,a)=>Math.floor((i+1)*22/a.length)>Math.floor(i*22/a.length));
+ for(let pass=0;pass<3;pass++)for(let i=pass?0:-bays.length;i<roads.length;i++){
+  const bay=i<0?bays[-i-1]:null;
+  const r=roads[i],dx=bay?bay.dx:r.b[0]-r.a[0],dz=bay?bay.dz:r.b[1]-r.a[1],len=Math.hypot(dx,dz),side=(i+pass)%2?1:-1,t=[.32,.68,.5][pass],isBike=!bay&&(i+pass)%3!==0;
+  if((isBike?motorcycles.length>=110:cars.length>=85)||(!bay&&!isBike&&r.width<5.5))continue;
+  const offset=bay?0:r.width/2+(isBike?2.1:2.6),x=bay?bay.x:r.a[0]+dx*t+dz/len*offset*side,z=bay?bay.z:r.a[1]+dz*t-dx/len*offset*side,radius=isBike?1.05:2.4;
   if(!clear(x,z,radius)||world.roadSurfaceAt(x,z)||world.surfaceAt?.(x,z)?.sidewalk)continue;
   // Hauteur : surface de route lissée, pas terrain brut
   const groundHeight=world.surfaceY(x,z);
-  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[(i+pass)%compactTemplates.length];
+  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[Math.abs(i+pass)%compactTemplates.length];
   const g=template.clone(true);
   g.position.set(x,groundHeight,z);
   const yaw=isBike?Math.atan2(dx,dz)+side*.45:-Math.atan2(dz,dx)+(side<0?Math.PI:0);
@@ -93,6 +95,19 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
    p.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
   });
  }
+ for(const [i,pair] of (world.boulevardWalks||[]).entries()){
+  const [a,b]=i%2?pair:[pair[1],pair[0]];
+  const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));
+  let free=true;
+  for(let j=0;j<=n;j++){
+   const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n;
+   if(world.roadSurfaceAt(x,z)||!clear(x,z,.42)){free=false;break;}
+  }
+  if(free){
+   walker(a,b,1300+i);
+   people.at(-1).g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  }
+ }
  if(trafficFocus?.sniWalk)sniWalkStarts(world.roadSegments,(x,z)=>sniWalkable(x,z)&&clear(x,z,.4)).forEach(({a,b},i)=>walker(a,b,i,true));
  for(let i=0;i<roads.length&&people.length<100;i++){const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),nx=dz/len,nz=-dx/len,offset=(r.width/2+.4)*(i%2?1:-1),a=[r.a[0]+dx*.2+nx*offset,r.a[1]+dz*.2+nz*offset],b=[r.a[0]+dx*.8+nx*offset,r.a[1]+dz*.8+nz*offset];if(Array.from({length:9},(_,k)=>[a[0]+(b[0]-a[0])*k/8,a[1]+(b[1]-a[1])*k/8]).some(p=>!clear(...p,.4)||world.roadSurfaceAt(...p)))continue; walker(a,b,i);}
  // Staff remain at their commercial activity rather than pacing in front of it.
@@ -121,7 +136,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  fauna.update(pos,range,dt,paused);traffic.update(dt,pos,range,paused,minute,people.filter(p=>p.g.visible),(p,at)=>{
   let node=-1,dist=5;for(let i=0;i<walkGraph.nodes.length;i++){const n=walkGraph.nodes[i],d=Math.hypot(n[0]-at.x,n[1]-at.z);if(d<dist&&!walkers[i>>1].officeLocal&&!walkers[i>>1].sniLocal&&walkGraph.edges[i].length&&!world.blocked(...n,.35)&&!world.roadSurfaceAt(...n)){node=i;dist=d;}}
   if(node<0)return false;const next=walkGraph.edges[node][0].to;p.node=node;p.next=next;p.a=walkGraph.nodes[node];p.b=walkGraph.nodes[next];p.len=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1]);p.travel=0;p.dir=1;p.pause=1;p.route=[];p.arrived=false;p.inTaxi=false;p.taxiWaiting=0;p.taxiCooldown=90;p.g.position.set(p.a[0],world.surfaceY(...p.a),p.a[1]);return true;
- });
+ },view);
  budgetTime+=dt;if(budgetTime>.5||view!==previousView){budgetTime=0;previousView=view;const limit=range<=240?18:40;people.sort((a,b)=>a.g.position.distanceToSquared(view)-b.g.position.distanceToSquared(view));
  let active=0,visitors=0;
  for(const p of people){
@@ -134,6 +149,6 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  if(moving){p.travel=next;p.g.position.set(x,world.surfaceY(x,z),z);const target=Math.atan2((p.b[0]-p.a[0])*p.dir,(p.b[1]-p.a[1])*p.dir);p.g.rotation.y+=Math.atan2(Math.sin(target-p.g.rotation.y),Math.cos(target-p.g.rotation.y))*Math.min(1,dt*6);}else if(!p.pause&&Math.hypot(x-pos.x,z-pos.z)>1.2){p.dir*=-1;p.route=[];p.arrived=false;p.pause=1;}
  if(p.travel>=p.len||p.travel<0){const arrived=p.travel>=p.len?p.next:p.node;const prev=arrived===p.next?p.node:p.next;if(!p.route.length&&!p.arrived){const targets=p.activity==='home'||p.activity==='homeward'?[{x:walkGraph.nodes[p.homeNode][0],z:walkGraph.nodes[p.homeNode][1],name:'Point de retour'}]:p.activity==='school'?destinations.filter(s=>s.kind==='school'||s.kind==='institute'):p.activity==='meal'?(streetLife?.sites||[]).filter(s=>['food','breakfast','grill','plantain'].includes(s.type)&&shopOpen(s.type,minute)):['work','shopping'].includes(p.activity)?(streetLife?.sites||[]).filter(s=>shopOpen(s.type,minute)):[];const plan=routeToActivity(walkGraph,arrived,targets,p.activity==='home'||p.activity==='homeward'?.01:35);if(plan){p.route=plan.nodes;p.arrived=plan.goal===arrived;p.destination=plan.target;}}
  const next=p.route.length?p.route.shift():p.arrived?null:chooseWalkNext(walkGraph,arrived,prev,p.seed,minute);if(next!==null){p.node=arrived;p.next=next;p.a=walkGraph.nodes[arrived];p.b=walkGraph.nodes[next];p.len=Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1]);p.travel=0;p.dir=1;}else if(p.arrived){p.atHome=p.activity==='home';p.pause=5;p.travel=Math.max(0,Math.min(p.len,p.travel));}else{p.travel=Math.max(0,Math.min(p.len,p.travel));p.dir*=-1;}p.pause=p.activity==='meal'?3:1.2;moving=false;}
- const mode=moving?'walk':'idle';if(p.procedural){p.procedural.animate(p.phase,moving);p.mode=mode;}else{if(p.mode!==mode){const from=p[p.mode],to=p[mode];to.reset().play();from.crossFadeTo(to,.3,false);p.mode=mode;}p.mixer.update(dt);}}
- for(const c of parked)c.visible=c.position.distanceTo(pos)<Math.min(range,180);}};
+ const mode=moving?'walk':'idle';if(p.procedural){p.procedural.animate(p.phase,moving,'walk',p.agent.pace);p.mode=mode;}else{if(p.mode!==mode){const from=p[p.mode],to=p[mode];to.reset().play();from.crossFadeTo(to,.3,false);p.mode=mode;}p.mixer.update(dt);}}
+ for(const c of parked)c.visible=c.position.distanceTo(view)<Math.min(range,180);}};
 }

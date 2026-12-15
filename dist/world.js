@@ -1,3 +1,4 @@
+import {grandstandPlan,buildTribune,buildPavilion} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
 import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
 import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
@@ -170,6 +171,9 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   const foundationBottom=baseY-foundation.depth;
   if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
+  if(options.boulevardMai&&String(b.id)==='192838372'&&p.length===14){buildPavilion(building,add);continue;}
+  const stand=options.boulevardMai&&grandstandPlan(b);
+  if(stand){buildTribune(building,stand,add);continue;}
   if(cathedral){
    building.visualStatus='poste-cathedrale';
    const clear=(x,z,r)=>[[-r,-r],[-r,r],[r,r],[r,-r],[0,0]].every(([u,v])=>{

@@ -1,0 +1,80 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {register} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {sectorRoute,routeEntry,tunnelAt,tunnelExit} from '../dist/north-route.js';
+import {createElevationSampler,streetElevation} from '../dist/elevation.js';
+import {gaitPose,stride} from '../dist/gait.js';
+register('./three-vendor-loader.mjs',import.meta.url);
+const {grandstandPlan,boulevardEdges}=await import('../dist/boulevard-mai.js');
+const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
+const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
+const axis=read('axe-nord'),catalog=read('sectors/index').sectors;
+function local(id){
+ const data=read('sectors/'+id+'/yaounde-world');
+ const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
+ return {data,world:{roadSegments:roads,roadSurfaceAt:(x,z)=>roads.find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
+  blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points))}};
+}
+test('north route has overlapping mapped sectors and two-sided coverage',()=>{
+ assert.ok(axis.meters>9500&&axis.meters<10500);
+ for(const stop of axis.stops){
+  const {id,m}=stop,{data,world}=local(id);
+  const spec=catalog.find(s=>s.id===id);
+  assert.deepEqual(data.origin,spec.origin);
+  const tile=sectorRoute(axis,id,spec.origin);
+  const terrain=streetElevation(createElevationSampler(read('sectors/'+id+'/elevation-srtm30m')));
+  for(const [x,z,d] of tile.points){
+   if(Math.abs(d-m)>500)continue;
+   assert.ok(Math.max(Math.abs(x),Math.abs(z))<640);
+   assert.ok(Number.isFinite(terrain.groundY(x,z)));
+   if(d<2440||d>2535)assert.ok(world.roadSurfaceAt(x,z),id+' '+d);
+  }
+  if(tile.previous){
+   for(const at of [m,(m+tile.previous.m)/2]){
+    const p=routeEntry(tile,world,at);
+    assert.ok(p&&!world.blocked(p.x,p.z)&&!world.roadSurfaceAt(p.x,p.z),id+' '+at);
+   }
+  }
+  const banks=[0,0];
+  for(const b of data.buildings){
+   const [x,z]=b.points[0];
+   let dist=80,sign;
+   for(let i=1;i<tile.points.length;i++){
+    const [u,v]=tile.points[i-1],[a,c]=tile.points[i];
+    const d=segmentDistance(x,z,tile.points[i-1],tile.points[i]);
+    if(d<dist){dist=d;sign=(a-u)*(z-v)-(c-v)*(x-u)>0?1:0;}
+   }
+   if(sign!==undefined)banks[sign]++;
+  }
+  assert.ok(banks.every(n=>n>0),id);
+ }
+});
+test('tunnel portals have safe walking and driving exits in both directions',()=>{
+ const id='axe-nord-03',{world,data}=local(id);
+ for(const [lon,lat] of [[11.5163881,3.8807569],[11.5166547,3.8816673]]){
+  const p=tunnelAt(id,data.origin,{x:(lon-data.origin[0])*111070,z:(data.origin[1]-lat)*111320});
+  assert.ok(p);
+  for(const car of [false,true]){
+   assert.ok(tunnelExit(p,car,world,()=>false));
+   assert.equal(tunnelExit(p,car,world,()=>true),null);
+  }
+ }
+});
+test('three mapped stands and painted edges on both carriageways',()=>{
+ const {world,data}=local('poste-centrale');
+ const stands=data.buildings.map(grandstandPlan).filter(Boolean);
+ assert.equal(stands.length,3);
+ assert.equal(stands.filter(s=>s.official).length,1);
+ const edges=boulevardEdges(world);
+ for(const side of ['left','right'])assert.ok(edges.filter(e=>e.side===side).length>65);
+});
+test('gait cycles close smoothly and distinguish running from walking',()=>{
+ for(const run of [0,1]){
+  const a=gaitPose(.9999,run),b=gaitPose(.0001,run);
+  assert.ok(a.every((v,i)=>Math.abs(v-b[i])<.01));
+  for(let i=0;i<100;i++)assert.ok(gaitPose(i/100,run)[1]>0);
+ }
+ assert.ok(stride(4.65)>stride(1.75));
+ assert.ok(gaitPose(.66,1)[1]>gaitPose(.66,0)[1]);
+});
