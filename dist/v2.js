@@ -15,7 +15,7 @@ import {addResidenceFountain,residenceFountainCamera} from './poste-residence-fo
 import {addResidencePool,residencePoolCamera} from './poste-residence-pool.js';
 import {addResidenceCourt,residenceCourtCamera} from './poste-residence-court.js';
 import {residenceMaterials,residenceCamera,residencePortalCamera} from './poste-residences.js';
-import {addEmergenceParvis,addEmergenceTerrace,emergenceTerraceCamera,emergenceMosaicPlan,emergenceMosaicCamera,emergenceMosaicBlocked,addEmergenceMosaic,addEmergenceStreetApron,planEmergenceFrontage,addEmergenceFrontage,emergenceFrontageBlocks,emergenceFrontageCamera,planEmergenceFlight,emergenceFlightBlocks,addEmergenceFlight,planEmergenceBasin,emergenceBasinBlocks,addEmergenceBasin,emergenceBasinCamera} from './poste-emergence-parvis.js';
+import {addEmergenceParvis,addEmergenceTerrace,emergenceTerraceCamera,emergenceMosaicPlan,emergenceMosaicCamera,emergenceMosaicBlocked,addEmergenceMosaic,addEmergenceStreetApron,addEmergenceWingFloor,planEmergenceFrontage,addEmergenceFrontage,emergenceFrontageBlocks,emergenceFrontageCamera,planEmergenceFlight,emergenceFlightBlocks,addEmergenceFlight,planEmergenceBasin,emergenceBasinBlocks,addEmergenceBasin,emergenceBasinCamera} from './poste-emergence-parvis.js';
 import {addMerinaCorner,merinaCornerCamera} from './poste-merina-corner.js';
 import {addMerinaLink,merinaStreetCamera} from './poste-merina-link.js';
 import {addMerinaApron} from './poste-merina-apron.js';
@@ -901,6 +901,8 @@ async function init(){
      $('scene').dataset.emergenceFrontage=JSON.stringify([frontage.fence.length,frontage.paving.length]);
      if(window.__quartierDebug)window.__quartierDebug.emergenceFrontage=frontage;
     }
+    const wingFloor=addEmergenceWingFloor(scene,world,photoParams.get('sol-colonnade-emergence')!=='avant');
+    $('scene').dataset.emergenceWingFloor=String(wingFloor.length);
     if(photoParams.get('vue')==='parvis-bas-emergence'){
      const f=emergenceMosaicCamera(world,mosaic);
      if(f)posteFrame={...f,targetX:113,targetZ:-9,rise:1.75,fov:41};

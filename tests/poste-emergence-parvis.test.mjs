@@ -142,3 +142,17 @@ test('the Émergence frontage adds separate walkway and fence runs without cover
  assert.deepEqual(planEmergenceFrontage({...clear,buildings:[]}),{fence:[],paving:[]});
  assert.deepEqual(planEmergenceFrontage({...clear,surfaceAt:()=>true}),{fence:[],paving:[]});
 });
+
+test('the Émergence wing hardstand stays on the visible corner and yields to roads and stairs',async()=>{
+ const {planEmergenceWingFloor}=await import('../dist/poste-emergence-parvis.js');
+ const curb=(x,z)=>z>-32&&x<89, steps=(x,z)=>x>101&&z>-34;
+ const w={...world,blocked:steps,roadSurfaceAt:curb,surfaceAt:curb};
+ const plan=planEmergenceWingFloor(w);
+ assert.ok(plan.reduce((total,t)=>total+area(t),0)>90);
+ for(const pts of plan)for(const [x,z] of pts){
+  assert.ok(x>=81&&x<=111&&z>=-53&&z<=-27);
+  assert.ok(!curb(x,z)&&!steps(x,z));
+ }
+ assert.deepEqual(planEmergenceWingFloor({...w,surfaceY:()=>.12}),[]);
+ assert.deepEqual(planEmergenceWingFloor({...w,buildings:[]}),[]);
+});
