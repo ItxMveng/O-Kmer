@@ -1,3 +1,4 @@
+import {FacadeBuffer} from './facade-buffer.js';
 import {melenCanopy,melenShop} from './west-road.js';
 import {grandstandPlan,buildTribune,buildPavilion} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
@@ -78,20 +79,35 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   if(!chunks.has(key)){const group=new T.Group();scene.add(group);chunks.set(key,{group,x:(Math.floor(x/size)+.5)*size,z:(Math.floor(z/size)+.5)*size,buckets:new Map()});}
   return chunks.get(key);
  }
- function add(geo,material,x,z){const bucket=chunkFor(x,z).buckets;if(!bucket.has(material))bucket.set(material,[]);const flat=geo.index?geo.toNonIndexed():geo;bucket.get(material).push(flat);if(flat!==geo)geo.dispose();}
+ function bucketAt(material,x,z){
+  const bucket=chunkFor(x,z).buckets;
+  if(!bucket.has(material))bucket.set(material,[]);
+  return bucket.get(material);
+ }
+ function add(geo,material,x,z){
+  const flat=geo.index?geo.toNonIndexed():geo;bucketAt(material,x,z).push(flat);if(flat!==geo)geo.dispose();
+ }
+ function facadeAt(material,x,z,count){
+  const list=bucketAt(material,x,z);
+  let buffer=list.at(-1);
+  if(!(buffer instanceof FacadeBuffer)||buffer.count+count>1536){buffer=new FacadeBuffer();list.push(buffer);}
+  return buffer;
+ }
+ function flatPlane(w,h,x,y,z,angle,material,chunkX=x,chunkZ=z,u=1,v=1){
+  facadeAt(material,chunkX,chunkZ,6).push(w,h,x,y,z,angle,u,v);
+ }
  function wall(a,b,yBase,h,material){
-  const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<.1)return;
-  const geo=new T.PlaneGeometry(len,h);const uv=geo.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*len/3,uv.getY(i)*h/3);
-  geo.rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0]));
-  geo.translate((a[0]+b[0])/2,yBase+h/2,(a[1]+b[1])/2);
-  add(geo,material,(a[0]+b[0])/2,(a[1]+b[1])/2);
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.1)return;
+  const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  flatPlane(len,h,x,yBase+h/2,z,-Math.atan2(dz,dx),material,x,z,len/3,h/3);
  }
  function rect(w,h,d,x,y,z,material,angle=0){
  // Architectural protrusions must not extend into a mapped carriageway.
  if(y-groundY(x,z)<4.5){const samples=[[-1,-1],[-1,1],[1,-1],[1,1],[0,0],[-1,0],[1,0],[0,-1],[0,1]];if(samples.some(([u,v])=>{const px=x+u*w*.5*Math.cos(angle)+v*d*.5*Math.sin(angle),pz=z-u*w*.5*Math.sin(angle)+v*d*.5*Math.cos(angle),road=roadNearEntrance(px,pz);return road&&segmentDistance(px,pz,road.a,road.b)<road.width/2+.05;}))return;}
- const geo=new T.BoxGeometry(w,h,d);geo.rotateY(angle);geo.translate(x,y,z);add(geo,material,x,z);}
- function panel(w,h,x,y,z,material,angle,nx,nz,out,d){const geo=new T.PlaneGeometry(w,h);geo.rotateY(angle+(out<0?Math.PI:0));geo.translate(x+nx*out*d,y,z+nz*out*d);add(geo,material,x,z);}
+ facadeAt(material,x,z,36).box(w,h,d,x,y,z,angle);}
+ function panel(w,h,x,y,z,material,angle,nx,nz,out,d){
+  flatPlane(w,h,x+nx*out*d,y,z+nz*out*d,angle+(out<0?Math.PI:0),material,x,z);
+ }
 
  for(const [index,b] of data.buildings.entries()){
   const p=b.points,xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
@@ -696,7 +712,8 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
  const stepLookup=createSurfaceIndex(stepEntries);
  const surfaceLookup=createSurfaceIndex(surfaceEntries);
  for(const chunk of chunks.values()){
-  for(const [material,geos]of chunk.buckets){
+  for(const [material,parts]of chunk.buckets){
+   const geos=parts.map(part=>part instanceof FacadeBuffer?part.geometry():part);
    const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
    if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=!material.userData.noFacadeShadow&&material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=material!==materials.sniFin&&!material.userData.noFacadeShadow;chunk.group.add(mesh);}
   }
