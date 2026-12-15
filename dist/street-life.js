@@ -1,3 +1,4 @@
+import {alongWest} from './west-road.js';
 import {spatialOrder} from './sector-distribution.js';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import * as T from 'three';
@@ -113,10 +114,30 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
  const spread=spatialOrder(candidates,p=>[p.x,p.z],{cell:200,score});
  const priority=commercialAxis?spread.filter(p=>nearMarket(p.x,p.z)||score(p)<36)
   .sort((a,b)=>Number(nearMarket(b.x,b.z))-Number(nearMarket(a.x,a.z))).slice(0,22):[];
- for(const p of new Set([...priority,...spread])){
+ const roadside=alongWest(candidates,world.westRoute,p=>[p.x,p.z],24,p=>score(p)*.25);
+ for(const p of new Set([...roadside,...priority,...spread])){
   const key=`${Math.floor(p.x/90)},${Math.floor(p.z/90)}`,n=shopDensity.get(key)||0;if(n>=(nearMarket(p.x,p.z)?10:6))continue;shopDensity.set(key,n+1);
   if(total>=85)break;
-  const root=rootAt(p.x,p.z,p.angle),i=total++;stall(root,i);sites.push({x:p.x,z:p.z,angle:p.angle,type:i%12===5?'grill':i%12===11?'plantain':i%6===3?'mobile':i%12===6?'breakfast':i%6===0?'food':i%6===1?'tailor':i%6===2?'barber':'hardware'});addObstacle(p.x,p.z,1.55);
+  const root=rootAt(p.x,p.z,p.angle),i=total++;stall(root,i);
+  if(world.westRoute&&nearMarket(p.x,p.z)&&(i%6===1||i%6===4)){
+   // A second fabric awning and a tiered display on the back of the stand.
+   // The poles and racks stay inside its existing collision footprint.
+   const shade=cloth[(i+2)%cloth.length];
+   cylinder(root,.035,.035,2.38,.68,1.19,-.55,metal);
+   cylinder(root,.09,1.26,.44,.68,2.5,-.55,shade,12);
+   cylinder(root,1.26,1.26,.12,.68,2.22,-.55,shade,12);
+   for(const x of [-1.04,-.26])rod(root,[x,0,-.52],[x,1.83,-.52],.025,metal);
+   for(let j=0;j<5;j++){
+    const y=.42+j*.31;
+    box(root,.88,.04,.39,-.65,y,-.52,wood);
+    for(let k=0;k<4;k++){
+     const g=new T.SphereGeometry(1,8,5);g.scale(.073,.067,.153);
+     g.translate(-.95+k*.20,y+.064,-.5);
+     geometry(g,cloth[(i+j+Math.floor(k/2))%cloth.length],root.x,root.z,root.matrix);
+    }
+   }
+  }
+  sites.push({x:p.x,z:p.z,angle:p.angle,type:i%12===5?'grill':i%12===11?'plantain':i%6===3?'mobile':i%12===6?'breakfast':i%6===0?'food':i%6===1?'tailor':i%6===2?'barber':'hardware'});addObstacle(p.x,p.z,1.55);
   if(i%6===4&&world.blocked(p.x,p.z,1)===false)detail(root,2,1.1,-.4);
   
  }

@@ -1,3 +1,4 @@
+import {alongWest} from './west-road.js';
 import {officeWalks,officeGroups} from './poste-street.js';
 import {officeFrontPlan} from './poste-office.js';
 import {sniOutfit} from './poste-sni-wardrobe.js';
@@ -19,7 +20,9 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const prepare=o=>o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material){m.material.envMapIntensity=.3;}}});
  function normalizeContact(group){group.updateMatrixWorld(true);const box=new T.Box3().setFromObject(group),center=box.getCenter(new T.Vector3());for(const child of group.children){child.position.x-=center.x;child.position.z-=center.z;child.position.y-=box.min.y;}group.updateMatrixWorld(true);}
  const roadCandidates=world.roadSegments.flatMap(r=>{const n=Math.max(1,Math.ceil(Math.hypot(r.b[0]-r.a[0],r.b[1]-r.a[1])/40));return Array.from({length:n},(_,i)=>({...r,a:r.a.map((v,k)=>v+(r.b[k]-v)*i/n),b:r.a.map((v,k)=>v+(r.b[k]-v)*(i+1)/n)}));}).filter(r=>r.width>=4&&Math.hypot(r.b[0]-r.a[0],r.b[1]-r.a[1])>18).filter(r=>Math.abs((r.a[0]+r.b[0])/2)<620&&Math.abs((r.a[1]+r.b[1])/2)<620);
- const roads=spatialOrder(roadCandidates,r=>[(r.a[0]+r.b[0])/2,(r.a[1]+r.b[1])/2],{cell:200});
+ const midpoint=r=>[(r.a[0]+r.b[0])/2,(r.a[1]+r.b[1])/2];
+ const routeRoads=alongWest(roadCandidates,world.westRoute,midpoint,24);
+ const roads=[...new Set([...routeRoads,...spatialOrder(roadCandidates,midpoint,{cell:200})])];
  const utilityTemplates=Array.from({length:6},(_,i)=>realVehicle(i,true,assets.bike));
  const compactTemplates=Array.from({length:15},(_,i)=>realVehicle(i,false,assets.car,{parked:true}));
  for(const t of [...utilityTemplates,...compactTemplates])normalizeContact(t);
@@ -28,6 +31,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
  // Several passes cover the road network before adding extra parked vehicles locally.
  const bays=(world.boulevardParking||[]).filter((_,i,a)=>Math.floor((i+1)*22/a.length)>Math.floor(i*22/a.length));
+ bays.push(...(world.stationParking||[]));
  for(let pass=0;pass<3;pass++)for(let i=pass?0:-bays.length;i<roads.length;i++){
   const bay=i<0?bays[-i-1]:null;
   const r=roads[i],dx=bay?bay.dx:r.b[0]-r.a[0],dz=bay?bay.dz:r.b[1]-r.a[1],len=Math.hypot(dx,dz),side=(i+pass)%2?1:-1,t=[.32,.68,.5][pass],isBike=!bay&&(i+pass)%3!==0;
@@ -36,7 +40,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
   if(!clear(x,z,radius)||world.roadSurfaceAt(x,z)||world.surfaceAt?.(x,z)?.sidewalk)continue;
   // Hauteur : surface de route lissée, pas terrain brut
   const groundHeight=world.surfaceY(x,z);
-  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[Math.abs(i+pass)%compactTemplates.length];
+  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[bay?.taxi?0:Math.abs(i+pass)%compactTemplates.length];
   const g=template.clone(true);
   g.position.set(x,groundHeight,z);
   const yaw=isBike?Math.atan2(dx,dz)+side*.45:-Math.atan2(dz,dx)+(side<0?Math.PI:0);

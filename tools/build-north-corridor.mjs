@@ -8,7 +8,7 @@ const cache=process.argv[2]||'..';
 const read=f=>JSON.parse(fs.readFileSync(path.join(cache,f)));
 const root='dist/data/sectors/',index=JSON.parse(fs.readFileSync(root+'index.json'));
 const axis=process.argv[3]||'nord';
-const file={nord:'axis-direct',sud:'south-direct',est:'east-route'}[axis];
+const file={nord:'axis-direct',sud:'south-direct',est:'east-route',ouest:'west-route'}[axis];
 if(!file)throw Error('Unknown direction');
 const north=axis==='nord',count=north?11:12,spacing=north?850:820;
 const route=read(file+'.json').routes[0],line=route.geometry.coordinates;

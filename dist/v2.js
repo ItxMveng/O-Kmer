@@ -1,4 +1,5 @@
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
+import {stationApron,westLabels} from './west-road.js';
 import {stride,walkingMotion} from './gait.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
 let northRoute,departures=[];
@@ -588,7 +589,7 @@ function setupSectorUI(paths){
   if(!stop.m){
    $('northNext').hidden=true;
    for(const {axis,next} of departures){
-    const [button,label]=({nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
+    const [button,label]=({ouest:['westNext','Ouest · Melen et Nkolbisson'],nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
     link(button,next,next.m/2,label);
    }
   }else $('routeTitle').textContent=currentSector.name;
@@ -628,7 +629,7 @@ async function init(requestedModel){
   const paths=sectorPaths(sectorId);
   const json=async (url,message)=>{const response=await fetch(url);if(!response.ok)throw Error(message);return response.json();};
   const textureLoader=new T.TextureLoader();
-  const axes=['nord','sud','est'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
+  const axes=['nord','sud','est','ouest'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
   const routeData=Promise.all(axes.map(async axis=>{
    const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
    return route&&sectorRoute(route,sectorId,currentSector.origin);
@@ -753,7 +754,7 @@ async function init(requestedModel){
   const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  const boulevard=artEnabled||sectorId==="axe-nord-01";
+  const boulevard=artEnabled||sectorId==="axe-nord-01"||sectorId==="axe-ouest-01";
   world=buildWorld(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)});
   if(artEnabled&&photoParams.get('sol-ptt')!=='avant')finishPosteStreets(world.roadSegments,materials,groundMaterial);
   if(boulevard)addBoulevard(scene,world);
@@ -763,6 +764,7 @@ async function init(requestedModel){
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
+  if(northRoute?.axis==='ouest')stationApron(scene,world,sidewalkTex);
   if(boulevard)world.boulevardParking=boulevardApron(scene,world,sidewalkTex);
   if(artEnabled){
    const showLeclerc=photoParams.get('monument-leclerc')!=='avant';
@@ -877,6 +879,10 @@ async function init(requestedModel){
   const start=routeStart||pilotStart||safeRoadPoint(...target);if(!start)throw Error('Aucun point de départ accessible');
   spawn.set(start.x,world.surfaceY(start.x,start.z),start.z);position.copy(spawn);
   defaultSpawnYaw=start.yaw??Math.atan2(-(start.r.b[0]-start.r.a[0]),-(start.r.b[1]-start.r.a[1]));
+  if(sectorId==='axe-ouest-05'&&stepM===4395){
+   const station=data.places.find(p=>p.tags.name==='Total Melen');
+   if(station)defaultSpawnYaw=Math.atan2(start.x-station.point[0],start.z-station.point[1]);
+  }
   yaw=defaultSpawnYaw;
   if(stepParam!==null){
    const clean=new URL(location.href);clean.searchParams.delete('etape');history.replaceState(null,'',clean);
@@ -899,8 +905,9 @@ async function init(requestedModel){
   await addTrees(notGenericPlanting);
   groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
   const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
+  if(northRoute?.axis==="ouest")world.westRoute=northRoute;
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
-   commercialAxis:/^axe-(sud|est)-/.test(sectorId),
+   commercialAxis:/^axe-(sud|est|ouest)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
   });
@@ -1209,6 +1216,7 @@ function drawMap(canvas,full=false){
  }
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-cx,-cz);
  if(northRoute&&(full||sectorId!=='poste-centrale'))for(const route of departures)paintRoute(ctx,route,scale,full);
+ if(full&&northRoute?.axis==='ouest')westLabels(ctx,data.places,scale);
  for(const hub of hubs){
   ctx.fillStyle=state.active?.to===hub.id?'#92df9a':'#edc36a';
   ctx.beginPath();ctx.arc(hub.x,hub.z,full?9:4,0,Math.PI*2);ctx.fill();

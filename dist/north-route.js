@@ -9,7 +9,7 @@ export function sectorRoute(route,id,origin){
 
 export function paintRoute(ctx,route,scale,full=false){
  ctx.save();
- ctx.lineWidth=3/scale;ctx.lineJoin='round';ctx.strokeStyle=({sud:'#ff9b59',est:'#c5a4ff'})[route.axis]||'#58cef3';
+ ctx.lineWidth=3/scale;ctx.lineJoin='round';ctx.strokeStyle=({sud:'#ff9b59',est:'#c5a4ff',ouest:'#75ed9e'})[route.axis]||'#58cef3';
  const portals=[];
  ctx.beginPath();
  for(const [x,z,m] of route.points){

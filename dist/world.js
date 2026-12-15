@@ -1,3 +1,4 @@
+import {melenCanopy} from './west-road.js';
 import {grandstandPlan,buildTribune,buildPavilion} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
 import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
@@ -169,6 +170,9 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
   }
   const splitEmergence=options.posteEmergenceGrounded&&bronze?.length===3;
   const foundationBottom=baseY-foundation.depth;
+  if(String(b.id)==='410258797'&&p.length===5&&b.tags.building==='roof'){
+   melenCanopy(building,groundY,add,registerSolid);continue;
+  }
   if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
   if(options.boulevardMai&&String(b.id)==='192838372'&&p.length===14){buildPavilion(building,add);continue;}
