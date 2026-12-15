@@ -37,7 +37,15 @@ export function caaCornerRibbon(){
  }))};
 }
 
-export function addCaaFront(scene,plan,m,{cornerRibbon=true}={}){
+// The angled lookout has pale uprights at the folds and dark slim joints
+// within each glazed face (November 2026 street view and Cameroon Tribune).
+export function caaLookoutGrid(height,enabled=true){
+ if(!Number.isFinite(height)||height<=.25)return null;
+ return {verticals:enabled?[-.375,-.25,-.125,0,.125,.25,.375]:[-.25,0,.25],
+  rows:enabled?[.24,.49,.74]:[],postWidth:enabled?.16:0};
+}
+
+export function addCaaFront(scene,plan,m,{cornerRibbon=true,lookoutGrid=true}={}){
  if(!plan)return null;
  const root=new T.Group();root.position.set(plan.x,plan.y,plan.z);root.rotation.y=Math.atan2(plan.nx,plan.nz);scene.add(root);
  const boxGeo=new T.BoxGeometry(1,1,1),glass=new T.MeshStandardMaterial({color:'#315a6d',roughness:.36,metalness:.15});
@@ -76,14 +84,18 @@ export function addCaaFront(scene,plan,m,{cornerRibbon=true}={}){
  tier(3.75,3.75,3.28,3.47,m.caaStone);
  // Follow the eight faces of the glass, instead of laying a flat stripe across the silhouette.
  const span=2*4.41*Math.sin(Math.PI/8),apothem=4.41*Math.cos(Math.PI/8);
+ const grid=caaLookoutGrid(H,lookoutGrid),glazingJoint=new T.MeshStandardMaterial({color:'#244957',roughness:.65});
  for(let i=0;i<8;i++){
   const a=i*Math.PI/4+Math.PI/4,nx=Math.sin(a),nz=Math.cos(a);
-  for(const u of [-.25,0,.25]){
-   const mullion=new T.Mesh(boxGeo,seam);
-   mullion.scale.set(.045,H-.18,.055);
-   mullion.position.set(nx*(apothem+.014)+nz*u*span,B+H*.5,nz*(apothem+.014)-nx*u*span);
-   mullion.rotation.y=a;root.add(mullion);
-  }
+  const piece=(u,y,width,height,material)=>{
+   const q=new T.Mesh(boxGeo,material),d=apothem+.019;
+   q.scale.set(width,height,.05);
+   q.position.set(nx*d+nz*u*span,y,nz*d-nx*u*span);
+   q.rotation.y=a;root.add(q);
+  };
+  for(const u of grid.verticals)piece(u,B+H*.5,lookoutGrid?.026:.045,H-.18,lookoutGrid?glazingJoint:seam);
+  for(const row of grid.rows)piece(0,B+H*row,span-.02,.029,glazingJoint);
+  if(grid.postWidth)for(const edge of [-1,1])piece(edge*(.5-grid.postWidth/(2*span)),B+H*.51,grid.postWidth,H-.09,m.caaStone);
  }
  for(const h of [6.4,8.8,11.2,13.6,16.0]){
   const rad=3.54-(h-4)/(B-4)*.26;
@@ -95,5 +107,5 @@ export function addCaaFront(scene,plan,m,{cornerRibbon=true}={}){
  box(0,2.77,.36,9.95,.42,4.95,m.caaStone);
  box(0,1.80,.58,9.3,1.55,3.84,m.caaGround);
  for(const x of [-3.88,-1.98,0,1.98,3.88])box(x,1.75,2.52,.11,1.58,.12,seam);
- return {crownTop:C,roof:plan.h,glazedFaces:8,cornerRibbonCells:cornerRibbon?ribbon.faces.length*4:0};
+ return {crownTop:C,roof:plan.h,glazedFaces:8,lookoutRows:grid.rows.length,cornerRibbonCells:cornerRibbon?ribbon.faces.length*4:0};
 }
