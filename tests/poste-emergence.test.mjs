@@ -73,3 +73,17 @@ test('the deep copper-window frame is confined to the two observed low-wing face
   assert.ok(hood.w>13&&hood.h<.1);
  }
 });
+
+test('the open visual colonnade is formed only on the two documented faces and bears on local ground',async()=>{
+ const {emergenceColonnadePlan}=await import('../dist/poste-emergence.js');
+ const ground=(x,z)=>12+x*.02+z*.01;
+ const plans=emergenceVolumes(wing).flatMap(v=>v.points.slice(1).map((b,i)=>emergenceColonnadePlan(wing.id,v.height,v.points[i],b,15.8,ground))).filter(Boolean);
+ assert.deepEqual(plans.map(p=>[p.side,p.posts.length]),[['place',5],['ouest',4]]);
+ for(const p of plans){
+  assert.ok(p.depth>2&&p.depth<3);
+  assert.ok(p.posts.every(o=>o.u>0&&o.u<p.len&&p.ceiling>o.bottom+2.7));
+ }
+ const [a,b]=emergenceVolumes(wing)[0].points.slice(2,4);
+ assert.equal(emergenceColonnadePlan(wing.id,15.8,a,b,15.8,()=>19),null);
+ assert.equal(emergenceColonnadePlan(wing.id,15.8,a,b,15.8,()=>NaN),null);
+});

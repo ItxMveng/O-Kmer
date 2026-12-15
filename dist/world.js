@@ -8,7 +8,7 @@ import {isSniCarriageway} from './poste-sni-street.js';
 import {sniPlan,sniPanelPlan,sniTowerFinish} from './poste-sni.js';
 import {planCathedralStairs,buildCathedralStairs,stairTriangleHeight,POSTE_CATHEDRAL_STAIR_WAY} from './poste-cathedral-stairs.js';
 import {cathedralPlan,buildPosteCathedral,cathedralWestWallPlan,buildCathedralWestWall} from './poste-cathedral.js';
-import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum} from './poste-emergence.js';
+import {emergenceVolumes,bronzeBands,emergencePodiumPlan,emergenceWingFramePlan,emergenceLowVolumeDatum,emergenceColonnadePlan} from './poste-emergence.js';
 import {officeFrontPlan,addOfficeFront,officePerronRails,buildOfficePerronRails,POSTE_OFFICE_HEIGHT} from './poste-office.js';
 import {posteHorizonHeight} from './poste-details.js';
 import {posteFacade,facadeModules} from './poste-facades.js';
@@ -352,20 +352,37 @@ export function buildWorld(scene,data,materials,onProgress,options={}){
       const samples=footprintTriangles(q).flatMap(t=>terrainPieces(t,extent,gridSize)).flat();
       visualBase=emergenceLowVolumeDatum(b.id,v.height,baseY,Math.max(...(samples.length?samples:q).map(p=>groundY(...p))));
      }
-     addFoundation(q,visualBase,foundationBottom);
+     if(!(options.posteEmergenceColonnade&&options.posteEmergencePodium&&v===bronze[0]))addFoundation(q,visualBase,foundationBottom);
     }
     const roof=new T.ShapeGeometry(new T.Shape(q.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
     roof.rotateX(-Math.PI/2);roof.translate(0,visualBase+v.height,0);add(roof,materials.emergenceCrown,cx,cz);
     for(let i=0;i<q.length-1;i++){
      const a=q[i],e=q[i+1],dx=e[0]-a[0],dz=e[1]-a[1],len=Math.hypot(dx,dz);
-     wall(a,e,visualBase,v.height,materials.emergenceConcrete);
+     const replacePlinth=options.posteEmergenceColonnade&&options.posteEmergencePodium&&splitEmergence&&v===bronze[0];
+     const colonnade=replacePlinth?emergenceColonnadePlan(b.id,v.height,a,e,visualBase,groundY):null;
+     const wallBase=colonnade?colonnade.ceiling:replacePlinth?foundationBottom:visualBase;
+     wall(a,e,wallBase,visualBase+v.height-wallBase,materials.emergenceConcrete);
      if(len<2.1)continue;
      const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
      const mx=(a[0]+e[0])/2,mz=(a[1]+e[1])/2,out=insidePolygon(mx+nx*.2,mz+nz*.2,q)?-1:1;
      const place=(w,h,u,y,mat,depth)=>panel(w,h,a[0]+dx*u/len,visualBase+y,a[1]+dz*u/len,mat,angle,nx,nz,out,depth);
      const sunSide=nx*out<-.25;
      const arcade=options.posteEmergencePodium?emergencePodiumPlan(b.id,v.height,a,e):null;
-     if(arcade){
+     if(colonnade){
+      const m=materials,deck=colonnade.ceiling,depth=colonnade.depth;
+      const pos=(u,o=0)=>[a[0]+dx*u/len+nx*out*o,a[1]+dz*u/len+nz*out*o];
+      const box=(w,h,d,u,y,o,mat)=>{const [x,z]=pos(u,o);rect(w,h,d,x,y,z,mat,angle);};
+      const rearA=pos(0,-depth),rearB=pos(len,-depth);
+      const under=Math.min(foundationBottom,groundY(...rearA)-.08,groundY(...rearB)-.08);
+      wall(rearA,rearB,under,deck-under,m.emergenceConcrete);
+      box(len,.43,depth,len/2,deck+.215,-depth/2,m.emergencePodiumBeam);
+      box(len,.47,.42,len/2,deck+.095,.11,m.emergencePodiumBeam);
+      for(const {u,bottom,width} of colonnade.posts){
+       box(width,deck-bottom,.46,u,(bottom+deck)*.5,-.05,m.emergencePodiumPier);
+       box(width+.11,.13,.55,u,deck-.09,-.05,m.emergencePodiumBeam);
+      }
+      building.emergenceOpenFaces=(building.emergenceOpenFaces??0)+1;
+     }else if(arcade){
       // A recessed-looking arcade; the rear skin and mapped building collision stay intact.
       const m=materials, beamY=4.47;
       const box=(w,h,depth,u,y,offset,mat)=>rect(w,h,depth,a[0]+dx*u/len+nx*out*offset,visualBase+y,a[1]+dz*u/len+nz*out*offset,mat,angle);
