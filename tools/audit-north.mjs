@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {sectorRoute} from '../dist/north-route.js';
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
-const axis=read('axe-nord'), nearest=new Map();
+const axis=read('axe-'+(process.argv[2]||'nord')), nearest=new Map();
 for(const {id} of axis.stops){
  const data=read('sectors/'+id+'/yaounde-world');
  const {points}=sectorRoute(axis,id,data.origin);
@@ -22,6 +22,6 @@ for(const {id} of axis.stops){
  }
 }
 const rows=Array.from({length:Math.ceil(axis.meters/1000)},()=>[0,0]);
-for(const {m,side} of nearest.values())rows[Math.floor(m*axis.meters/axis.points.at(-1)[2]/1000)][side]++;
+for(const {m,side} of nearest.values())rows[Math.min(rows.length-1,Math.floor(m*axis.meters/axis.points.at(-1)[2]/1000))][side]++;
 console.log('| km | gauche | droite |\n|---|---:|---:|');
 rows.forEach(([l,r],i)=>console.log('| '+i+' - '+Math.min(i+1,axis.meters/1000).toLocaleString('fr-FR',{maximumFractionDigits:2})+' | '+l+' | '+r+' |'));

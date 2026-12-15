@@ -10,7 +10,7 @@ function segmentDistanceLocal(x,z,a,b){
 }
 
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
-export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile}={}){
+export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
  const detailAssets=await Promise.all(['plastic-stacking-chair','patio-umbrella','tyre'].map(name=>new GLTFLoader().loadAsync('assets/'+name+'.glb')));
  const templates=detailAssets.map((asset,i)=>{
@@ -86,17 +86,19 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   cylinder(root,.22,.18,.45,1.8,.225,.5,i%2?blue:green);
  }
 
+ const markets=commercialAxis?mappedPlaces.filter(p=>p.tags.amenity==='marketplace'||/mvog.mbi/i.test(p.tags.name)&&/march/i.test(p.tags.name)):[];
+ const nearMarket=(x,z)=>markets.some(p=>Math.hypot(x-p.point[0],z-p.point[1])<135);
  const candidates=[];let total=0;
  for(const r of world.roadSegments){
   const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);if(len<14||r.width<3||len>180)continue;
   const nx=dz/len,nz=-dx/len;
-  for(let d=8;d<len;d+=23){
+  for(let d=8;d<len;d+=nearMarket(r.a[0]+dx*d/len,r.a[1]+dz*d/len)?10:23){
    const t=d/len;
    for(const side of [-1,1]){
     const x=r.a[0]+dx*t+nx*(r.width/2+3.1)*side,z=r.a[1]+dz*t+nz*(r.width/2+3.1)*side;
     if(Math.abs(x)>620||Math.abs(z)>620||world.blocked(x,z,2)||[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]].some(([dx,dz])=>world.roadSurfaceAt(x+dx,z+dz)||world.surfaceAt?.(x+dx,z+dz)?.sidewalk))continue;
     if(clearZones.some(p=>Math.hypot(p.x-x,p.z-z)<5))continue;
-    if(candidates.some(p=>Math.hypot(p.x-x,p.z-z)<12))continue;
+    if(candidates.some(p=>Math.hypot(p.x-x,p.z-z)<(nearMarket(x,z)?7:12)))continue;
     candidates.push({x,z,angle:Math.atan2(-nx*side,-nz*side),r});
    }
   }
@@ -106,8 +108,13 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
  const distanceToMarket=p=>Math.min(300,...marketPoints.map(q=>Math.hypot(p.x-q[0],p.z-q[1])));
  const score=p=>distanceToMarket(p);
  const shopDensity=new Map();
- for(const p of spatialOrder(candidates,p=>[p.x,p.z],{cell:200,score})){
-  const key=`${Math.floor(p.x/90)},${Math.floor(p.z/90)}`,n=shopDensity.get(key)||0;if(n>=6)continue;shopDensity.set(key,n+1);
+ // Keep the existing object budget. Reserve some sites by the mapped
+ // marketplace and shop fronts before distributing the rest across town.
+ const spread=spatialOrder(candidates,p=>[p.x,p.z],{cell:200,score});
+ const priority=commercialAxis?spread.filter(p=>nearMarket(p.x,p.z)||score(p)<36)
+  .sort((a,b)=>Number(nearMarket(b.x,b.z))-Number(nearMarket(a.x,a.z))).slice(0,22):[];
+ for(const p of new Set([...priority,...spread])){
+  const key=`${Math.floor(p.x/90)},${Math.floor(p.z/90)}`,n=shopDensity.get(key)||0;if(n>=(nearMarket(p.x,p.z)?10:6))continue;shopDensity.set(key,n+1);
   if(total>=85)break;
   const root=rootAt(p.x,p.z,p.angle),i=total++;stall(root,i);sites.push({x:p.x,z:p.z,angle:p.angle,type:i%12===5?'grill':i%12===11?'plantain':i%6===3?'mobile':i%12===6?'breakfast':i%6===0?'food':i%6===1?'tailor':i%6===2?'barber':'hardware'});addObstacle(p.x,p.z,1.55);
   if(i%6===4&&world.blocked(p.x,p.z,1)===false)detail(root,2,1.1,-.4);

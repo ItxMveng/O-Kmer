@@ -4,17 +4,17 @@ export function sectorRoute(route,id,origin){
  const stop=route.stops[i],east=111320*Math.cos(origin[1]*Math.PI/180);
  const points=route.points.map(([lon,lat,m])=>[(lon-origin[0])*east,(origin[1]-lat)*111320,m])
   .filter(p=>Math.abs(p[2]-stop.m)<1300);
- return {points,stop,previous:route.stops[i-1],next:route.stops[i+1]};
+ return {axis:route.stops[1].id.split("-")[1],points,stop,previous:route.stops[i-1],next:route.stops[i+1]};
 }
 
 export function paintRoute(ctx,route,scale,full=false){
  ctx.save();
- ctx.lineWidth=3/scale;ctx.lineJoin='round';ctx.strokeStyle='#58cef3';
+ ctx.lineWidth=3/scale;ctx.lineJoin='round';ctx.strokeStyle=({sud:'#ff9b59',est:'#c5a4ff'})[route.axis]||'#58cef3';
  const portals=[];
  ctx.beginPath();
  for(const [x,z,m] of route.points){
   ctx.lineTo(x,z);
-  if(m===2436||m===2541){
+  if(route.axis==="nord"&&(m===2436||m===2541)){
    ctx.stroke();ctx.beginPath();ctx.moveTo(x,z);
    ctx.setLineDash(m===2436?[5/scale,4/scale]:[]);
    portals.push([x,z]);

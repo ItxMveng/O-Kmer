@@ -25,3 +25,34 @@ export function stride(speed){
  const run=Math.min(1,Math.max(0,(speed-1.9)/1.4));
  return 1.33+.14*Math.min(2,speed)+run*(.12+.30*speed);
 }
+
+export function gaitProfile(seed,length){
+ const noise=n=>Math.sin(seed*17.09+n*6.97);
+ const scale=Math.min(1.17,Math.max(.66,length/.81));
+ return {scale,reach:scale*(.95+.045*noise(1)),arms:.92+.16*noise(3),
+  sway:.027+.007*noise(4),offset:noise(5)*.032,lag:.026+.012*noise(7)};
+}
+export function cycleLength(speed,profile){
+ return stride(speed)*profile.reach*Math.min(1,.34+.52*speed);
+}
+// Ankle target relative to the hip in the direction of travel. During support
+// the ankle moves backwards exactly as far as the body travels. The swing
+// curve matches that velocity at both ends, including the wrap at heel strike.
+export function footPath(phase,length,scale,out={}){
+ const t=phase-Math.floor(phase),u=Math.max(0,(t-.55)/.45);
+ const lift=Math.sin(Math.PI*u)**2;
+ const push=Math.sin(Math.PI*Math.max(0,Math.min(1,(t-.4)/.42)))**2;
+ const heel=Math.sin(Math.PI*(t>.86?t-.86:Math.min(.24,t+.14))/.24)**2;
+ out.forward=length*(.242-t+u*u*(3-2*u));
+ out.pitch=.63*push-.19*heel;
+ out.up=scale*(.066*push+.072*lift*(1.4-u)+.009*heel);
+ return out;
+}
+export function solveLeg(leg,forward,down,out){
+ const {a,b,upper,lower}=leg;
+ const cos=(down*down+forward*forward-a*a-b*b)/(2*a*b);
+ const bend=Math.acos(Math.max(-1,Math.min(.997,cos)));
+ out.hip=-Math.atan2(forward,down)-Math.atan2(b*Math.sin(bend),a+b*Math.cos(bend))-upper;
+ out.knee=bend+upper-lower;
+ return out;
+}

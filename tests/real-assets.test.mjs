@@ -17,3 +17,35 @@ test('mapped trees and shrubs replace spherical placeholders in real-asset veget
 test('new imported cars and locally available private women load as actual meshes with normalized contact',async(t)=>{for(const file of ['toyota_corolla_ke80','2008_toyota_corolla_photoscan']){const a=await load('expansion/'+file+'.glb');const g=realVehicle(1,false,a);const b=new T.Box3().setFromObject(g);assert.ok(Math.abs(b.min.y)<.001);assert.ok(b.max.y>0.5&&b.max.y<3);};for(const file of ['realistic-young-black-woman','elderly-woman-character','woman-in-hijab']){try{await fs.access(new URL('../dist/assets/expansion/'+file+'.glb',import.meta.url));}catch(e){if(e.code!=='ENOENT')throw e;t.diagnostic('Private preview not distributed: '+file);continue;}const a=await load('expansion/'+file+'.glb');const p=realPerson(1,{stationary:true},a);const b=new T.Box3().setFromObject(p.g);assert.ok(Math.abs(b.min.y)<.001);assert.ok(b.max.y>1.5);p.animate(0,false);}});
 
 test('published female avatar has working procedural gait and relaxed arms',async()=>{const {rocketboxWalk}=await import('../dist/real-assets.js');const {canonicalBoneName}=await import('../dist/avatar-rig.js');const {expansionLoader}=await import('../dist/expansion-loader.js');const raw=await fs.readFile(new URL('../dist/assets/expansion/Female_Adult_07.glb',import.meta.url));const asset=await (await expansionLoader()).parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'');const model=asset.scene;const bones=new Map();model.traverse(b=>{if(b.isBone)bones.set(canonicalBoneName(b.name),b);});const animate=rocketboxWalk(model);assert.equal(typeof animate,'function');animate(0,false);const thigh=bones.get('L Thigh'),rest=thigh.quaternion.clone();for(let i=1;i<=15;i++)animate(i*.05,true);assert.ok(thigh.quaternion.angleTo(rest)>.02,'walking changes thigh rotation');for(const b of bones.values())assert.ok(b.quaternion.toArray().every(Number.isFinite));for(let i=16;i<=60;i++)animate(i*.05,false);assert.ok(thigh.quaternion.angleTo(rest)<.01,'idle restores thigh pose');});
+
+test('stance does not slide more than 15mm on the five playable rigs',async()=>{
+ const {rocketboxWalk}=await import('../dist/real-assets.js');
+ const {expansionLoader}=await import('../dist/expansion-loader.js');
+ const {canonicalBoneName}=await import('../dist/avatar-rig.js');
+ for(const [seed,id] of ['Male_Adult_12','Female_Adult_07','Construction_Male_03','Business_Male_05','Male_Child_02'].entries()){
+  const raw=await fs.readFile(new URL('../dist/assets/expansion/'+id+'.glb',import.meta.url));
+  const {scene:model}=await (await expansionLoader()).parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'');
+  const group=new T.Group();group.add(model);
+  const walk=rocketboxWalk(model,seed),feet=[];
+  for(const name of ['L Foot','R Foot'])model.traverse(b=>{
+   if(b.isBone&&canonicalBoneName(b.name)===name)feet.push(b);
+  });
+  assert.equal(feet.length,2);
+  const anchors=[],samples=[0,0],v=new T.Vector3();
+  for(let i=0;i<200;i++){
+   const distance=i/60*1.48;
+   group.position.z=distance;walk(i/60,true,'walk',1.48);
+   const phase=distance/(walk.stepLength*2);
+   if(phase<1)continue;
+   feet.forEach((foot,j)=>{
+    const t=(phase+j*.5)%1,z=foot.getWorldPosition(v).z;
+    if(t<.12)anchors[j]=z;
+    if(anchors[j]!=null&&t>=.12&&t<.39){
+     samples[j]++;
+     assert.ok(Math.abs(z-anchors[j])<.015,id+' foot '+j);
+    }
+   });
+  }
+  assert.ok(samples.every(n=>n>10));
+ }
+});

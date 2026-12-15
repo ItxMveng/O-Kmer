@@ -111,8 +111,10 @@
       <button class="gold" id="resume">Reprendre</button>
       <button id="mapButton">Voir la carte du secteur</button>
       <div class="sectorPicker" id="northRoute" hidden>
-        <small class="fine">Poste centrale · Boulevard du 20 Mai · Étoudi et au-delà</small>
-        <button id="northNext" type="button">Continuer sur laxe nord</button>
+        <small class="fine" id="routeTitle">Depuis la Poste centrale</small>
+        <button id="northNext" type="button">Axe nord</button>
+        <button id="southNext" type="button" hidden>Sud · Mvog-Mbi</button>
+        <button id="eastNext" type="button" hidden>Est · Kondengui</button>
         <button id="northBack" type="button">Tronçon précédent</button>
         <button id="northHome" type="button">Retour à la Poste centrale</button>
       </div>
@@ -187,7 +189,7 @@
     <div class="panel">
       <span class="eyebrow">UNE BASE OUVERTE</span>
       <h2>Ce qui vient du réel.</h2>
-      <p>Rues et emprises : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OpenStreetMap</a>, ODbL. <span id="sectorSource"></span> Hauteurs estimées lorsqu’absentes. Façades, accessoires et histoires reconstitués. Relief SRTM 30 m intégré, aménagements locaux estimés. Noms des bâtiments issus de la carte ; enseignes, couleurs, balcons et abords reconstitués, sans relevé photographique complet.</p>
+      <p>Rues et emprises : <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© contributeurs OpenStreetMap</a>, ODbL. <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Global ML Building Footprints</a> (axe est, <a href="data/LICENSE-CDLA-Permissive-2.0.txt">CDLA Permissive 2.0</a>). <span id="sectorSource"></span> Hauteurs estimées lorsqu’absentes. Façades, accessoires et histoires reconstitués. Relief SRTM 30 m intégré, aménagements locaux estimés. Noms des bâtiments issus de la carte ; enseignes, couleurs, balcons et abords reconstitués, sans relevé photographique complet.</p>
       <p>Matériaux, ciel et accessoires CC0 : <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>. Moteur : Three.js, MIT. Powered by Poly Haven.</p>
       <p>Deux extraits Sentinel‑2 ont été préparés : 18 mars et 20 avril 2026. Ils servent de références, sans correction automatique des bâtiments. Les noms de secteurs sont estimés par proximité de repères cartographiés, sans limites administratives validées.</p>
       <p>Berline, chaise moulée et parasol : <a href="https://mint.gg/free-3d-models" target="_blank" rel="noopener">Mint</a>, CC0. Pneu : Poly Haven, CC0. Personnage « Old Man » : <a href="https://bake3d.ai/free-3d-models" target="_blank" rel="noopener">Bake3D</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Géométrie simplifiée et textures réduites. Personnage de démonstration ; distribution locale encore en préparation. Effets sonores synthétisés, sans enregistrement de voix locales.</p>

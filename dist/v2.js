@@ -1,7 +1,7 @@
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
 import {stride} from './gait.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
-let northRoute;
+let northRoute,departures=[];
 import {lawnMaterial} from './lawn-material.js';
 import {daylight,sunnySky} from './sunny-sky.js';
 import {createContactShadows} from './contact-shadows.js';
@@ -576,7 +576,14 @@ function setupSectorUI(paths){
    el.textContent=label;
    el.onclick=()=>{$('pauseSector').value=target.id;switchSector('pauseSector',m);};
   };
-  link('northNext',next,(stop.m+(next?.m??0))/2,stop.m?'Tronçon suivant · '+((next?.m??0)/1000).toFixed(2).replace('.',',')+' km':'Suivre le boulevard du 20 Mai');
+  if(!stop.m){
+   $('northNext').hidden=true;
+   for(const {axis,next} of departures){
+    const [button,label]=({nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
+    link(button,next,next.m/2,label);
+   }
+  }else $('routeTitle').textContent=currentSector.name;
+  if(stop.m)link('northNext',next,(stop.m+(next?.m??0))/2,'Tronçon suivant · '+((next?.m??0)/1000).toFixed(2).replace('.',',')+' km');
   link('northBack',previous?.m?previous:null,(stop.m+(previous?.m??0))/2,'Tronçon précédent');
   link('northHome',previous?{id:'poste-centrale'}:null,0,'Retour à la Poste centrale');
  }
@@ -622,10 +629,12 @@ async function init(){
     after:elevation.groundY(51,-73)-elevation.groundY(51,-108)
    });
   }
-  if(sectorId==='poste-centrale'||sectorId.startsWith('axe-nord-')){
-   const route=await fetch('data/axe-nord.json').then(r=>r.json()).catch(()=>null);
-   if(route)northRoute=sectorRoute(route,sectorId,currentSector.origin);
-  }
+  const axes=['nord','sud','est'].filter(axis=>sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
+  departures=(await Promise.all(axes.map(async axis=>{
+   const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
+   return route&&sectorRoute(route,sectorId,currentSector.origin);
+  }))).filter(Boolean);
+  northRoute=departures[0];
   setupSectorUI(paths);
 
   progress('Chargement des matériaux photographiques…',25);
@@ -866,6 +875,7 @@ async function init(){
   groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
   const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
+   commercialAxis:/^axe-(sud|est)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
   });
@@ -1171,7 +1181,7 @@ function drawMap(canvas,full=false){
   ctx.restore();
  }
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-cx,-cz);
- if(northRoute&&(full||sectorId!=='poste-centrale'))paintRoute(ctx,northRoute,scale,full);
+ if(northRoute&&(full||sectorId!=='poste-centrale'))for(const route of departures)paintRoute(ctx,route,scale,full);
  for(const hub of hubs){
   ctx.fillStyle=state.active?.to===hub.id?'#92df9a':'#edc36a';
   ctx.beginPath();ctx.arc(hub.x,hub.z,full?9:4,0,Math.PI*2);ctx.fill();
@@ -1252,7 +1262,7 @@ function frame(ms){
    if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;
    if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;
    const moved=Math.hypot(position.x-ox,position.z-oz);if(moved>.0001)avatarFacing=Math.atan2(position.x-ox,position.z-oz);
-   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=stride(moved/Math.max(.001,dt))/2;ambience.walk(moved,!world.roadSurfaceAt(position.x,position.z)||world.roadSurfaceAt(position.x,position.z)?.unpaved,stepLength);walkTime+=moved*Math.PI/stepLength;
+   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=avatar?.stepLength||stride(moved/Math.max(.001,dt))/2;ambience.walk(moved,!world.roadSurfaceAt(position.x,position.z)||world.roadSurfaceAt(position.x,position.z)?.unpaved,stepLength);walkTime+=moved*Math.PI/stepLength;
    const gy=world.surfaceY(position.x,position.z);
    position.y=gy;
    updateView(moved,dt);

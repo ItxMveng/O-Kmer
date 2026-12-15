@@ -1,4 +1,4 @@
-import {gaitPose,stride} from './gait.js';
+import {gaitPose,cycleLength,gaitProfile,footPath,solveLeg} from './gait.js';
 import {sniJacketPixel} from './poste-sni-wardrobe.js';
 import {canonicalBoneName} from './avatar-rig.js';
 import {loadExpansion,selectAsset} from './asset-pack.js';
@@ -33,14 +33,14 @@ function clothingTexture(map,name,style){
 export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&(e.proceduralWalk===true||(!e.stationaryOnly&&['man','woman','child'].includes(e.role)&&['Idle','Walk'].every(n=>e.asset.animations.some(a=>a.name===n)))));}
 // Pose in avatar space: relax arms using actual shoulder-to-elbow vectors,
  // then add a small reciprocal gait. Never assume a particular bone's local axis.
-export function rocketboxWalk(model){
+export function rocketboxWalk(model,seed=0){
  const bones=new Map();model.traverse(b=>{if(b.isBone)bones.set(canonicalBoneName(b.name),b);});
  const required=['L Thigh','R Thigh','L Calf','R Calf','L UpperArm','R UpperArm','L Forearm','R Forearm'];
  if(!required.every(n=>bones.has(n)))return null;
  const rest=new Map([...bones.values()].map(b=>[b,b.quaternion.clone()]));
  const parentQ=new T.Quaternion(),rootQ=new T.Quaternion(),delta=new T.Quaternion(),localAxis=new T.Vector3(),worldAxis=new T.Vector3();
  const xAxis=new T.Vector3(1,0,0),yAxis=new T.Vector3(0,1,0),zAxis=new T.Vector3(0,0,1);
- function rotate(name,axis,angle){const b=bones.get(name);if(!b)return;model.getWorldQuaternion(rootQ);b.parent.getWorldQuaternion(parentQ);worldAxis.copy(axis).applyQuaternion(rootQ);localAxis.copy(worldAxis).applyQuaternion(parentQ.invert());b.quaternion.premultiply(delta.setFromAxisAngle(localAxis,angle));b.updateMatrixWorld(true);}
+ function rotate(name,axis,angle){const b=bones.get(name);if(!b)return;model.getWorldQuaternion(rootQ);b.parent.getWorldQuaternion(parentQ);worldAxis.copy(axis).applyQuaternion(rootQ);localAxis.copy(worldAxis).applyQuaternion(parentQ.invert());b.quaternion.premultiply(delta.setFromAxisAngle(localAxis,angle));}
  // Derive the hanging-arm pose from geometry in the model coordinate system.
  model.updateWorldMatrix(true,true);
  for(const side of ['L','R']){
@@ -55,37 +55,75 @@ export function rocketboxWalk(model){
   upper.quaternion.premultiply(relative.clone().multiply(adjust).multiply(relative.invert()));
   upper.updateMatrixWorld(true);rest.set(upper,upper.quaternion.clone());
  }
- let blend=0,gesture=0,last=null,phase=0,running=0;
+ const legs=['L','R'].map((side,i)=>{
+  const at=name=>bones.get(side+' '+name)?.getWorldPosition(new T.Vector3());
+  const h=at('Thigh'),k=at('Calf'),f=at('Foot');
+  if(!f)return null;
+  const a=Math.hypot(k.z-h.z,h.y-k.y),b=Math.hypot(f.z-k.z,k.y-f.y);
+  return {a,b,upper:Math.atan2(h.z-k.z,h.y-k.y),lower:Math.atan2(k.z-f.z,k.y-f.y),
+    height:h.y-f.y,width:Math.abs(h.x),sign:i?-1:1,side,path:{}};
+ });
+ const length=legs[0]?legs[0].a+legs[0].b:.81;
+ const profile=gaitProfile(seed,length),baseX=model.position.x;
+ let blend=0,gesture=0,last=null,phase=0,running=0,velocity=1.48;
+
  const baseY=model.position.y,pose=[],point=new T.Vector3(),worldScale=new T.Vector3();
  const contacts=['L Foot','R Foot','L Toe0','R Toe0'].map(n=>bones.get(n)).filter(Boolean)
   .map(b=>({bone:b,rest:b.getWorldPosition(point).y-model.getWorldPosition(new T.Vector3()).y}));
- return (time,moving,activity='walk',speed=1.48)=>{
+ const animate=(time,moving,activity='walk',speed=1.48)=>{
   const dt=last===null?0:Math.min(.1,Math.max(0,time-last));last=time;
   const pace=moving?Math.max(.05,Math.min(7,speed)):0;
   blend+=(Math.min(1,pace/.86)-blend)*(1-Math.exp(-dt*12));
   running+=(Math.min(1,Math.max(0,(pace-1.9)/1.4))-running)*(1-Math.exp(-dt*8));
-  phase=(phase+dt*pace/stride(pace))%1;
+  if(moving)velocity+=(pace-velocity)*(1-Math.exp(-dt*12));
+  const span=cycleLength(velocity,profile);
+  phase=(phase+dt*pace/span)%1;
+  animate.stepLength=span/2;
   const cycle=phase*2*Math.PI;
   for(const [bone,pose] of rest)bone.quaternion.copy(pose);
   model.position.y=baseY;
-  model.updateWorldMatrix(true,true);
-  const twist=Math.cos(cycle)*blend;
+  const sway=Math.sin(cycle-.18);
+  model.position.x=baseX+profile.scale*profile.sway*sway*blend*(1-.5*running);
+  const twist=Math.cos(cycle+profile.offset)*blend;
+  const roll=.036*sway*blend;
+  let drop=length*(.028+.028*Math.cos(2*cycle-.55));
+  for(const leg of legs)if(leg){
+   const path=footPath(phase+(leg.sign<0?.5:0),span,profile.scale,leg.path);
+   path.forward-=leg.sign*leg.width*.065*twist;
+   path.down=leg.height+leg.sign*leg.width*roll-path.up;
+   const limit=Math.sqrt(Math.max(0,(leg.a+leg.b)**2-path.forward**2));
+   drop=Math.max(drop,path.down-limit+.003);
+  }
   rotate('Pelvis',yAxis,-.065*twist);
-  rotate('Pelvis',zAxis,.042*Math.sin(cycle)*blend);
+  rotate('Pelvis',zAxis,roll);
   rotate('Spine',zAxis,-.067*Math.sin(cycle)*blend);
   rotate('Spine',xAxis,(.045+.15*running)*blend);
   rotate('Spine1',yAxis,(.15+.09*running)*twist);
-  rotate('Neck',yAxis,-.065*twist);
+  rotate('Neck',yAxis,-.082*twist);
+  rotate('Head',xAxis,-(.037+.115*running)*blend+.012*Math.sin(2*cycle)*blend);
+  rotate('Spine',xAxis,.011*Math.sin(time*1.94+seed)*(1-blend));
   const idle=1-blend;rotate('Head',yAxis,.075*Math.sin(time*.7)*idle);rotate('Neck',zAxis,.018*Math.sin(time*.93)*idle);
   gesture+=(Number(activity==='talk'||activity==='vendor')-gesture)*(1-Math.exp(-dt*6));
   if(gesture>.002){const amount=idle*gesture;rotate('R UpperArm',xAxis,-.15*amount);rotate('R Forearm',xAxis,-(.30+.10*Math.sin(time*2.7))*amount);rotate('Head',xAxis,.035*Math.sin(time*2)*amount);}
   for(const side of ['L','R']){
-   const [hip,knee,sole,arm,elbow]=gaitPose(phase+(side==='L'?0:.5),running,pose);
+   const leg=legs[side==='L'?0:1],t=phase+(side==='L'?0:.5);
+   let [hip,knee,sole]=gaitPose(t,running,pose);
+   const [,,,arm,elbow]=gaitPose(t-profile.lag,running,pose);
+   if(leg){
+    const p=leg.path;
+    solveLeg(leg,p.forward,p.down-drop,p);
+    hip=p.hip+(hip-p.hip)*running;
+    knee=p.knee+(knee-p.knee)*running;
+    sole=p.pitch+(sole-p.pitch)*running;
+    rotate(side+' Thigh',zAxis,-roll);
+    rotate(side+' Thigh',yAxis,.065*twist);
+   }
    rotate(side+' Thigh',xAxis,hip*blend);
    rotate(side+' Calf',xAxis,knee*blend);
    rotate(side+' Foot',xAxis,(sole-hip-knee)*blend);
-   rotate(side+' UpperArm',xAxis,arm*blend+.014*Math.sin(time*1.7+(side==='L'?1:-1)));
-   rotate(side+' Forearm',xAxis,elbow*blend);
+   rotate(side+' UpperArm',xAxis,arm*blend*profile.arms+.014*Math.sin(time*1.7+(side==='L'?1:-1)));
+   rotate(side+' Forearm',xAxis,elbow*blend-.075*(1-blend));
+   rotate(side+' Hand',xAxis,.064*Math.sin(t*2*Math.PI-.58)*blend);
   }
   // Ground the lowest ankle/toe after posing. Account for the GLB parent's scale.
   if(contacts.length&&model.parent){
@@ -97,6 +135,7 @@ export function rocketboxWalk(model){
     +.038*running*Math.max(0,-Math.cos(2*cycle));
   }
  };
+ return animate;
 }
 export function realPerson(seed,options={},asset=library?.person){
  if(options.hero)asset=library?.hero||asset;
@@ -113,8 +152,8 @@ export function realPerson(seed,options={},asset=library?.person){
 
  const g=normalize(model,extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025,'y',extra?.yaw||0);
  g.userData.avatarHeight=extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025;
- const procedural=extra?.proceduralWalk?rocketboxWalk(model):null;
+ const procedural=extra?.proceduralWalk?rocketboxWalk(model,seed):null;
  const mixer=new T.AnimationMixer(model),action=n=>{const clip=asset.animations.find(a=>a.name===n);return clip?mixer.clipAction(clip):null;},idle=action('Idle'),walk=action('Walk');let current=idle||walk,last=null;current?.play();
- return {g,modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving,activity='walk',speed=1.48){if(procedural){procedural(time,moving,activity,speed);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}if(walk)walk.timeScale=Math.max(.55,Math.min(2.2,speed/1.48));mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
+ return {g,get stepLength(){return procedural?.stepLength;},modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving,activity='walk',speed=1.48){if(procedural){procedural(time,moving,activity,speed);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}if(walk)walk.timeScale=Math.max(.55,Math.min(2.2,speed/1.48));mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
 }
 export function realVehicle(seed,bike=false,asset=bike?library?.bike:library?.car,options={}){const extra=(bike||seed%3!==0)?selectAsset((library?.expansion||[]).filter(e=>!e.parkedOnly||options.parked),bike?'utility-bike':'car',bike?Math.abs(seed):Math.max(0,Math.abs(seed)-Math.floor(Math.abs(seed)/3)-1)):null;if(extra?.asset)asset=extra.asset;const custom=asset===extra?.asset;if(!asset)throw Error('Véhicule GLB non chargé');const model=asset.scene.clone(true);const color=['taxi','silver','white','blue','red'][seed%5];tint(model,null,bike||custom?null:library?.textures['sedan-'+color]);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());const axis=bike?'z':'x';const rotate=(axis==='x'&&s.z>s.x)||(axis==='z'&&s.x>s.z)?Math.PI/2:0;const root=normalize(model,custom&&extra.length?extra.length:bike?2.05:4.25+(seed%3)*.10,axis,rotate+(custom?(extra.yaw||0):0));if(custom){root.userData.assetId=extra.id;root.userData.parkedOnly=!!extra.parkedOnly;}return root;}
