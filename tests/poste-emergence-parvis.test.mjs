@@ -156,3 +156,20 @@ test('the Émergence wing hardstand stays on the visible corner and yields to ro
  assert.deepEqual(planEmergenceWingFloor({...w,surfaceY:()=>.12}),[]);
  assert.deepEqual(planEmergenceWingFloor({...w,buildings:[]}),[]);
 });
+
+test('the tower south court only finishes confirmed mineral ground outside roads and footprints',async()=>{
+ const {planEmergenceTowerCourt,emergenceTowerCourtCamera}=await import('../dist/poste-emergence-parvis.js');
+ const curb=(x,z)=>z>11&&x<119;
+ const platform=(x,z)=>x>150&&z>37;
+ const source={...world,surfaceAt:curb,surfaceY:(x,z)=>platform(x,z)?.20:0};
+ const plan=planEmergenceTowerCourt(source);
+ assert.ok(plan.reduce((total,t)=>total+area(t),0)>35);
+ for(const t of plan)for(const [x,z] of t){
+  assert.ok(x>=115&&x<=158&&z>=13&&z<=44);
+  assert.ok(!curb(x,z)&&!road(x,z)&&!inside(x,z)&&!platform(x,z));
+ }
+ assert.deepEqual(planEmergenceTowerCourt({...source,buildings:[]}),[]);
+ assert.equal(emergenceTowerCourtCamera({...source,blocked:()=>true}),null);
+ const c=emergenceTowerCourtCamera({...source,blocked:()=>false,roadSurfaceAt:()=>null});
+ assert.ok(c?.targetZ>20);
+});
