@@ -1,3 +1,4 @@
+import {mobileStartPolicy,mobileReloadUrl} from './mobile-start.js';
 import {episode,siteFor,reaction} from './radio-story.js';
 import {radioDirector} from './radio-director.js';
 import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborhood-comedy.js';
@@ -130,6 +131,7 @@ try{
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
 let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null, shopfronts=null;
 const photoParams=new URLSearchParams(location.search);
+const startup=mobileStartPolicy({touch:coarse,mode:photoParams.get('mobile'),photo:photoParams.has('vue')});
 const fluidModeAvailable=!coarse&&!photoParams.has('vue');
 if($('fluidModeOption'))$('fluidModeOption').hidden=!fluidModeAvailable;
 if($('fluidMode'))$('fluidMode').checked=fluidModeAvailable&&photoParams.get('fluidite')==='1';
@@ -649,14 +651,14 @@ function chooseQuality(value){
 
 async function loadMaterial(id,{roughnessMap=true}={}){
  const loader=new T.TextureLoader();
- const maps=await Promise.all((roughnessMap?['Diffuse','nor_gl','rough']:['Diffuse','nor_gl']).map(async name=>{
+ const maps=await Promise.all((startup.materialMaps||(roughnessMap?['Diffuse','nor_gl','rough']:['Diffuse','nor_gl'])).map(async name=>{
   const tex=await loader.loadAsync(`assets/${id}-${name}.jpg`);
   tex.wrapS=tex.wrapT=T.RepeatWrapping;
   tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   if(name==='Diffuse')tex.colorSpace=T.SRGBColorSpace;
   return tex;
  }));
- return new T.MeshStandardMaterial({map:maps[0],normalMap:maps[1],roughnessMap:maps[2]??null,roughness:1,normalScale:new T.Vector2(.7,.7),side:T.DoubleSide});
+ return new T.MeshStandardMaterial({map:maps[0],normalMap:maps[1]??null,roughnessMap:maps[2]??null,roughness:1,normalScale:new T.Vector2(.7,.7),side:T.DoubleSide});
 }
 
 function loadPropDetails(){
@@ -727,10 +729,21 @@ function toggleOutfit(open){
  $('editAvatar').setAttribute('aria-expanded',String(open));
  $(open?'outfitDone':'editAvatar').focus();
 }
-$('editAvatar').onclick=()=>toggleOutfit(true);
+$('editAvatar').onclick=()=>{toggleOutfit(true);if(startup.lazyStudio)void prepareStudio();};
 $('outfitDone').onclick=()=>toggleOutfit(false);
 $('wardrobe').addEventListener('keydown',e=>{if(e.key==='Escape')toggleOutfit(false);});
-let starting=false;
+let starting=false,studioLoading=false;
+async function prepareStudio(){
+ if(studio||studioLoading||starting||playing)return;
+ studioLoading=true;
+ $('studioStatus').textContent='Chargement de l’aperçu 3D… Tu peux déjà lancer le jeu.';
+ try{
+  await loadPreviewAssets();
+  if(starting||playing||(startup.lazyStudio&&$('wardrobe').hidden))return;
+  studio=mountStudio({canvas:$('studioCanvas'),appearance:$('appearanceChoice'),profile:$('profileChoice'),modelChoice:$('modelChoice'),seedFor:id=>(PROFILES[id]||PROFILES.default).appearance});
+ }catch{if(!starting&&!playing)$('studioStatus').textContent='Aperçu indisponible. Le jeu reste accessible.';}
+ finally{studioLoading=false;}
+}
 async function welcomeInit(){
  try{
   progress('Chargement des quartiers…',15);
@@ -741,11 +754,8 @@ async function welcomeInit(){
   if(!start)throw Error('La carte de la Poste centrale est indisponible.');
   $('startPlace').textContent=placeName(start);
   $('loading').hidden=true;setOverlay('welcome');
-  $('studioStatus').textContent='Chargement de l’aperçu 3D… Tu peux déjà lancer le jeu.';
-  loadPreviewAssets().then(()=>{
-   if(starting||playing)return;
-   studio=mountStudio({canvas:$('studioCanvas'),appearance:$('appearanceChoice'),profile:$('profileChoice'),modelChoice:$('modelChoice'),seedFor:id=>(PROFILES[id]||PROFILES.default).appearance});
-  }).catch(()=>{if(!starting&&!playing)$('studioStatus').textContent='Aperçu indisponible. Le jeu reste accessible.';});
+  if(startup.lazyStudio)$('studioStatus').textContent='L’aperçu ne se charge que si tu personnalises le personnage.';
+  else void prepareStudio();
 
  }catch(error){console.error(error);$('loadText').textContent='Studio indisponible : '+error.message;$('retry').hidden=false;}
 }
@@ -766,7 +776,7 @@ async function loadRoute(axis){
 let currentStage,sharedFinish,sharedProps,sharedDetails;
 function startSky(hdr,visualAssets){
   if(hdr){hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;sky=sunnySky(scene,hdr);}
-  else console.warn('HDR unavailable; using ambient lighting');
+  else if(startup.environment)console.warn('HDR unavailable; using ambient lighting');
 
   ambience.setRecordings(visualAssets.expansion);
   const credits=document.createElement('div');for(const e of visualAssets.expansion){const p=document.createElement('p');p.textContent=e.id+' — '+e.author+' · '+e.license+' · '+e.source;credits.append(p);}if(credits.children.length)$('sourcesPanel').append(credits);
@@ -917,8 +927,8 @@ function preparePlaces(){
     loadMaterial('rusted_shutter'),loadMaterial('red_plaster_weathered'),
     ...['grass','packed-earth','sidewalk'].map(async name=>{const t=await textureLoader.loadAsync('assets/ql-'+name+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;})
    ]),
-   background?realAssets():loadRealAssets({sector:sectorId,highResolutionHero:requestedModel==='original'}),
-   background?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
+   background?realAssets():loadRealAssets({sector:sectorId,highResolutionHero:!startup.light&&requestedModel==='original',light:startup.light}),
+   background||!startup.environment?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
   const [geometry,landscapeSource,rawAltitude]=files;data=geometry;landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
   if(/^axe-(ouest|so|ne|no|se)-/.test(sectorId)){
@@ -1035,7 +1045,7 @@ function preparePlaces(){
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
   const boulevard=artEnabled||sectorId==="axe-nord-01"||sectorId==="axe-ouest-01"||sectorId==="axe-no-01";
-  world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background);
+  world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background||startup.light);
   if(artEnabled&&photoParams.get('sol-ptt')!=='avant')finishPosteStreets(world.roadSegments,materials,groundMaterial);
   if(boulevard)addBoulevard(scene,world);
   if(artEnabled&&photoParams.get('vue')==='boulevard-mai'){
@@ -1582,7 +1592,8 @@ function installSector(stage){
 
 async function init(requestedModel,fluidMode=false){
  try{
-  renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!coarse&&!fluidMode,powerPreference:'high-performance'});
+  renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:startup.antialias&&!fluidMode,powerPreference:startup.light?'default':'high-performance'});
+  $('scene').dataset.mobileMode=startup.light?'light':'normal';
   $('scene').dataset.antialias=String(renderer.getContext().getContextAttributes().antialias);
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;renderer.shadowMap.type=T.PCFSoftShadowMap;
   chooseQuality('auto');
@@ -1597,7 +1608,9 @@ async function init(requestedModel,fluidMode=false){
   return true;
  }catch(error){
   console.error(error);
-  $('loadText').textContent='Chargement impossible : '+(error?.message||'vérifie WebGL et les fichiers du secteur')+'. Recharge la page pour revenir à la Poste centrale.';
+  const webgl=/WebGL|context/i.test(error?.message||'');
+  $('loadText').textContent=webgl?'Le navigateur n’a pas pu démarrer la 3D. Sur iPhone, ouvre O-Kmer directement dans Safari puis réessaie.':'Le quartier n’a pas pu se charger. Réessaie, de préférence en Wi-Fi.';
+  if(!startup.light)$('retryLight').hidden=false;
   $('retry').hidden=false;return false;
  }
 }
@@ -1886,13 +1899,15 @@ $('play').onclick=async()=>{
  studio?.dispose();studio=null;
  state.appearance=$('appearanceChoice').value;
  $('welcome').hidden=true;$('loading').hidden=false;
+ const slow=setTimeout(()=>{if(starting){$('loadHint').textContent='Le premier lancement peut prendre un moment. Garde cette page ouverte.';if(!startup.light)$('retryLight').hidden=false;}},12000);
  const fluidMode=fluidModeAvailable&&($('fluidMode')?.checked??photoParams.get('fluidite')==='1');
  if(fluidModeAvailable){
   const url=new URL(location.href);
   if(fluidMode)url.searchParams.set('fluidite','1');else url.searchParams.delete('fluidite');
   if(url.href!==location.href)history.replaceState(null,'',url);
  }
- if(!await init(requestedModel,fluidMode)){starting=false;$('play').disabled=false;return;}
+ const loaded=await init(requestedModel,fluidMode);clearTimeout(slow);
+ if(!loaded){starting=false;$('play').disabled=false;return;}
  starting=false;
  const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
  const appearance=$('appearanceChoice').value;state.appearance=appearance;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();selectLight(dayMode);save();
@@ -1951,4 +1966,14 @@ addEventListener('blur',()=>{drag=null;stickId=null;$('stickKnob').style.transfo
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer?.setSize(innerWidth,innerHeight);});
 addEventListener('pagehide',()=>{if(ready)save();});
 
+$('retryLight').onclick=()=>location.assign(mobileReloadUrl(location.href));
+$('scene').addEventListener('webglcontextlost',event=>{
+ event.preventDefault();
+ if(ready)save();
+ playing=false;document.body.classList.remove('inGame');
+ $('loadText').textContent='La 3D s’est arrêtée. Ferme les autres onglets puis relance O-Kmer dans Safari ou Chrome.';
+ $('loading').hidden=false;$('retry').hidden=false;
+ $('retryLight').hidden=startup.light;
+});
+window.__okmerBootReady=true;
 welcomeInit();

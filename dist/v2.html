@@ -18,7 +18,10 @@
     <p id="loadText">Préparation du quartier…</p>
     <progress id="loadProgress" max="100" value="5"></progress>
     <p>QUARTIER LIBRE · VERSION DE DÉVELOPPEMENT</p>
+    <p id="loadHint" role="status"></p>
     <button id="retry" hidden onclick="location.reload()">Réessayer</button>
+    <button id="retryLight" hidden>Essayer le mode léger</button>
+    <noscript>Active JavaScript dans Safari ou Chrome pour lancer O-Kmer.</noscript>
   </div>
 
   <header>
@@ -217,6 +220,14 @@
     </div>
   </section>
 
+  <script>
+    setTimeout(function () {
+      if (window.__okmerBootReady) return;
+      document.getElementById('loadText').textContent =
+        'Le jeu n’a pas démarré. Si tu es dans l’application ChatGPT, ouvre le lien dans Safari ou Chrome, puis réessaie.';
+      document.getElementById('retry').hidden = false;
+    }, 14000);
+  </script>
   <script type="module" src="v2.js"></script>
 </body>
 </html>

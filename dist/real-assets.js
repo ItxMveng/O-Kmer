@@ -13,7 +13,7 @@ export function loadPreviewAssets(){return previewPromise||=(async()=>{
  // A preview finishing late must not replace the complete in-game library.
  return library||={person,hero:person,textures:{},expansion};
 })().catch(error=>{previewPromise=null;throw error;});}
-export async function loadRealAssets({sector=null,highResolutionHero=true}={}){
+export async function loadRealAssets({sector=null,highResolutionHero=true,light=false}={}){
  const loader=new GLTFLoader(),person=basePerson(loader),browser=typeof Image!=='undefined',textures={};
  if(browser)void preloadDistanceLods();
  const hero=browser&&highResolutionHero?loader.loadAsync('assets/person-hero.glb').catch(()=>person):person;
@@ -23,7 +23,7 @@ export async function loadRealAssets({sector=null,highResolutionHero=true}={}){
  })):Promise.resolve();
  const [core,displayHero,expansion]=await Promise.all([
   Promise.all([person,...['taxi-sedan','motorcycle','tree-lod','shrub-lod'].map(n=>loader.loadAsync(`assets/${n}.glb`).then(a=>registerDistanceLod(n,a)))]),
-  hero,loadExpansion({sector}),variants
+  hero,loadExpansion({sector,light}),variants
  ]);
  const [body,car,bike,tree,shrub]=core;
  return library={person:body,hero:displayHero,car,bike,tree,shrub,textures,expansion};

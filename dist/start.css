@@ -76,3 +76,6 @@ body.inGame #cityTask:not([hidden]){display:block;color:#9dffbe;font:600 11px/1.
 #dialogPanel[data-radio] #dialogChoices.drumKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
 #dialogPanel[data-radio] #dialogChoices.drumKeys button{text-align:center;padding:14px 5px}
 #dialogPanel[data-radio] #dialogChoices.drumKeys button:nth-child(4){grid-column:span 2}
+@media (pointer:coarse) and (orientation:portrait){
+ .cityStart{height:100vh;height:100dvh;min-height:0}
+}
