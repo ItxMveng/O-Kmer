@@ -3,7 +3,8 @@ import {addBoulevard,boulevardApron} from './boulevard-mai.js';
 import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
-import {stride,walkingMotion} from './gait.js';
+import {stride} from './gait.js';
+import {playerMotionTime,playerMotionSteps,stepWalkingPosition} from './player-motion.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
 let northRoute,departures=[];
 import {lawnMaterial} from './lawn-material.js';
@@ -1410,10 +1411,14 @@ function updateDriving(actions,dt){if(!driving)return;const v=driving;const thro
  const heights=footprints.map(p=>p.y);if(blocked||Math.max(...heights)-Math.min(...heights)>1.6){driveSpeed=0;return;}
  yaw=heading;const sx=(footprints[0].y+footprints[1].y-footprints[2].y-footprints[3].y)/6.8,sz=(footprints[0].y+footprints[2].y-footprints[1].y-footprints[3].y)/3.04;const up=new T.Vector3(-sx,1,-sz).normalize();v.quaternion.setFromAxisAngle(new T.Vector3(0,1,0),localYaw).multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up));const base=footprints[4].y;const lift=Math.max(0,...footprints.slice(0,4).map((p,i)=>p.y-base-(i<2?1.7:-1.7)*sx-(i%2===0?.76:-.76)*sz));v.position.set(x,base+lift+.025,z);position.copy(v.position);driveDistance+=Math.hypot(dx,dz);driveFuel(state.life,Math.hypot(dx,dz));if(driveDistance>60)markTask(state.life,'drive');$('speed').textContent=Math.round(Math.abs(driveSpeed)*3.6)+' KM/H';}
 
-let last=0,frames=0,elapsed=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false;
+let last=0,frames=0,elapsed=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false,continuousPlayerFrame=false;
+const walkingBlocked=(x,z)=>world.blocked(x,z)||streetLife?.blocked(x,z)||residents?.blocked(x,z);
 function frame(ms){
  requestAnimationFrame(frame);
  const raw=last?(ms-last)/1000:0,dt=Math.min(raw||.016,.05);last=ms;
+ const activePlayerFrame=playing&&!overlay&&!document.hidden&&!photoActive();
+ const playerDt=playerMotionTime(raw,activePlayerFrame&&continuousPlayerFrame),motionSteps=playerMotionSteps(playerDt),motionStep=playerDt/motionSteps;
+ continuousPlayerFrame=activePlayerFrame;
  const actions=input.sample();
  let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean);}catch{}
  const pad=pads.find(p=>p.mapping==='standard');
@@ -1430,27 +1435,20 @@ function frame(ms){
   }
  }else if(playing){
   if(actions.pausePressed)setOverlay('pausePanel');
-  else if(!photoActive()){
+  else if(activePlayerFrame){
    if(!driving)yaw-=actions.lookX*dt*2.2;pitch=Math.max(-1.25,Math.min(1.2,pitch-actions.lookY*dt*1.6));
    if(!driving&&input.keys.has('ArrowLeft'))yaw+=dt*1.5;if(!driving&&input.keys.has('ArrowRight'))yaw-=dt*1.5;
-   if(interior){updateInterior(actions,dt);}else if(driving){footVelocity.x=footVelocity.z=0;updateDriving(actions,dt);updateView(0,dt);updateNear();if(actions.interactPressed)interact();}else{
+   if(interior){updateInterior(actions,dt);}else if(driving){footVelocity.x=footVelocity.z=0;for(let i=0;i<motionSteps;i++)updateDriving(actions,motionStep);updateView(0,playerDt);updateNear();if(actions.interactPressed)interact();}else{
    const stamina=.65+.35*Math.min(1,state.life.energy/45,state.life.satiety/35),speed=(actions.run?4.65:1.75)*stamina;
    const cos=Math.cos(yaw),sin=Math.sin(yaw);
-   const {dx,dz}=walkingMotion(footVelocity,(actions.moveX*cos-actions.moveY*sin)*speed,(-actions.moveY*cos-actions.moveX*sin)*speed,dt);
+   const tx=(actions.moveX*cos-actions.moveY*sin)*speed,tz=(-actions.moveY*cos-actions.moveX*sin)*speed;
    const ox=position.x,oz=position.z;
-   if(dx||footVelocity.x){
-    if(!world.blocked(position.x+dx,position.z)&&!streetLife?.blocked(position.x+dx,position.z)&&!residents?.blocked(position.x+dx,position.z))position.x+=dx;
-    else footVelocity.x=0;
-   }
-   if(dz||footVelocity.z){
-    if(!world.blocked(position.x,position.z+dz)&&!streetLife?.blocked(position.x,position.z+dz)&&!residents?.blocked(position.x,position.z+dz))position.z+=dz;
-    else footVelocity.z=0;
-   }
+   for(let i=0;i<motionSteps;i++)stepWalkingPosition(position,footVelocity,tx,tz,motionStep,walkingBlocked);
    const moved=Math.hypot(position.x-ox,position.z-oz);if(moved>.0001)avatarFacing=Math.atan2(position.x-ox,position.z-oz);
-   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=avatar?.stepLength||stride(moved/Math.max(.001,dt))/2;if(moved>0){const road=world.roadSurfaceAt(position.x,position.z);ambience.walk(moved,!road||road.unpaved,stepLength);}walkTime+=moved*Math.PI/stepLength;
+   state.distance+=moved;walkToday+=moved;if(walkToday>=150)markTask(state.life,'walk');const stepLength=avatar?.stepLength||stride(moved/Math.max(.001,playerDt))/2;if(moved>0){const road=world.roadSurfaceAt(position.x,position.z);ambience.walk(moved,!road||road.unpaved,stepLength);}walkTime+=moved*Math.PI/stepLength;
    const gy=world.surfaceY(position.x,position.z);
    position.y=gy;
-   updateView(moved,dt);
+   updateView(moved,playerDt);
    $('speed').textContent=moved?Math.round(speed*3.6)+' KM/H':'';
    updateNear();
    if(actions.interactPressed)interact();
@@ -1554,7 +1552,7 @@ $('daytime').onchange=e=>{selectLight(e.target.value);applyDaylight();};
 $('musicVolume').oninput=e=>ambience.setMusicVolume(Number(e.target.value)/100);
 $('soundVolume').oninput=e=>{ambience.setVolume(Number(e.target.value)/100);$('audioStatus').textContent=Number(e.target.value)?'Ambiance activée · effets synthétisés':'Son coupé';ambience.start().catch(()=>{$('audioStatus').textContent='Son indisponible.';});};
 $('diagToggle').onchange=e=>{state.diagHud=!!e.target.checked;syncDiagUI();save();};
-addEventListener('visibilitychange',()=>ambience.update(playing&&!overlay&&!document.hidden,ambienceMode()));
+addEventListener('visibilitychange',()=>{continuousPlayerFrame=false;ambience.update(playing&&!overlay&&!document.hidden,ambienceMode());});
 
 $('modelChoice').dataset.saved=state.modelId||'auto';$('profileChoice').value=state.profileId;$('appearanceChoice').value=state.appearance??'auto';$('startCamera').value=viewMode;
 function profilePreview(){const p=PROFILES[$('profileChoice').value]||PROFILES.default;$('profileSummary').textContent=p.goal+' · Parcours prototype, activités simplifiées.';}
