@@ -121,6 +121,9 @@ try{
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
 let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null, shopfronts=null;
 const photoParams=new URLSearchParams(location.search);
+const fluidModeAvailable=!coarse&&!photoParams.has('vue');
+if($('fluidModeOption'))$('fluidModeOption').hidden=!fluidModeAvailable;
+if($('fluidMode'))$('fluidMode').checked=fluidModeAvailable&&photoParams.get('fluidite')==='1';
 const photoCamera=new T.PerspectiveCamera(POSTE_VIEW.fov,1,.08,1200);
 const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
@@ -1300,9 +1303,10 @@ function installSector(stage){
  setupSectorUI(stage.paths);bindPlaces();
 }
 
-async function init(requestedModel){
+async function init(requestedModel,fluidMode=false){
  try{
-  renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!coarse,powerPreference:'high-performance'});
+  renderer=new T.WebGLRenderer({canvas:$('scene'),antialias:!coarse&&!fluidMode,powerPreference:'high-performance'});
+  $('scene').dataset.antialias=String(renderer.getContext().getContextAttributes().antialias);
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;renderer.shadowMap.type=T.PCFSoftShadowMap;
   chooseQuality('auto');
   progress('Chargement des rues de Yaoundé…',12);
@@ -1566,7 +1570,13 @@ $('play').onclick=async()=>{
  studio?.dispose();studio=null;
  state.appearance=$('appearanceChoice').value;
  $('welcome').hidden=true;$('loading').hidden=false;
- if(!await init(requestedModel)){starting=false;$('play').disabled=false;return;}
+ const fluidMode=fluidModeAvailable&&($('fluidMode')?.checked??photoParams.get('fluidite')==='1');
+ if(fluidModeAvailable){
+  const url=new URL(location.href);
+  if(fluidMode)url.searchParams.set('fluidite','1');else url.searchParams.delete('fluidite');
+  if(url.href!==location.href)history.replaceState(null,'',url);
+ }
+ if(!await init(requestedModel,fluidMode)){starting=false;$('play').disabled=false;return;}
  starting=false;
  const profile=$('profileChoice').value;if(PROFILES[profile]&&profile!==state.profileId){state.lifeProfiles[state.profileId]=state.life;state.profileId=profile;state.life=restoreLife(state.lifeProfiles[profile],profile);walkToday=0;const home=lifeSites.find(s=>s.kind==='home');position.copy(spawn);yaw=defaultSpawnYaw;}
  const appearance=$('appearanceChoice').value;state.appearance=appearance;viewMode=$('startCamera').value;state.viewMode=viewMode;pitch=viewMode==='third'?-.22:0;refreshAvatar();selectLight(dayMode);save();
