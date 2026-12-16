@@ -56,3 +56,23 @@ body.inGame #cityTask:not([hidden]){display:block;color:#9dffbe;font:600 11px/1.
 #pauseObjective{color:#c3efca;line-height:1.45}
 #welcome .cityActor:before{bottom:11%}
 @supports not (font-synthesis:style){#welcome h1{font-family:Impact,Arial,sans-serif}}
+
+#radioJournal[hidden]{display:none!important}
+#dialogPanel[data-radio]{background:linear-gradient(180deg,#03212522,#031b21c9);align-items:flex-end;padding:clamp(10px,4vh,42px) 12px}
+#dialogPanel[data-radio] .panel{
+ width:min(580px,100%);max-height:88dvh;overflow:auto;text-align:left;
+ background:linear-gradient(90deg,#1d956d 33%,#dc5749 33% 66%,#ffc755 66%) top left/90px 4px no-repeat,#08282bf7;
+ color:#fff5da;border:1px solid #fff4d440;border-radius:16px;padding:clamp(16px,3vw,28px);
+ box-shadow:0 10px 45px #00181d80
+}
+#dialogPanel[data-radio] .panel:before{content:attr(data-chapter);display:block;font:600 12px/1.5 system-ui;color:#add2c5;letter-spacing:.04em;margin-bottom:12px}
+#dialogPanel[data-radio] #speaker{color:#ffd070;letter-spacing:.06em}
+#dialogPanel[data-radio] h2{color:inherit;font:800 clamp(21px,4vw,27px)/1.15 system-ui;margin:6px 0}
+#dialogPanel[data-radio] #dialogText{color:#fff7e6;font:450 clamp(16px,2.1vw,18px)/1.45 system-ui;margin:10px 0 18px}
+#dialogPanel[data-radio] #dialogChoices{display:grid;gap:8px}
+#dialogPanel[data-radio] #dialogChoices button{margin:0;width:100%;height:auto;min-width:0;min-height:44px;padding:11px 14px;text-align:left;background:#164449;color:#fff4d8;border:1px solid #ffffff30;border-radius:10px;white-space:normal;font:650 15px/1.3 system-ui}
+#dialogPanel[data-radio] #dialogChoices button:last-child{background:transparent;color:#c1dcd6}
+#dialogPanel[data-radio] #dialogChoices button:is(:hover,:focus-visible){background:#ffc960;color:#102825;outline:2px solid #fff0c4}
+#dialogPanel[data-radio] #dialogChoices.drumKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dialogPanel[data-radio] #dialogChoices.drumKeys button{text-align:center;padding:14px 5px}
+#dialogPanel[data-radio] #dialogChoices.drumKeys button:nth-child(4){grid-column:span 2}

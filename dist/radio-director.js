@@ -1,0 +1,118 @@
+import {episode,begin,sceneFor,decide,epilogue,keys,motif,tap,siteFor} from './radio-story.js';
+
+export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,afterStep}){
+ const panel=document.getElementById('dialogPanel');
+ const choices=document.getElementById('dialogChoices');
+ let tones=[];
+ function silence(){
+  for(const node of tones)try{node.stop();}catch{}
+  tones=[];
+ }
+ function play(pattern,interval=.33){
+  const c=ambience.ctx;
+  if(!c||!ambience.musicVolume)return;
+  if(c.state==='suspended')c.resume().catch(()=>{});
+  pattern.forEach((key,i)=>{
+   const at=c.currentTime+.035+i*interval;
+   const node=c.createOscillator(),gain=c.createGain();
+   node.type=key===1?'triangle':'sine';
+   const hz=[115,340,662][key];
+   node.frequency.setValueAtTime(hz*1.52,at);
+   node.frequency.exponentialRampToValueAtTime(hz,at+.035);
+   gain.gain.setValueAtTime(.001,at);
+   gain.gain.exponentialRampToValueAtTime(.42*ambience.musicVolume,at+.009);
+   gain.gain.exponentialRampToValueAtTime(.001,at+(key===2?.32:.18));
+   node.connect(gain).connect(c.destination);
+   node.start(at);node.stop(at+.34);
+   tones.push(node);
+  });
+ }
+ function show(who,title,text,buttons,chapter){
+  dialog(who,title,text,buttons);
+  panel.dataset.radio=chapter||'Le son de la Poste';
+  const box=panel.querySelector('.panel');
+  box.dataset.chapter=panel.dataset.radio;
+  box.scrollTop=0;
+ }
+ function start(){
+  const s=stateOf();
+  if(!begin(s))return;
+  save();
+  show('Ma Flo · boutique de la Poste','Le son de la Poste',
+   'Psst, asso ! Tu peux me donner un coup de main ? La radio veut passer le son de ma sœur et mon vieux lecteur vient de manger la bande…',
+   [['J’arrive, Ma Flo !',()=>toast('Entre dans la boutique au point vert, puis va au comptoir.')],
+    ['Je vais d’abord faire mon tour',()=>{s.radio.paused=true;save();toast('Reprends l’histoire depuis le menu.');}]],'Prologue · Yaoundé');
+ }
+ function finalPage(){
+  const r=stateOf().radio;
+  show('Radio quartier',r.ending,epilogue(r.choices),[
+   ['Réécouter le refrain',finalPage],['Retour en ville']
+  ],'Le son de la Poste · Fin');
+  silence();
+  const c=r.choices;
+  const outro=c.air==='share'?[2,1,0,1,2]:({brand:[2,2,2],voices:[1,0,2,1],solo:[0,1,0],crowd:[2,2,1,1,0,2]})[c.mix];
+  play([...motif,...outro,...motif],.24);
+ }
+ function talk(){
+  const s=stateOf(),e=episode(s),scene=sceneFor(s);
+  if(!scene||siteFor(e)!==sectorOf())return;
+  const chapter='Le son de la Poste · '+e.chapter+'/6 · '+e.district;
+  function answer(index,sequence){
+   const result=decide(s,sectorOf(),e.step,index,sequence);
+   if(!result)return;
+   if(result.retry){
+    show(e.person,e.title,result.retry,[['Je recompte',()=>line(0)],['Plus tard']],chapter);
+    return;
+   }
+   afterStep(e,result);
+   save();
+   if(result.ending){finalPage();return;}
+   const next=episode(s);
+   const detail=(result.pay?'+'+result.pay+' FCFA · ':'')+(result.respect?'Respect +'+result.respect+' · ':'');
+   if(next.step==='drums'){talk();return;}
+   const hint=next.step==='driver'?'Retrouve Jo à la montée':next.person+' · '+next.district;
+   if(e.step==='drums'){
+    show('Junior','Ça donne !','Voilà le beat ! Patrick a promis de nous brancher sur les haut-parleurs du stade. On le retrouve à Omnisports.',[['On bouge !',()=>toast(detail+hint)]],chapter);
+   }else toast(detail+hint);
+  }
+  function drum(sequence,wrong=false){
+   const feedback=wrong?'Aïe, on a décalé ! Reprends doucement.':sequence.length?sequence.map(n=>keys[n]).join(' · ')+' …':'Tape les quatre sons dans l’ordre.';
+   show('Junior · le bidon','Boum · Ting · Tak · Ting',feedback,[
+    ...keys.map((label,k)=>[label,()=>{
+     const hit=tap(sequence,k);
+     if(hit.done){answer(0,hit.sequence);play([k]);return;}
+     drum(hit.wrong?[]:hit.sequence,hit.wrong);play([k]);
+    }]),
+    ['Réécouter',()=>{drum([]);play(motif);}],['Plus tard']
+   ],chapter);
+   choices.classList.add('drumKeys');
+  }
+  function line(n){
+   const [person,words]=scene.lines[n],last=n===scene.lines.length-1;
+   const options=!last?[['Suite →',()=>line(n+1)]]:e.step==='drums'?[['Jouer',()=>{drum([]);play(motif);}]]:
+    scene.options.map(([label],i)=>[label,()=>answer(i)]);
+   show(person,e.title,words,[...options,['Plus tard']],chapter);
+  }
+  line(0);
+ }
+ function journal(){
+  const s=stateOf(),r=s.radio;
+  if(!r)return;
+  if(r.ending){finalPage();return;}
+  const e=episode({...s,radio:{...r,paused:false}});
+  if(!e)return;
+  const clues=[
+   r.choices.keepsake==='photo'?'Photo de la pochette':r.choices.keepsake?'Cassette de Rose':'',
+   r.choices.credit==='names'?'Promesse faite à Madeleine':r.choices.credit?'Madeleine veut chanter en direct':'',
+   r.choices.route==='studio'?'Studio réservé à Melen':r.choices.route?'Rendez-vous dans la cour à Biyem-Assi':''
+  ].filter(Boolean);
+  const target=e.step==='counter'?'Entre dans la boutique et rejoins le comptoir.':'Retrouve '+e.person+' à '+(e.stop?'la Poste centrale':e.district)+'.';
+  show('Carnet · '+e.chapter+'/6',e.title,[target,...clues].join('\n'),[
+   [r.paused?'Reprendre l’histoire':'Faire une pause dans l’histoire',()=>{
+    if(r.paused&&(s.active||Number.isInteger(s.cityErrand))){toast('Termine le service en cours.');return;}
+    r.paused=!r.paused;save();toast(r.paused?'Exploration libre':target);
+   }],['Fermer']
+  ],'Le son de la Poste');
+ }
+ return {start,talk,journal,silence};
+}
