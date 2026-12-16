@@ -277,7 +277,7 @@ export function wardaSkyline(rows,world){
  batch.name='Warda · second plan';return batch;
 }
 
-function woodland(scene,world,trees,spray){
+export function woodland(scene,world,trees,spray){
  const foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:spray,alphaTest:.26,emissive:0x192810,side:T.DoubleSide}),trees.length*10);
  const trunks=new T.InstancedMesh(new T.CylinderGeometry(.13,.28,1,7),new T.MeshStandardMaterial({color:'#695343'}),trees.length);
  const o=new T.Object3D();
@@ -392,7 +392,7 @@ export function vergeFinish(scene,world,texture){
 }
 
 // A reusable perforated crown texture, with lobes and leaves at several scales.
-function leafSpray(){
+export function leafSpray(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
  const c=canvas.getContext('2d');
  let seed=187;

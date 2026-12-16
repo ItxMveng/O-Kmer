@@ -181,3 +181,33 @@ test('Northern skyline uses only mapped buildings beyond the active tile',async(
  assert.ok(batch.geometry.attributes.position.array.every(Number.isFinite));
  assert.ok(batch.geometry.attributes.position.count<60000);
 });
+
+test('Adenauer façades, courts and both verges follow the mapped avenue',async()=>{
+ const {avenuePlan,avenueLayout,avenueFinish,avenueFace}=await import('../dist/adenauer.js');
+ const {world,data}=local('axe-nord-02');
+ const names=[];
+ for(const b of data.buildings){
+  const plan=avenuePlan(b);
+  if(!plan)continue;
+  names.push(plan.name);
+  const m=avenueFinish(plan);
+  const check=(...args)=>assert.ok(args.every(a=>a!=null&&(typeof a!=='number'||Number.isFinite(a))));
+  for(let i=0;i<b.points.length-1;i++)avenueFace({...b,baseY:0,h:plan.height},i,m,{rect:check,panel:check,wall:check,groundY:()=>0});
+ }
+ assert.deepEqual(names.sort(),['afriland','classes','college','csph','radio']);
+ const p=avenueLayout(world,read('sectors/axe-nord-02/landscape').areas,data.origin);
+ assert.equal(p.courts.length,4);
+ for(const c of p.courts)assert.ok(insidePolygon(...c.at(.5,.5),c.points));
+ assert.deepEqual([...new Set(p.fences.map(f=>f.style))].sort(),['club','radio','school']);
+ assert.ok(p.trees.length>5&&p.palms.length>5&&p.parking.length>3&&p.walks.length>2);
+ for(const q of [...p.trees,...p.parking.map(({x,z})=>[x,z]),...p.palms.map(({x,z})=>[x,z]),...p.fences.flatMap(f=>[f.a,f.b])]){
+  assert.ok(!world.roadSurfaceAt(...q)&&!world.blocked(...q));
+ }
+});
+test('Adenauer background contains only distant footprints from the next sector',async()=>{
+ const {default:rows}=await import('../dist/adenauer-background.js');
+ const ids=id=>new Set(local(id).data.buildings.map(b=>Number(b.id)));
+ const near=ids('axe-nord-02'),far=ids('axe-nord-03');
+ assert.ok(rows.length>200);
+ for(const [id,h,ring] of rows)assert.ok(far.has(id)&&!near.has(id)&&h>0&&ring.every(([,z])=>z< -650));
+});

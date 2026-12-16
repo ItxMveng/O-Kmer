@@ -36,7 +36,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const sampleBays=(list,max)=>list.filter((_,i,a)=>Math.floor((i+1)*max/a.length)>Math.floor(i*max/a.length));
  const bays=sampleBays(parking.filter(p=>p.plaza),23);
  bays.push(...sampleBays(parking.filter(p=>!p.plaza),32-bays.length));
- bays.push(...(world.wardaParking||[]),...(world.stationParking||[]),...(world.marketParking||[]));
+ bays.push(...(world.avenueParking||[]),...(world.wardaParking||[]),...(world.stationParking||[]),...(world.marketParking||[]));
  for(let pass=0;pass<3;pass++)for(let i=pass?0:-bays.length;i<roads.length;i++){
   if(world.streamingBuild&&i%128===0)await nextSlice();
   const bay=i<0?bays[-i-1]:null;
@@ -105,7 +105,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
    p.g.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
   });
  }
- const paths=[...(world.wardaWalks||[]),...(world.boulevardWalks||[])];
+ const paths=[...(world.avenueWalks||[]),...(world.wardaWalks||[]),...(world.boulevardWalks||[])];
  // Follow both pavement edges of the west corridor. Avoid crossing junctions
  // or occupied frontage, even on a segment shared by consecutive sectors.
  for(const r of routeRoads){

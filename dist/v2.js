@@ -12,6 +12,7 @@ import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
+import {addAdenauer} from './adenauer.js';
 import {addWarda,wardaSkyline,fochBlocks,vergeFinish} from './warda.js';
 import {playerPace,playerMotionTime,playerMotionSteps,stepWalkingPosition} from './player-motion.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
@@ -149,12 +150,18 @@ const northFrames=new Map([
  ['foch',{x:2,z:-437,eye:2.5,targetX:57,targetZ:-443,rise:12,fov:64,minAspect:1.28}],
  ['anastasie',{x:-49,z:-454,eye:2.1,targetX:-77,targetZ:-464,rise:3,fov:52,minAspect:1.28}]
 ]);
-const towerView=northFrames.has(photoParams.get('vue'))&&requestedSector==='axe-nord-01';
+const avenueFrames=new Map([
+ ['adenauer',{x:-20,z:253,eye:2.4,targetX:-10,targetZ:137,rise:11,fov:57,minAspect:1.28}],
+ ['retraite',{x:-11,z:97,eye:2.6,targetX:-7,targetZ:24,rise:8,fov:67,minAspect:1.28}],
+ ['tennis',{x:32,z:-181,eye:3.6,targetX:68,targetZ:-225,rise:3,fov:60,minAspect:1.28}],
+ ['radio',{x:84,z:-358,eye:2.4,targetX:25,targetZ:-373,rise:10,fov:54,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
- posteFrame=northFrames.get(photoParams.get('vue'));
+ posteFrame=towerView;
 }
-const photoActive=()=>postePhoto&&(sectorId===POSTE_PILOT.sector||(towerView&&sectorId==='axe-nord-01'))&&!interior;
+const photoActive=()=>postePhoto&&(sectorId===POSTE_PILOT.sector||(towerView&&sectorId===requestedSector))&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
 let soundSites=[];
@@ -1073,10 +1080,11 @@ function preparePlaces(){
    addWarda(scene,world,landscapeData.areas);
    vergeFinish(scene,world,sidewalkTex);
   }
-  if(sectorId==='axe-nord-01'){
-   const rows=(await import('./warda-background.js')).default;
+  if(sectorId==='axe-nord-01'||sectorId==='axe-nord-02'){
+   const rows=(await (sectorId==='axe-nord-01'?import('./warda-background.js'):import('./adenauer-background.js'))).default;
    scene.add(wardaSkyline(rows,world));
   }
+  addAdenauer(scene,world,landscapeData.areas,data.origin,sidewalkTex,grassTex);
   addDiagonalDetails(world);
   if(northRoute?.axis==='no')boulevardPalms(scene,world,data.roads);
   if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);

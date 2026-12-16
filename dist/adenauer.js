@@ -1,0 +1,316 @@
+import * as T from 'three';
+import {insidePolygon,segmentDistance} from './world-math.js';
+import {addPalms} from './poste-residence-court.js';
+import {leafSpray,woodland} from './warda.js';
+
+// OSM geometry fixes the location. Heights and bay counts are visual estimates.
+const specs=new Map([
+ ['192810133',['college',15,11.8,'COLLÈGE DE LA RETRAITE',8]],
+ ['192811411',['classes',5,11.8,'',2]],
+ ['219166224',['afriland',9,21,'Afriland First Bank',7]],
+ ['192810883',['csph',36,24,'CSPH',8]],
+ ['192810684',['radio',13,22,'MAISON DE LA RADIO',11]]
+]);
+export function avenuePlan(b){
+ const s=specs.get(String(b.id));
+ return s&&s[1]===b.points.length?{name:s[0],height:s[2],title:s[3],face:s[4]}:null;
+}
+function lettering(title,ink,paper){
+ if(!title||typeof document==='undefined')return null;
+ const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=112;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=paper;ctx.fillRect(0,0,1024,112);
+ ctx.fillStyle=ink;ctx.font='bold 84px Arial';ctx.textAlign='center';ctx.fillText(title,512,86,970);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshStandardMaterial({map,side:T.DoubleSide});
+}
+export function avenueFinish(plan){
+ const school=['college','classes'].includes(plan.name),bank=plan.name==='afriland',radio=plan.name==='radio';
+ const paint=(color,roughness=.86)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
+ const ink=school?'#194982':bank?'#13395d':'#165349';
+ return {...plan,school,bank,radio,
+  wall:paint(school?'#ebdfc9':radio?'#bd9581':bank?'#d59462':'#cebda5'),
+  band:paint(school?'#3176a1':radio?'#87584a':bank?'#923430':'#dad1bc'),
+  lip:paint('#e9dac4'),dark:paint('#303b40'),roof:paint(school?'#906d5d':'#81776f'),
+  glass:['#374956','#607c8b','#455e66','#8aa0a4'].map(c=>paint(c,.28)),
+  sign:lettering(plan.title,ink,school?'#fff5d9':radio?'#d9b6a4':'#e9dcc6')};
+}
+export function avenueFace(b,i,m,{wall,rect,panel,groundY}){
+ const {points:p,baseY:y,h}=b,a=p[i],e=p[i+1],dx=e[0]-a[0],dz=e[1]-a[1],l=Math.hypot(dx,dz);
+ if(l<.05)return;
+ const angle=-Math.atan2(dz,dx),nx=Math.sin(angle),nz=Math.cos(angle);
+ const out=insidePolygon(a[0]+dx/2+nx*.12,a[1]+dz/2+nz*.12,p)?-1:1;
+ const at=(u,d)=>[a[0]+dx*u/l+nx*out*d,a[1]+dz*u/l+nz*out*d];
+ const box=(u,v,w,height,d,depth,mat)=>{
+  const [x,z]=at(u,d);rect(w,height,depth,x,y+v,z,mat,angle);
+ };
+ const pane=(u,v,w,height,d,mat)=>{
+  const [x,z]=at(u,0);panel(w,height,x,y+v,z,mat,angle,nx,nz,out,d);
+ };
+ wall(a,e,y,h,m.wall);
+ box(l/2,h-.3,l+.16,.65,.14,.53,m.band);
+ if(l<1)return;
+ const front=m.face===i;
+ const n=Math.max(1,Math.round(l/(m.radio?1.18:m.school?3.5:m.bank?3.1:1.75)));
+ const w=l/n;
+ if(m.school){
+  for(let k=0;k<3;k++){
+   const v=k*3.65;
+   box(l/2,v+.22,l,.22,.35,.92,m.lip);
+   if(l>8)box(l/2,v+.74,l,.82,.71,.12,m.band);
+   for(let j=0;j<n;j++){
+    const u=w*(j+.5);
+    pane(u,v+1.94,w*.79,1.93,.038,m.dark);
+    for(const s of [-1,1])pane(u+s*w*.184,v+1.96,w*.34,1.78,.073,m.glass[(j+k)%3]);
+    box(w*j+.1,v+1.83,.19,3.65,.43,.65,m.lip);
+    for(let t=0;t<3;t++)pane(u,v+1.33+t*.46,w*.78,.056,.097,m.band);
+   }
+  }
+  box(l/2,h-.01,l+.46,.17,.46,1.28,m.lip);
+ }else if(m.radio){
+  const pitch=3.45;
+  for(let k=0;k<6;k++){
+   const v=k*pitch;
+   pane(l/2,v+2.01,l,1.44,.05,m.dark);
+   for(let j=0;j<n;j++){
+    const u=(j+.5)*w;
+    pane(u,v+2.02,w-.14,1.32,.08,m.glass[(i+j+k)%3]);
+    pane(j*w+.06,v+2.01,.102,1.44,.13,m.lip);
+   }
+   box(l/2,v+2.85,l,.14,.23,.49,m.lip);
+   pane(l/2,v+.74,l,.038,.045,m.band);
+  }
+  const spans=Math.max(1,Math.round(l/10));
+  for(let j=0;j<=spans;j++)box(.22+(l-.44)*j/spans,h*.5,.48,h,.32,.74,m.band);
+  box(l/2,h-.69,l+.4,.88,.36,1.02,m.band);
+ }else if(m.bank){
+  for(let k=0;k<5;k++){
+   const v=4+k*3.18;
+   for(let j=0;j<n;j++){
+    const u=w*(j+.5);
+    pane(u,v+1.48,w*.85,1.94,.07,m.glass[(j+k)%4]);
+    pane(u,v+1.49,.084,1.96,.11,m.lip);
+    if(k>0)box(u,v+.32,w,.24,.14,.34,m.wall);
+   }
+  }
+  for(let j=0;j<n;j++){
+   const u=w*(j+.5);
+   box(j*w+.13,2,.26,4,.28,.66,m.band);
+   pane(u,1.94,w-.27,3.78,.075,m.glass[0]);
+   if(j%2===0&&l>6){
+    box(u,11.6,w*.34,14.9,.18,.31,m.band);
+    for(let k=0;k<4;k++){
+     const v=6.1+3.53*k;
+     pane(u,v,w*.28,2.52,.35,m.dark);
+     pane(u,v,w*.15,1.58,.365,k%2?m.lip:m.glass[3]);
+     box(u,v+.92,w*.36,.16,.41,.26,m.lip);
+    }
+   }
+  }
+  box(l/2,4.1,l+.1,.44,.47,1.14,m.band);
+  box(l/2,h-1,l,.62,.22,.46,m.glass[2]);
+ }else{
+  const glazed=i>=5&&i<=12||l>10;
+  for(let k=0;k<6;k++){
+   const v=k*3.58+1.45;
+   for(let j=0;j<n;j++){
+    const u=w*(j+.5);
+    pane(u,v+1.03,w*(glazed?.966:.73),glazed?3.47:1.7,.1,m.glass[(j+Math.floor(k/2))%4]);
+    if(glazed)pane(u,v+1.06,w,.057,.136,m.lip);
+   }
+   if(glazed)box(l/2,v-.7,l,.12,.19,.39,m.band);
+  }
+  if(glazed)box(.055,11.48,.105,21.6,.15,.25,m.lip);
+ }
+ if(front&&m.sign){
+  const w=Math.min(l*.94,m.name==='csph'?4:12);
+  const v=m.radio?12.4:m.school?4.5:5.09,hSign=Math.min(1.38,w*.16);
+  box(l/2,v,w+.15,hSign+.14,.51,1.08,m.band);
+  pane(l/2,v,w,hSign,1.065,m.sign);
+ }
+ if(l>7){
+  const bottom=Math.min(0,groundY(...at(l/2,0))-y);
+  if(bottom<-.4)box(l/2,bottom/2,l,-bottom,.038,.12,m.band);
+ }
+}
+
+const avenue=new Set(['205632262','1061207468','615554150','682805762']);
+const tennis=new Set(['188699708','188699709','188699710','188699711']);
+export function courtsFor(areas){
+ return areas.filter(a=>tennis.has(a.id)&&a.tags.sport==='tennis'&&a.points.length===5).map(a=>{
+  const [p,q,r,s]=a.points;
+  const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const [b,d]=length(p,q)<length(p,s)?[q,s]:[s,q];
+  const at=(u,v)=>[0,1].map(i=>(1-v)*((1-u)*p[i]+u*b[i])+v*((1-u)*d[i]+u*r[i]));
+  return {at,points:a.points};
+ });
+}
+export function avenueLayout(world,areas,origin){
+ const plan={walks:[],parking:[],palms:[],trees:[],fences:[],lamps:[],paved:[],lawn:[],courts:courtsFor(areas)};
+ const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
+ const safe=(p,r)=>Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
+  !world.blocked(...p,r)&&!green.some(a=>insidePolygon(...p,a.points));
+ const gateAt=(side,z)=>side<0?(Math.abs(z-50)<7||Math.abs(z+382)<6):Math.abs(z+217)<6;
+ const occupied=[];
+ const free=(p,d)=>occupied.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>d);
+ for(const r of world.roadSegments){
+  if(!avenue.has(r.id))continue;
+  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);
+  if(len<2)continue;
+  for(const side of [-1,1]){
+   const at=(s,d)=>[r.a[0]+(dx*s-side*dz*(r.width/2+d))/len,r.a[1]+(dz*s+side*dx*(r.width/2+d))/len];
+   const referenceZ=s=>at(s,0)[1]+(3.8743242-origin[1])*111320;
+   for(let s=0;s<len;s+=3){
+    const t=Math.min(len,s+3),mid=(s+t)/2,z=referenceZ(mid);
+    const school=side<0&&z> -70&&z<149;
+    const radio=side<0&&z< -330&&z> -420;
+    const court=side>0&&z< -154&&z> -275;
+    const office=side>0&&z> -57&&z<250;
+    const gate=gateAt(side,z);
+    const depth=radio?25:school?17:office?13:side<0&&z< -90?18:7;
+    const verge=school||court||(!office&&!radio);
+    for(const [a,b,faces] of [[0,2.95,plan.paved],[2.95,depth,verge&&!gate?plan.lawn:plan.paved]]){
+     const u=at(s,a),v=at(t,a),w=at(t,b),q=at(s,b);
+     if(world.blocked(...at(mid,(a+b)/2),.12))continue;
+     faces.push([u,v,w],[u,w,q]);
+    }
+    if(side<0&&z< -90&&z> -320&&Math.floor(mid/3)%4===1){
+     const p=at(mid,13+2*Math.sin(z*.16));
+     if(safe(p,2)&&free(p,6)){plan.trees.push(p);occupied.push(p);}
+    }
+    if((school||radio||court)&&!gate&&t-s>1){
+     const off=radio?12:school?9:4.5;
+     const a=at(s,off),b=at(t,off);
+     if([a,b,at(mid,off)].every(p=>safe(p,.46))){
+      plan.fences.push({a,b,style:radio?'radio':school?'school':'club'});
+     }
+    }
+   }
+   for(let s=4;s<len-10;s+=32){
+    const t=Math.min(s+24,len-3);
+    if([s,(s+t)/2,t].every(k=>safe(at(k,1.94),.48)))plan.walks.push([at(s,1.94),at(t,1.94)]);
+   }
+   for(let s=7;s<len-3;s+=28){
+    const p=at(s,2.85);
+    if(!gateAt(side,referenceZ(s))&&safe(p,.55)&&free(p,5)){
+     plan.lamps.push({p,angle:-Math.atan2(dz,dx),side});occupied.push(p);
+    }
+   }
+   for(let s=4;s<len-3;s+=8.2){
+    const z=referenceZ(s);
+    if(gateAt(side,z))continue;
+    const streetParking=side>0&&z> -50&&z<246||side<0&&z< -336&&z> -416;
+    const p=at(s,streetParking?5.8:5.6);
+    if(!safe(p,streetParking?2.55:1)||!free(p,3.8))continue;
+    if(streetParking&&Math.floor(s/8)%4!==2){
+     plan.parking.push({x:p[0],z:p[1],dx,dz});occupied.push(p);
+    }else if(!streetParking&&side<0&&z< -60){
+     plan.trees.push(p);occupied.push(p);
+    }else if(!streetParking||z>150){
+     plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.6+.94*Math.sin(z),crown:1.75,full:true});occupied.push(p);
+    }
+   }
+  }
+ }
+ return plan;
+}
+
+export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture){
+ if(!world.roadSegments.some(r=>avenue.has(r.id)))return;
+ const plan=avenueLayout(world,areas,origin),solids=[],parts=[];
+ const box=(x,y,z,w,h,d,angle,color)=>parts.push({x,y,z,w,h,d,angle,color});
+ const surface=(faces,offset,color,map=null,scale=3)=>{
+  if(!faces.length)return;
+  const g=world.drapedGeometry(faces,offset,scale);
+  if(!g)return;
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({map,color,roughness:1,side:T.DoubleSide}));
+  mesh.receiveShadow=true;scene.add(mesh);
+ };
+ surface(plan.paved,.029,'#bba58c',pavingTexture);
+ surface(plan.lawn,.016,'#8a9b5b',grassTexture,5);
+ const clay=[],lines=[];
+ const along=(a,b,h,d,y,color)=>{
+  const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  box(x,world.groundY(x,z)+y,z,Math.hypot(b[0]-a[0],b[1]-a[1]),h,d,-Math.atan2(b[1]-a[1],b[0]-a[0]),color);
+ };
+ for(const {at} of plan.courts){
+  const quad=(faces,u,v,w,h)=>{
+   const a=at(u,v),b=at(w,v),c=at(w,h),d=at(u,h);
+   faces.push([a,b,c],[a,c,d]);
+  };
+  quad(clay,0,0,1,1);
+  for(const u of [.02,.14,.86,.98])quad(lines,u-.004,.015,u+.004,.985);
+  for(const v of [.015,.232,.768,.985])quad(lines,v<.1||v>.9?.02:.14,v-.002,v<.1||v>.9?.98:.86,v+.002);
+  quad(lines,.496,.232,.504,.768);
+  for(let i=0;i<8;i++){
+   const a=at(i/8,.5),b=at((i+1)/8,.5);
+   along(a,b,.055,.07,1,'#eee9d9');
+   for(let k=1;k<9;k++)along(a,b,.022,.03,k*.11,'#414544');
+  }
+  for(const u of [0,1]){
+   const [x,z]=at(u,.5);
+   box(x,world.groundY(x,z)+.55,z,.084,1.1,.084,0,'#254934');
+  }
+  solids.push({a:at(0,.5),b:at(1,.5),r:.05});
+ }
+ surface(clay,.034,'#b46346');surface(lines,.046,'#f1e7d2');
+ const steel='#4d534b';
+ for(const {a,b,style} of plan.fences){
+  const radio=style==='radio',club=style==='club',h=club?.28:radio?1.18:1.42;
+  const stone=radio?'#bd9078':'#d7c8ad';
+  along(a,b,h,.22,h/2,stone);along(a,b,.085,.29,h,radio?'#835a47':'#ece0ca');
+  if(radio){
+   // Raised piers and a dipped coping along the Radio frontage.
+   const point=t=>a.map((v,i)=>v+(b[i]-v)*t);
+   for(let j=0;j<12;j++){
+    const rise=.12+.54*(1-Math.sin(Math.PI*(j+.5)/12));
+    along(point(j/12),point((j+1)/12),rise,.22,h+rise/2,stone);
+    along(point(j/12),point((j+1)/12),.065,.27,h+rise,'#835a47');
+   }
+  }else along(a,b,.048,.045,h+.63,steel);
+  const angle=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+  for(let i=0;i<13;i++){
+   const x=a[0]+(b[0]-a[0])*i/13,z=a[1]+(b[1]-a[1])*i/13;
+   if(i===0)box(x,world.groundY(x,z)+h/2+.39,z,.245,h+.78,.27,angle,stone);
+   else if(!radio)box(x,world.groundY(x,z)+h+.37,z,.028,.75,.03,angle,steel);
+  }
+  solids.push({a,b,r:.15});
+ }
+ for(const {p:[x,z],angle,side} of plan.lamps){
+  const y=world.groundY(x,z);
+  box(x,y+3.9,z,.105,7.8,.105,angle,steel);
+  box(x,y+.43,z,.24,.86,.24,angle,'#8c8981');
+  for(const [d,w,h,color] of [[1.05,2.1,7.75,steel],[2.16,.85,7.71,'#a4a59e'],[2.16,.72,7.63,'#e1ddc2']])
+   box(x-side*d*Math.sin(angle),y+h,z-side*d*Math.cos(angle),d===1.05?.09:.32,.095,w,angle,color);
+  solids.push({a:[x,z],b:[x+.01,z],r:.13});
+ }
+ if(parts.length){
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.88}),parts.length);
+  const o=new T.Object3D();
+  parts.forEach(({x,y,z,w,h,d,angle,color},i)=>{
+   o.position.set(x,y,z);o.rotation.y=angle;o.scale.set(w,h,d);o.updateMatrix();
+   mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,new T.Color(color));
+  });
+  mesh.receiveShadow=true;scene.add(mesh);
+ }
+ if(plan.palms.length)addPalms(scene,world,plan.palms);
+ if(plan.trees.length)woodland(scene,world,plan.trees,leafSpray());
+ for(const [x,z] of [...plan.trees,...plan.palms.map(p=>[p.x,p.z])])solids.push({a:[x,z],b:[x+.01,z],r:.23});
+ const grid=new Map();
+ for(const s of solids){
+  for(let i=Math.floor((Math.min(s.a[0],s.b[0])-.3)/16);i<=Math.floor((Math.max(s.a[0],s.b[0])+.3)/16);i++)
+   for(let j=Math.floor((Math.min(s.a[1],s.b[1])-.3)/16);j<=Math.floor((Math.max(s.a[1],s.b[1])+.3)/16);j++){
+    const key=i+','+j;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(s);
+   }
+ }
+ const before=world.blocked;
+ world.blocked=(x,z,r=.35)=>{
+  if(before(x,z,r))return true;
+  for(let i=Math.floor((x-r)/16);i<=Math.floor((x+r)/16);i++)
+   for(let j=Math.floor((z-r)/16);j<=Math.floor((z+r)/16);j++)
+    if(grid.get(i+','+j)?.some(s=>segmentDistance(x,z,s.a,s.b)<r+s.r))return true;
+  return false;
+ };
+ world.avenueParking=plan.parking.filter(p=>!world.blocked(p.x,p.z,2.45)).slice(0,20);
+ world.avenueWalks=plan.walks;
+ return plan;
+}
