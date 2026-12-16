@@ -58,13 +58,13 @@ export function available(stage,p,car,yaw){
 
 // Advance a generator for a small slice of a frame, then hand the main
 // thread back to input and rendering. Initial startup can run synchronously.
-export async function assemble(iterator,background){
- let end=performance.now()+6;
+export async function assemble(iterator,background,budget=5){
+ let end=performance.now()+budget;
  for(let step=iterator.next();;step=iterator.next()){
   if(step.done)return step.value;
   if(background&&performance.now()>=end){
    await nextSlice();
-   end=performance.now()+6;
+   end=performance.now()+budget;
   }
  }
 }
@@ -74,21 +74,38 @@ export function nextSlice(){
 
 // Dispose only stage-owned GPU resources. Shared textures, character meshes
 // and props in the other scene are still needed by the renderer.
-export function discardStage(root,retained){
- const keep=new Set();
- function collect(node,visit){
-  if(node.geometry)visit(node.geometry);
-  for(const mat of (Array.isArray(node.material)?node.material:[node.material])){
-   if(!mat)continue;
-   visit(mat);
-   for(const v of Object.values(mat))if(v?.isTexture)visit(v);
+function* releaseSteps(root,retained){
+ const keep=new Set(),removed=new Set();
+ function* collect(tree,resources){
+  const stack=[tree];
+  let batch=0;
+  function material(mat){
+   if(!mat||resources.has(mat))return;
+   resources.add(mat);
+   for(const key in mat)if(mat[key]?.isTexture)resources.add(mat[key]);
   }
-  if(node.skeleton)visit(node.skeleton);
-  if(node.isInstancedMesh)visit(node);
+  while(stack.length){
+   const node=stack.pop();
+   for(const child of node.children)stack.push(child);
+   if(node.geometry)resources.add(node.geometry);
+   if(Array.isArray(node.material))node.material.forEach(material);
+   else material(node.material);
+   if(node.skeleton)resources.add(node.skeleton);
+   if(node.isInstancedMesh)resources.add(node);
+   if(++batch%128===0)yield;
+  }
  }
- retained.traverse(n=>collect(n,v=>keep.add(v)));
- const removed=new Set();
- root.traverse(n=>collect(n,v=>{if(!keep.has(v))removed.add(v);}));
- for(const v of removed)v.dispose?.();
- root.clear();
+ yield* collect(retained,keep);
+ yield* collect(root,removed);
+ let batch=0;
+ for(const resource of removed){
+  if(!keep.has(resource))resource.dispose?.();
+  if(++batch%32===0)yield;
+ }
+ // The old root is detached and no longer cached. Three.clear() removes
+ // children one by one and repeatedly shifts the array. Let GC collect the
+ // detached graph after freeing the GPU resources above.
+}
+export function discardStage(root,retained){
+ return assemble(releaseSteps(root,retained),true,3);
 }

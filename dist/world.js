@@ -1,4 +1,5 @@
 import {FacadeBuffer} from './facade-buffer.js';
+import {landmarkHeight,buildLandmark} from './diagonal-landmarks.js';
 import {melenCanopy,melenShop} from './west-road.js';
 import {grandstandPlan,buildTribune,buildPavilion} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
@@ -178,7 +179,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
   const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
   const residence=options.posteResidences?residencePlan(b):null;
-  const h=cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0)));
+  const h=landmarkHeight(b.id)??(cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0))));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;
@@ -198,6 +199,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   }
   if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
+  if(landmarkHeight(b.id)){buildLandmark(building,{add,wall,rect,flatPlane});continue;}
   if(String(b.id)==='609952992'&&p.length===5){melenShop(building,add);continue;}
   if(options.boulevardMai&&String(b.id)==='192838372'&&p.length===14){buildPavilion(building,add);continue;}
   const stand=options.boulevardMai&&grandstandPlan(b);

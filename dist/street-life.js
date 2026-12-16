@@ -95,6 +95,7 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   cylinder(root,.22,.18,.45,1.8,.225,.5,i%2?blue:green);
  }
 
+ const ekounou=world.westRoute?.axis==='se'&&mappedPlaces.find(p=>p.id==='way-192866062');
  const biyem=world.westRoute?.axis==='so';
  const ivory=mat('#f3e7d0'),coral=mat('#da5045');
  const markets=commercialAxis?mappedPlaces.filter(p=>p.tags.amenity==='marketplace'||biyem&&/^(grand march. de biyem-assi|march. acacia)$/i.test(p.tags.name)||/mvog.mbi/i.test(p.tags.name)&&/march/i.test(p.tags.name)):[];
@@ -131,7 +132,18 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   if(total>=85)break;
   if(world.streamingBuild&&total%8===0)await nextSlice();
   const root=rootAt(p.x,p.z,p.angle),i=total++;stall(root,i);
-  if(world.westRoute&&nearMarket(p.x,p.z)&&(biyem?i%3!==0:i%6===1||i%6===4)){
+  const atEkounou=ekounou&&Math.hypot(p.x-ekounou.point[0],p.z-ekounou.point[1])<135;
+  if(atEkounou&&i%3===0){
+   // Bottles and a crate along the street-facing edge of the wooden shelf.
+   box(root,1.14,.36,.42,0,.19,.94,blue);
+   for(let j=0;j<6;j++){
+    const u=j*.17-.43;
+    cylinder(root,.062,.07,.29,u,.52,.94,ivory,8);
+    cylinder(root,.028,.062,.062,u,.696,.94,ivory,8);
+    cylinder(root,.029,.029,.046,u,.75,.94,blue,8);
+   }
+  }
+  if(world.westRoute&&nearMarket(p.x,p.z)&&(biyem||atEkounou?i%3!==0:i%6===1||i%6===4)){
    // A second fabric awning and a tiered display on the back of the stand.
    // The poles and racks stay inside its existing collision footprint.
    const shade=biyem?(i%2?ivory:coral):cloth[(i+2)%cloth.length];

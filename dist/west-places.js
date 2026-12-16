@@ -28,6 +28,8 @@ export function westShops(data){
 }
 export function localWestNames(places){
  const labels=new Map([
+  ['Socropole Tsinga','Tsinga'],['Pharmacie Tsinga','Tsinga'],['Carrefour Golf','Golf'],['Carrefour Warda','Warda'],
+  ["Marché d'Ekounou",'Ekounou'],['Carrefour Ekounou','Ekounou'],['Carrefour Nkomo','Nkomo'],['Carrefour Awaé','Awaé'],
   ['Stade Ahmadou Ahidjo','Omnisports'],['Fokou Omnisports','Omnisports'],
   ['Grand Marché de Biyem-Assi','Biyem-Assi'],['Marché Acacia','Biyem-Assi'],
   ['Santa Lucia Ngousso','Ngousso'],['Sonel Ngousso','Ngousso'],

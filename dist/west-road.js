@@ -105,6 +105,8 @@ export function stationApron(scene,world,texture){
 }
 
 const westNames=new Map([
+ ['Palais des Congrès de Yaoundé','Palais des Congrès'],['Carrefour Golf','Carrefour Golf'],['Socropole Tsinga','Socropole Tsinga'],
+ ["Marché d'Ekounou",'Marché d’Ekounou'],['Carrefour Nkomo','Nkomo'],['Carrefour Awaé','Awaé'],
  ['Stade Ahmadou Ahidjo','Stade Ahmadou Ahidjo'],['Pharmacie du Stade','Pharmacie du Stade'],
  ['Grand Marché de Biyem-Assi','Grand Marché'],['Marché Acacia','Marché Acacia'],
  ['Santa Lucia Ngousso','Santa Lucia Ngousso'],['Fokou Omnisports','Fokou Omnisports'],

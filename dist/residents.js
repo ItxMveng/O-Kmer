@@ -22,7 +22,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  function normalizeContact(group){group.updateMatrixWorld(true);const box=new T.Box3().setFromObject(group),center=box.getCenter(new T.Vector3());for(const child of group.children){child.position.x-=center.x;child.position.z-=center.z;child.position.y-=box.min.y;}group.updateMatrixWorld(true);}
  const roadCandidates=world.roadSegments.flatMap(r=>{const n=Math.max(1,Math.ceil(Math.hypot(r.b[0]-r.a[0],r.b[1]-r.a[1])/40));return Array.from({length:n},(_,i)=>({...r,a:r.a.map((v,k)=>v+(r.b[k]-v)*i/n),b:r.a.map((v,k)=>v+(r.b[k]-v)*(i+1)/n)}));}).filter(r=>r.width>=4&&Math.hypot(r.b[0]-r.a[0],r.b[1]-r.a[1])>18).filter(r=>Math.abs((r.a[0]+r.b[0])/2)<620&&Math.abs((r.a[1]+r.b[1])/2)<620);
  const midpoint=r=>[(r.a[0]+r.b[0])/2,(r.a[1]+r.b[1])/2];
- const marketBays=world.westRoute?.axis==='so'&&[8,9,10].includes(Math.round(world.westRoute.stop.m/820));
+ const marketBays=world.westRoute&&({so:[8,9,10],se:[5,6]})[world.westRoute.axis]?.includes(Math.round(world.westRoute.stop.m/820));
  const routeRoads=alongWest(roadCandidates,world.westRoute,midpoint,24);
  const roads=[...new Set([...routeRoads,...spatialOrder(roadCandidates,midpoint,{cell:200})])];
  const utilityTemplates=Array.from({length:6},(_,i)=>realVehicle(i,true,assets.bike));
@@ -33,7 +33,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
  // Several passes cover the road network before adding extra parked vehicles locally.
  const bays=(world.boulevardParking||[]).filter((_,i,a)=>Math.floor((i+1)*22/a.length)>Math.floor(i*22/a.length));
- bays.push(...(world.stationParking||[]));
+ bays.push(...(world.stationParking||[]),...(world.marketParking||[]));
  for(let pass=0;pass<3;pass++)for(let i=pass?0:-bays.length;i<roads.length;i++){
   if(world.streamingBuild&&i%128===0)await nextSlice();
   const bay=i<0?bays[-i-1]:null;

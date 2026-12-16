@@ -1,5 +1,6 @@
 import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
+import {boulevardPalms,streetDetails as addDiagonalDetails} from './diagonal-landmarks.js';
 import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
@@ -554,6 +555,19 @@ async function welcomeInit(){
  }catch(error){console.error(error);$('loadText').textContent='Studio indisponible : '+error.message;$('retry').hidden=false;}
 }
 
+// Route polylines are immutable for this session. Keep the eight small
+// responses, never a failed fetch, so shared approaches need no new request.
+const routeFiles=new Map();
+async function loadRoute(axis){
+ if(!routeFiles.has(axis)){
+  const request=fetch('data/axe-'+axis+'.json').then(r=>{
+   if(!r.ok)throw Error('Missing route '+axis);
+   return r.json();
+  }).catch(()=>{routeFiles.delete(axis);return null;});
+  routeFiles.set(axis,request);
+ }
+ return routeFiles.get(axis);
+}
 let currentStage,sharedFinish,sharedProps,sharedDetails;
 function startSky(hdr,visualAssets){
   if(hdr){hdr.mapping=T.EquirectangularReflectionMapping;scene.environment=hdr;sky=sunnySky(scene,hdr);}
@@ -677,7 +691,7 @@ function preparePlaces(){
    /^axe-(sud|est|so|se)-0[12]$/.test(sectorId)?['sud','est','so','se']:[];
   const axes=['nord','sud','est','ouest','so','ne','no','se'].filter(axis=>junction.includes(axis)||sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
   const routeData=Promise.all(axes.map(async axis=>{
-   const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
+   const route=await loadRoute(axis);
    if(route&&junction.length&&!sectorId.startsWith('axe-'+axis+'-')){
     const branch=sectorRoute(route,'poste-centrale',currentSector.origin);
     const index=Number(sectorId.slice(-2));
@@ -756,7 +770,7 @@ function preparePlaces(){
   // Fetch secondary decoration while the buildings and roads are assembled.
   const propDetails=sharedProps??=loadPropDetails(),streetDetails=sharedDetails??=loadStreetDetails();
   if(!background)progress('Assemblage des bâtiments et des rues…',55);
-  await new Promise(r=>setTimeout(r,20));
+  if(background)await nextSlice();else await new Promise(r=>setTimeout(r,20));
   const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
   // Imported districts retain mapped footprints; do not invent houses on unsurveyed ground.
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
@@ -824,6 +838,8 @@ function preparePlaces(){
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
+  addDiagonalDetails(world);
+  if(northRoute?.axis==='no')boulevardPalms(scene,world,data.roads);
   if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);
   if(northRoute?.axis==='ouest')stationApron(scene,world,sidewalkTex);
   if(boulevard)world.boulevardParking=boulevardApron(scene,world,sidewalkTex);
@@ -967,7 +983,7 @@ function preparePlaces(){
   if(['ouest','so','ne','no','se'].includes(northRoute?.axis))world.westRoute=northRoute;
   world.streamingBuild=background;
   if(background)await nextSlice();
-  streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
+  streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position,...(world.marketParking||[])],data.places,{
    detailAssets:streetDetails,commercialAxis:/^axe-(sud|est|ouest|so|ne|no|se)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
@@ -1238,16 +1254,22 @@ function preparePlaces(){
 
  return {root:scene,instanceFrustum:createInstanceFrustum(scene),distanceLods:createDistanceLods(scene),forks,spawn,position,yaw,paths,sectorId,currentSector,departures,northRoute,world,data,landscapeData,elevation,materials,infill,landscape,streetLife,groundCover,tropicalGroves,soundSites,residents,updateContacts,hubs,props,places,neighborhoods,lifeSites,refDebug,postePilot,posteStands,posteArt,posteDetails,posteContext,shopfronts,defaultSpawnYaw,posteFrame};
 }
+let candidateId=null,candidateSince=0;
 let standby=null,buildingId=null,manualTravel=null,preferredAxis=null,retryAfter=0,lastCheck=0;
 async function warm(target){
  buildingId=target;
  const info=$('scene').dataset;
  delete info.preparedSector;
  try{
-  if(standby){discardStage(standby.root,scene);standby=null;await nextSlice();}
+  if(standby){
+   const old=standby;standby=null;
+   await discardStage(old.root,scene);
+  }
   standby=await assembleSector(target,state.modelId,true,POSTE_STREET_VIEW);
+  standby.miniMap=await assemble(mapSteps(0,0,false,standby.data),true,3);
   info.preparedSector=target;
  }catch(error){
+  if(standby?.sectorId===target){info.preparedSector=target;return;}
   console.warn('Secteur indisponible',target,error);
   retryAfter=performance.now()+8000;
   if(manualTravel?.id===target){manualTravel=null;toast('Secteur indisponible. Tu peux continuer ici.');}
@@ -1257,13 +1279,16 @@ function tickSector(ms){
  if(ms-lastCheck<110||career(state.life).ride||neighborhoodRun)return;
  lastCheck=ms;
  const next=manualTravel||chooseRoute(departures,currentStage.forks,position,preferredAxis);
- if(!next||next.id===sectorId||buildingId)return;
+ if(!next){candidateId=null;return;}
+ if(next.id===sectorId||buildingId)return;
  if(standby?.sectorId!==next.id){
-  if(ms>retryAfter)void warm(next.id);
+  // Ignore a short-lived nearest-road change at a junction.
+  if(candidateId!==next.id){candidateId=next.id;candidateSince=ms;}
+  if(ms>retryAfter&&(next.enter||ms-candidateSince>=320))void warm(next.id);
   return;
  }
  if(!next.enter)return;
- const incoming=standby;
+ const incoming=standby,previousYaw=yaw;
  let p=reproject(position,data.origin,incoming.data.origin);
  if(manualTravel){
   if(driving){manualTravel=null;return;}
@@ -1274,11 +1299,13 @@ function tickSector(ms){
   yaw=p.yaw??incoming.defaultSpawnYaw;
   footVelocity.x=footVelocity.z=0;
  }else if(!available(incoming,p,driving,yaw))return;
- const previous=storeSectorState(state,sectorId,driving?{x:spawn.x,z:spawn.z}:{x:position.x,z:position.z},yaw);
+ const previous=storeSectorState(state,sectorId,driving?{x:spawn.x,z:spawn.z}:{x:position.x,z:position.z},previousYaw);
  state=loadSectorState(previous,next.id);
  if(driving){residents.detachCar(driving);incoming.residents.attachCar(driving);}
  scene.remove(currentStage.root);
+ currentStage.miniMap=miniMapBase;
  standby=currentStage;currentStage=incoming;
+ candidateId=null;
  preferredAxis=next.axis||incoming.northRoute?.axis;
  manualTravel=null;
  near=nearLife=waypoint=selectedPlace=null;
@@ -1302,7 +1329,7 @@ function installSector(stage){
  if(window.__quartierDebug)Object.assign(window.__quartierDebug,{scene,world,elevation,position,posteTraffic:residents.traffic});
  spawn.copy(stage.spawn);
  if(state.active&&(!hubs[state.active.to]||!Number.isFinite(state.active.reward)))state.active=null;
- fullMapBase=miniMapBase=null;
+ fullMapBase=null;miniMapBase=stage.miniMap??null;
  setupSectorUI(stage.paths);bindPlaces();
 }
 
@@ -1331,6 +1358,13 @@ async function init(requestedModel,fluidMode=false){
 let fullMapBase=null,miniMapBase=null;
 const MINI_EXTENT=700,MINI_SCALE=1.1;
 function buildMapCache(w,h,full){
+ const steps=mapSteps(w,h,full,data);
+ let step=steps.next();
+ while(!step.done)step=steps.next();
+ return step.value;
+}
+function* mapSteps(w,h,full,geometry){
+ let batch=0;
  const off=document.createElement('canvas');
  off.width=full?w:Math.round(MINI_EXTENT*2*MINI_SCALE);
  off.height=full?h:Math.round(MINI_EXTENT*2*MINI_SCALE);
@@ -1338,9 +1372,9 @@ function buildMapCache(w,h,full){
  ctx.fillStyle='#1d3228';ctx.fillRect(0,0,off.width,off.height);
  ctx.save();ctx.translate(off.width/2,off.height/2);ctx.scale(scale,scale);
  ctx.fillStyle='#50604b';
- for(const b of data.buildings){ctx.beginPath();b.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();}
+ for(const b of geometry.buildings){if(++batch%96===0)yield;ctx.beginPath();b.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();}
  ctx.strokeStyle='#a1a48e';
- for(const road of data.roads){ctx.lineWidth=full?3:4;ctx.beginPath();road.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
+ for(const road of geometry.roads){if(++batch%64===0)yield;ctx.lineWidth=full?3:4;ctx.beginPath();road.points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.stroke();}
  if(full){for(const p of places){ctx.fillStyle='#9fb7a2';ctx.beginPath();ctx.arc(p.point[0],p.point[1],5,0,Math.PI*2);ctx.fill();}}
  ctx.restore();
  return off;

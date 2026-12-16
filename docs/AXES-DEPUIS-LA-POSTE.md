@@ -94,7 +94,7 @@ Décompte des bâtiments cartographiés dans la bande de 80 m de chaque côté, 
 
 ## Passage entre secteurs
 
-En exploration libre sur les six axes, à pied ou au volant, suivre le tracé de la carte. Une scène voisine se prépare pendant le déplacement. Le jeu convertit la position depuis les coordonnées géographiques et attend un emplacement libre pour changer de scène. Les deux sens utilisent des seuils différents pour éviter les allers-retours involontaires. Les courses locales et balades guidées doivent se terminer dans le secteur de départ.
+En exploration libre sur les huit axes, à pied ou au volant, suivre le tracé de la carte. Une scène voisine se prépare pendant le déplacement. Le jeu convertit la position depuis les coordonnées géographiques et attend un emplacement libre pour changer de scène. Les deux sens utilisent des seuils différents pour éviter les allers-retours involontaires. Les courses locales et balades guidées doivent se terminer dans le secteur de départ.
 
 Le menu permet aussi de rejoindre un tronçon à pied, sans relancer la page. Les fichiers restent à télécharger lors du premier passage. La durée dépend du réseau et de la puissance de l’appareil. Les objets simulés peuvent changer entre deux secteurs. La continuité automatique suit les axes balisés et ne couvre pas toutes les rues latérales.
 
@@ -107,3 +107,15 @@ Depuis la Poste, suivre le tracé rose vers Mvolyé et Biyem-Assi ou le jaune ve
 - Les commerces ne sont associés à une façade que lorsque le point cartographique permet une attribution unique. Les photos sont des références ponctuelles, sans couverture photographique continue ni garantie de fraîcheur.
 
 Pour reconstruire, utiliser node tools/build-north-corridor.mjs CHEMIN_DU_CACHE so puis ne avec les préfixes sw et ne pour les fichiers route, boxes et map-1 à map-12. Contrôler chaque kilomètre avec node tools/audit-north.mjs so et node tools/audit-north.mjs ne. Les tests de raccords sont dans tests/sector-stream.test.mjs.
+
+## Depuis la Poste centrale vers Tsinga et Ekounou
+
+Les deux tracés comprennent chacun 10 km mesurés le long du parcours, y compris les portions communes avec les axes existants. Douze secteurs de 1,3 km de côté se recouvrent par direction. Les [itinéraires nord-ouest](https://router.project-osrm.org/route/v1/driving/11.5203,3.8606;11.493372,3.896338;11.465,3.934?overview=full&geometries=geojson&steps=true) et [sud-est](https://router.project-osrm.org/route/v1/driving/11.5203,3.8606;11.551192,3.841103;11.606,3.819?overview=full&geometries=geojson&steps=true) sont calculés par OSRM sur le réseau OpenStreetMap. Les passages communs avec les autres départs se séparent parfois dans le deuxième secteur.
+
+- Au nord-ouest, suivre le turquoise vers Warda, Tsinga et la route du Golf. Les secteurs 05 et 06 utilisent la [photo officielle du Palais des Congrès](https://palaisdescongres.cm/en/the-new-infrastructures-of-the-yaounde-conference-centre/) pour la pierre beige, les vitrages, les poteaux et la couverture de l’entrée. La [vue du boulevard Jean-Paul II](https://www.pinterest.com/pin/821273682080094209/) guide la répartition des palmiers.
+- Au sud-est, le tracé corail rejoint Ekounou, Nkomo et Awaé. Au [complexe commercial en 2022](https://cvuc-uccc.com/yaounde-4-complexe-commercial-dekounou/), observer les arcades, les vitrages quadrillés, la tôle bordeaux et les taxis. Les [étals en bordure de rue](https://www.pagesjaunes.online/cameroon/yaounde/alimentation-et-restauration/marche-ekounou) inspirent les parasols et les présentoirs.
+- Les photographies ne sont pas redistribuées. Les hauteurs, travées, positions des entrées et activités sont estimées. Les références ne couvrent pas les deux façades de chaque rue sur 20 km. Les deux bâtiments utilisent les emprises OSM 37757299 et 192866062. Les secteurs voisins partagent ces emprises. Les positions des véhicules restent simulées.
+
+Pour reconstruire depuis les extraits locaux, lancer node tools/build-north-corridor.mjs CHEMIN_DU_CACHE avec no ou se en dernier argument. Enregistrer la réponse OSRM sous PREFIXE-route.json et les 12 extraits OSM sous PREFIXE-map-1.json à PREFIXE-map-12.json. Chaque extrait couvre ±0,00635° autour du point situé à 820 m multipliés par son numéro. Réutiliser les tuiles Terrarium décrites plus haut. Les données dérivées restent sous ODbL.
+
+Les commandes node tools/audit-north.mjs no et node tools/audit-north.mjs se dénombrent les bâtiments sur les deux rives par kilomètre. Les tests de transition vérifient les coordonnées aller-retour et les embranchements. La mini-carte du secteur voisin se prépare progressivement. Les ressources graphiques exclusives à une ancienne scène sont libérées par lots.

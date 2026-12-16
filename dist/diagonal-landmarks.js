@@ -1,0 +1,168 @@
+import * as T from 'three';
+import {addPalms} from './poste-residence-court.js';
+
+// Footprints are mapped. Heights, repeating bays and finishes are estimates.
+export const landmarkHeight=id=>({'37757299':18,'192866062':8.4})[id];
+
+function fascia(text){
+ if(typeof document==='undefined')return null;
+ const canvas=document.createElement('canvas');
+ canvas.width=1024;canvas.height=96;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#efe4c8';ctx.fillRect(0,0,1024,96);
+ ctx.font='bold 54px Arial';ctx.textAlign='center';ctx.fillStyle='#463933';
+ ctx.fillText(text,512,68,980);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshStandardMaterial({map,roughness:.8,side:T.DoubleSide});
+}
+
+export function buildLandmark(b,{add,wall,rect,flatPlane}){
+ const market=String(b.id)==='192866062',p=b.points,h=b.h;
+ const mat=(color,roughness=.85)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
+ const stone=mat(market?'#e1bd88':'#dec7a6'),trim=mat('#f3e7d0'),frame=mat('#635b55');
+ const glass=mat('#385361',.32),roof=mat(market?'#884753':'#bcb8ac'),blind=mat('#aaa69e'),brick=mat('#a5654e');
+ const sign=fascia(market?'MARCHÉ D’EKOUNOU':'PALAIS DES CONGRÈS DE YAOUNDÉ');
+ const winding=Math.sign(p.slice(1).reduce((sum,[x,z],i)=>sum+p[i][0]*z-p[i][1]*x,0));
+ const cap=new T.ShapeGeometry(new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))));
+ cap.rotateX(-Math.PI/2);cap.translate(0,b.baseY+h,0);
+ add(cap,roof,(b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2);
+ for(let i=0;i<p.length-1;i++){
+  const [x,z]=p[i],dx=p[i+1][0]-x,dz=p[i+1][1]-z,len=Math.hypot(dx,dz);
+  wall(p[i],p[i+1],b.baseY,h,stone);
+  if(len<2)continue;
+  const nx=winding*dz/len,nz=-winding*dx/len,angle=-Math.atan2(dz,dx);
+  const at=(u,v)=>[x+dx*u/len+nx*v,z+dz*u/len+nz*v];
+  function band(u,y,v,w,height,depth,material){
+   const [a,c]=at(u,v);
+   rect(w,height,depth,a,b.baseY+y,c,material,angle);
+  }
+  band(len/2,h,.16,len+.12,.48,.68,roof);
+  if(len<6)continue;
+  const n=Math.floor(len/(market?3.7:5)),span=len/n;
+  const entrance=market?i===0:i===3;
+  if(market&&len>13){
+   // Folded sheet-metal eaves. Extend inward so they don't cover the street.
+   const [mx,mz]=at(len/2,-1.55);
+   const slope=new T.BoxGeometry(len,.18,4.6);
+   slope.rotateX(winding*-.28);slope.rotateY(angle);
+   slope.translate(mx,b.baseY+h+.65,mz);add(slope,roof,mx,mz);
+   for(let j=0;j<n;j++){
+    const u=(j+.5)*span;
+    band(j*span+.1,1.87,.45,.37,3.74,.44,brick);
+    for(let k=0;k<8;k++){
+     const a=Math.PI*k/8,c=Math.PI*(k+1)/8;
+     const r=span/2,dx=r*(Math.cos(c)-Math.cos(a)),dy=.78*(Math.sin(c)-Math.sin(a));
+     const [px,pz]=at(u+r*Math.cos(a)+dx/2,.46);
+     const arch=new T.BoxGeometry(Math.hypot(dx,dy)+.05,.21,.35);
+     arch.rotateZ(Math.atan2(dy,dx));arch.rotateY(angle);
+     arch.translate(px,b.baseY+2.86+.78*Math.sin(a)+dy/2,pz);
+     add(arch,brick,px,pz);
+    }
+   }
+  }
+  const floors=market?2:3;
+  for(let j=0;j<n;j++){
+   const u=(j+.5)*span;
+   for(let f=0;f<floors;f++){
+    const shutter=market&&!f&&j%4!==1;
+    const y=f*h/floors+(market?1.77:2.55);
+    if(market&&f===1){
+     for(const q of [-1,1])band(u+q*span*.23,y,.21,.064,2.4,.11,trim);
+     for(const q of [-1,0,1])band(u,y+q*.6,.21,span-.44,.06,.11,trim);
+    }
+    band(u,y,.08,span-.44,market?(f?2.36:3):4.6,.12,shutter?blind:glass);
+    if(shutter){
+     for(let k=1;k<7;k++)band(u,.28+k*.43,.16,span-.45,.045,.045,frame);
+    }else{
+     band(u,y,.2,.11,market?(f?2.36:3):4.6,.12,trim);
+     band(u,y+.64,.2,span-.44,.09,.13,frame);
+    }
+   }
+   band(j*span+.1,h/2,.22,market?.29:.55,h,.54,trim);
+  }
+  if(market){
+   band(len/2,3.8,.52,len,.29,1.3,roof);
+   band(len/2,4.07,.42,len,.26,.81,stone);
+  }
+  if(entrance){
+   const w=Math.min(len*.85,market?22:39),depth=market?1.9:5.8,y=market?3.8:5.65;
+   band(len/2,y,depth*.5,w,.46,depth,market?roof:stone);
+   if(!market){
+    for(let j=0;j<4;j++)band(len/2,y-.26,1+j*1.35,w,.18,.12,frame);
+    for(const offset of [-16,-8,8,16]){
+     const [px,pz]=at(len/2+offset,depth-1);
+     band(len/2+offset,y/2,depth-1,1.05,y,1.05,stone);
+     (b.canopyPosts??=[]).push({x:px,z:pz});
+    }
+   }
+   for(let j=0;j<=12;j++)band(len/2+w*(j/12-.5),y-.23,depth*.5,.13,.23,depth,trim);
+   if(sign){
+    const [a,c]=at(len/2,depth+.065);
+    flatPlane(w*.86,w*.08,a,b.baseY+y+.43,c,Math.atan2(nx,nz),sign);
+   }
+  }
+ }
+ b.visualStatus=market?'ekounou-market':'tsinga-congress';
+}
+
+export function streetDetails(world){
+ const posts=world.buildings.flatMap(b=>b.canopyPosts||[]);
+ if(posts.length){
+  const before=world.blocked;
+  world.blocked=(x,z,r=.35)=>before(x,z,r)||posts.some(p=>Math.abs(p.x-x)<r+.54&&Math.abs(p.z-z)<r+.54);
+ }
+ const market=world.buildings.find(b=>b.visualStatus==='ekounou-market');
+ if(!market)return;
+ // Rue 8.751 follows the long edge facing the market. Try both shoulders,
+ // leaving the corner, pedestrian paths and driveways free.
+ const bays=[],[cx,cz]=market.points[0];
+ const access=new Set(['198805725','736396045','1250025980','1263272991']);
+ const segments=world.roadSegments.filter(r=>access.has(String(r.id)));
+ for(const {a,b,width} of segments){
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  for(let s=3;s<len;s+=6.6)for(const side of [-1,1]){
+   for(const margin of [3.4,4.6,6.2]){
+    const gap=side*(width/2+margin);
+    const x=a[0]+(dx*s+dz*gap)/len,z=a[1]+(dz*s-dx*gap)/len;
+    if(Math.hypot(x-cx,z-cz)>110||Math.max(Math.abs(x),Math.abs(z))>610)continue;
+    if(world.blocked(x,z,2.4)||bays.some(p=>Math.hypot(x-p.x,z-p.z)<5.4))continue;
+    if([-2,0,2].some(t=>[-1,0,1].some(v=>{
+     const u=x+(dx*t+dz*v)/len,w=z+(dz*t-dx*v)/len;
+     return world.roadSurfaceAt(u,w)||world.surfaceAt(u,w)?.sidewalk;
+    })))continue;
+    bays.push({x,z,dx,dz,taxi:true});break;
+   }
+   if(bays.length>=8)break;
+  }
+  if(bays.length>=8)break;
+ }
+ bays.sort((a,b)=>Math.hypot(a.x-cx,a.z-cz)-Math.hypot(b.x-cx,b.z-cz));
+ world.marketParking=bays.slice(0,8);
+}
+
+export function boulevardPalms(scene,world,roads){
+ const palms=[];
+ for(const r of roads){
+  if(!/Boulevard Saint Jean Paul II/i.test(r.tags.name))continue;
+  for(let i=1;i<r.points.length;i++){
+   const [x,z]=r.points[i-1],[u,v]=r.points[i],len=Math.hypot(u-x,v-z);
+   if(len<2)continue;
+   for(let d=Math.min(9,len*.5);d<len;d+=19)for(const side of [-1,1]){
+    const a=x+((u-x)*d+(v-z)*side*9)/len,c=z+((v-z)*d-(u-x)*side*9)/len;
+    if(Math.max(Math.abs(a),Math.abs(c))>607||world.roadSurfaceAt(a,c)||world.surfaceAt(a,c)?.sidewalk||world.blocked(a,c,1))continue;
+    if(palms.some(p=>Math.hypot(p.x-a,p.z-c)<13))continue;
+    const seed=Number(r.id)%19+i;
+    palms.push({x:a,z:c,seed,h:4.3+(seed%5)*.39,crown:1.55});
+    if(palms.length===48)break;
+   }
+   if(palms.length>=48)break;
+  }
+  if(palms.length>=48)break;
+ }
+ if(palms.length){
+  addPalms(scene,world,palms);
+  const before=world.blocked;
+  world.blocked=(x,z,r=.35)=>before(x,z,r)||palms.some(p=>Math.hypot(x-p.x,z-p.z)<r+.15);
+ }
+ return palms;
+}
