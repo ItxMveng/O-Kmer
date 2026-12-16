@@ -32,3 +32,16 @@ test('bounded substeps still collide and slide along a barrier rather than skipp
  assert.ok(p.x<.20&&p.z>.2);
  assert.equal(v.x,0);
 });
+
+test('player pace stays brisk across frame rates with accurate slow stick input',async()=>{
+ const {playerPace}=await import('../dist/player-motion.js');
+ assert.equal(playerPace(false,80,80),2.65);
+ assert.equal(playerPace(true,80,80),5.8);
+ assert.ok(playerPace(false,0,0)>1.75);
+ for(const fps of [10,30,60,120])for(const fraction of [.25,1]){
+  const p={x:0,z:0},v={x:0,z:0};
+  const dt=playerMotionTime(1/fps),n=playerMotionSteps(dt);
+  for(let i=0;i<fps*10*n;i++)stepWalkingPosition(p,v,playerPace(false,80,80)*fraction,0,dt/n,()=>false);
+  assert.ok(Math.abs(p.x-2.65*fraction*(10-1/12))<.001);
+ }
+});

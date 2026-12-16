@@ -32,7 +32,10 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  const occupied=[];
  const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
  // Several passes cover the road network before adding extra parked vehicles locally.
- const bays=(world.boulevardParking||[]).filter((_,i,a)=>Math.floor((i+1)*22/a.length)>Math.floor(i*22/a.length));
+ const parking=world.boulevardParking||[];
+ const sampleBays=(list,max)=>list.filter((_,i,a)=>Math.floor((i+1)*max/a.length)>Math.floor(i*max/a.length));
+ const bays=sampleBays(parking.filter(p=>p.plaza),23);
+ bays.push(...sampleBays(parking.filter(p=>!p.plaza),32-bays.length));
  bays.push(...(world.stationParking||[]),...(world.marketParking||[]));
  for(let pass=0;pass<3;pass++)for(let i=pass?0:-bays.length;i<roads.length;i++){
   if(world.streamingBuild&&i%128===0)await nextSlice();

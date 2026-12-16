@@ -125,3 +125,11 @@ Les commandes node tools/audit-north.mjs no et node tools/audit-north.mjs se dé
 Depuis la page principale, choisir « Entrer en ville » pour commencer à la Poste centrale. Le bouton de personnalisation permet de choisir le personnage, la tenue, le parcours et la caméra. Le menu de pause ne permet plus de se déplacer instantanément. Les liens de vérification avec un paramètre sector restent utilisables pour examiner une scène en développement.
 
 Le premier repère vert conduit à la boutique. Parler à la boutiquière au comptoir ou visiter la cour, puis aller voir le chauffeur. Les missions se succèdent dans l’ordre Ekounou, Tsinga et Omnisports. Une seule proposition apparaît à la fois. Il est possible de décliner, d’abandonner dans le menu ou de suivre le tracé vert à pied ou en voiture. Retrouver Nadine à pied au point vert pour faire un choix. Le partage rapporte davantage de respect et la moitié de la somme. Revenir à la Poste pour le service suivant. Les personnages et leurs histoires sont fictifs.
+
+## Boulevard du 20 Mai, premier tronçon depuis la Poste
+
+La [vue aérienne de Camer237](https://www.camer237.com/wp-content/uploads/2022/07/Boulevard-20Mai-Yaounde.jpg) regarde vers la Poste. Les côtés sont donc inversés par rapport au départ du joueur. Les trois tribunes se trouvent à droite en quittant la Poste, le pavillon bas et les rangées de voitures à gauche. La [photo de la présidence du 20 mai 2025](https://prc.cm/images/2025/20mai/fn-2025-revelation.jpg) sert de repère pour le bitume continu et les mâts. Les banderoles et drapeaux du défilé sont temporaires.
+
+Dans le jeu, les voies OSM 206009240, 1240405040, 1240405086 et 35811026 conservent leurs axes de circulation. Le raccord de bitume entre les lignes parallèles est découpé par le même calcul que les routes et leurs trottoirs. Les fosses des palmiers, le mobilier, les charpentes, les couleurs du sol et le nombre de véhicules sont des approximations. La date de prise de vue aérienne et la disposition actuelle des places ne sont pas établies.
+
+Pour reproduire la comparaison, ouvrir `?sector=poste-centrale&vue=boulevard-mai` et entrer en ville. Le test `tests/north-route.test.mjs` contrôle les deux rives, les raccords du bitume et les places hors chaussée.

@@ -1,7 +1,7 @@
 import {FacadeBuffer} from './facade-buffer.js';
 import {landmarkHeight,buildLandmark} from './diagonal-landmarks.js';
 import {melenCanopy,melenShop} from './west-road.js';
-import {grandstandPlan,buildTribune,buildPavilion} from './boulevard-mai.js';
+import {grandstandPlan,buildTribune,buildPavilion,isMayWay,paradeSurface} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
 import {caaCanopyPlan,caaFrontFascia} from './poste-caa-canopy.js';
 import {CAMTEL_APPROACH_WAY} from './poste-camtel-apron.js';
@@ -603,7 +603,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    // Offset rings are derived from the exact same stroke geometry as the road.
    // Avoid the former inconsistent miter/round-strip boundary at acute bends.
    const blockers=strip.triangles.map(triangle=>({triangle}));
-   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=(options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id)))||(options.posteCamtelApron&&String(road.id)===CAMTEL_APPROACH_WAY);side=(confirmed?right:!right)?'right':'left';}}return side;};
+   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=(options.boulevardMai&&isMayWay(road.id))||(options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id)))||(options.posteCamtelApron&&String(road.id)===CAMTEL_APPROACH_WAY);side=(confirmed?right:!right)?'right':'left';}}return side;};
    const hasSide=side=>tag==='yes'||tag==='both'||tag===side;
    if(['yes','both','left','right'].includes(tag)){
     const outer=roadStrip(p,width+2.7),ring=partitionSurfaces(outer.triangles.map(triangle=>({triangle,offset:.13,sidewalk:true,id:road.id})),blockers);
@@ -618,6 +618,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   const source=group.find(r=>r.paved)||group[0],radius=Math.min(...group.map(r=>r.width))/2,center=source.point;
   for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;roadCandidates.push({...source,triangle:[center,[center[0]+Math.cos(a)*radius,center[1]+Math.sin(a)*radius],[center[0]+Math.cos(b)*radius,center[1]+Math.sin(b)*radius]]});}
  }
+ if(options.boulevardMai)roadCandidates.push(...paradeSurface(roadSegments));
  // Exact planar partition: no pavement faces compete for the same area.
  const roadsUnion=yield* partitionSteps(roadCandidates.sort((a,b)=>b.offset-a.offset));
  // Keep mapped buildings and their actual footprints; never render a carriageway

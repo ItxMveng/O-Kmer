@@ -79,3 +79,26 @@ test('gait cycles close smoothly and distinguish running from walking',()=>{
  assert.ok(stride(4.65)>stride(1.75));
  assert.ok(gaitPose(.66,1)[1]>gaitPose(.66,0)[1]);
 });
+
+test('Boulevard du 20 Mai joins the parallel lanes only and keeps parking off the road',async()=>{
+ const {paradeSurface,boulevardApron}=await import('../dist/boulevard-mai.js');
+ const {Scene}=await import('three');
+ const {world}=local('poste-centrale');
+ const roads=world.roadSegments.map(r=>({...r,paved:true}));
+ const tris=paradeSurface(roads);
+ assert.ok(tris.length>=8);
+ assert.deepEqual(paradeSurface(roads.filter(r=>r.id!=='206009240')),[]);
+ for(const t of tris){
+  assert.equal(t.offset,.075);
+  assert.ok(t.paved);
+  assert.ok(t.triangle.every(p=>Number.isFinite(p[0]+p[1])));
+ }
+ for(const p of [[-234,-288],[-260,-311],[-307,-352]]){
+  assert.ok(tris.some(t=>insidePolygon(...p,t.triangle)),String(p));
+ }
+ const stage=new Scene();
+ const parking=boulevardApron(stage,{...world,groundY:()=>0,drapedGeometry:()=>null},null);
+ assert.ok(parking.filter(p=>p.plaza).length>12);
+ assert.ok(parking.every(p=>!world.roadSurfaceAt(p.x,p.z)&&!world.blocked(p.x,p.z)));
+ assert.ok(stage.children.some(m=>m.isInstancedMesh&&m.count>8));
+});
