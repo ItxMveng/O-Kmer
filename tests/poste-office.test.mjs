@@ -108,3 +108,35 @@ test('PTT east fixtures stay clear of both doors and occupy distinct parts of th
  for(const f of [vent,plate])assert.ok(f.y-f.h/2>4.65&&f.y+f.h/2<POSTE_OFFICE_HEIGHT);
  assert.equal(officeEastFixtures(null),null);
 });
+
+test('PTT facade batches keep every box transform, material and shadow flag',async()=>{
+ const T=await import('three');
+ const {addOfficeFront}=await import('../dist/poste-office.js');
+ const prev=globalThis.document,gradient={addColorStop(){}};
+ globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{
+  get(_t,key){return key==='createLinearGradient'?()=>gradient:()=>{}},
+ })})};
+ try{
+  const building={...b,baseY:2,h:10.4,foundation:{depth:1}};
+  for(const options of [{},{doubleEntry:false,tiledCanopy:false,westGallery:false,roofWings:false,eastFixtures:false,skyline:false}]){
+   const render=batchBoxes=>addOfficeFront(new T.Group(),building,officeFrontPlan(building),{...options,batchBoxes});
+   const before=render(false),after=render(true);
+   const descriptors=root=>{
+    const m=new T.Matrix4(),parts=[];
+    root.traverse(o=>{
+     if(o.geometry?.type!=='BoxGeometry')return;
+     const key=[o.material.color.getHexString(),o.material.roughness,o.material.side,!!o.material.map,o.castShadow,o.receiveShadow];
+     for(let i=0;i<(o.isInstancedMesh?o.count:1);i++){
+      if(o.isInstancedMesh)o.getMatrixAt(i,m);else {o.updateMatrix();m.copy(o.matrix);}
+      parts.push(JSON.stringify([...key,...m.elements.map(x=>Math.fround(x))]));
+     }
+    });
+    return parts.sort();
+   };
+   assert.deepEqual(descriptors(before),descriptors(after));
+   assert.ok(after.children.length<=before.children.length*.64, before.children.length+' -> '+after.children.length);
+   const decals=root=>root.children.filter(o=>o.material?.transparent||o.material?.alphaTest).map(o=>[o.geometry.attributes.position.count,o.material.alphaTest,o.material.transparent]);
+   assert.deepEqual(decals(after),decals(before));
+  }
+ }finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev;}
+});

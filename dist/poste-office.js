@@ -144,7 +144,7 @@ export function officeEastFixtures(p){
          plate:{s:p.center+11.45,y:6.88,w:.55,h:.37}};
 }
 
-export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true,eastFixtures=true,skyline=true}={}){
+export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,westGallery=true,roofWings=true,eastFixtures=true,skyline=true,batchBoxes=true}={}){
  const root=new T.Group();root.name='Poste Centrale — PTT 1939';root.position.y=b.baseY;parent.add(root);
  const pale=material('#c5c6b7'),shade=material('#92978b'),blue=material('#224860'),pane=material('#172d32',{roughness:.46}),ochre=material('#936a4e'),gold=material('#a98260');
  const boxGeo=new T.BoxGeometry(1,1,1);
@@ -316,6 +316,28 @@ export function addOfficeFront(parent,b,p,{doubleEntry=true,tiledCanopy=true,wes
   }
  }else{
   for(const {x,z,height} of piers)box(x,2.17,z,.42,height,.42,pale,Math.atan2(p.nx,p.nz));
+ }
+ // Coalesce opaque facade boxes without changing their materials or positions.
+ // Keep spatial culling local to each section of the frontage.
+ if(batchBoxes){
+  const boxes=new Map();
+  for(const o of root.children){
+   if(o.geometry!==boxGeo||o.name||o.material.transparent||o.material.alphaTest>0)continue;
+   let groups=boxes.get(o.material);
+   if(!groups)boxes.set(o.material,groups=new Map());
+   const key=(o.castShadow?1:0)+':'+(o.receiveShadow?1:0)+':'+Math.floor(((o.position.x-p.x)*(-p.nz)+(o.position.z-p.z)*p.nx+8)/16);
+   let list=groups.get(key);
+   if(!list)groups.set(key,list=[]);
+   list.push(o);
+  }
+  for(const [mat,groups] of boxes)for(const members of groups.values()){
+   if(members.length<2)continue;
+   const mesh=new T.InstancedMesh(boxGeo,mat,members.length);
+   mesh.castShadow=members[0].castShadow;mesh.receiveShadow=members[0].receiveShadow;
+   members.forEach((o,i)=>{o.updateMatrix();mesh.setMatrixAt(i,o.matrix);root.remove(o);});
+   mesh.computeBoundingSphere();
+   root.add(mesh);
+  }
  }
  if(roofWings)addOfficeRoof(root,b);
  if(skyline)addOfficeSkyline(root,b,p);
