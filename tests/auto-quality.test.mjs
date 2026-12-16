@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AUTO_QUALITY,createAutoQuality} from '../dist/auto-quality.js';
+import {AUTO_QUALITY,createAutoQuality,renderPixelRatio} from '../dist/auto-quality.js';
 
 test('very long foreground frames still trigger a fluid fallback',()=>{
  const q=createAutoQuality();
@@ -25,4 +25,16 @@ test('discarding an interrupted sample does not downgrade the active preset',()=
  q.sample(.64);q.discard();q.sample(.64);
  assert.equal(q.mode,'fluid');q.reset();
  assert.equal(q.sample(1.7),'minimum');
+});
+
+test('sharpness raises only the selected pixel scale, never past native resolution',()=>{
+ const minimum=AUTO_QUALITY.minimum;
+ assert.equal(renderPixelRatio(1,minimum.pixelCap),.68);
+ assert.equal(renderPixelRatio(3,minimum.pixelCap,{touch:true}),.68);
+ assert.equal(renderPixelRatio(1,minimum.pixelCap,{sharp:true}),1);
+ assert.equal(renderPixelRatio(3,minimum.pixelCap,{sharp:true,touch:true}),1.25);
+ assert.equal(renderPixelRatio(1,minimum.pixelCap,{sharp:true,touch:true}),1);
+ assert.equal(renderPixelRatio(2,1.8,{sharp:true,touch:true}),1.8);
+ assert.equal(minimum.range,240);
+ assert.equal(minimum.shadows,false);
 });

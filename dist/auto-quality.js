@@ -5,6 +5,10 @@ export const AUTO_QUALITY={
  fluid:{range:310,pixelCap:.85,shadows:false},
  minimum:{range:240,pixelCap:.68,shadows:false}
 };
+// A sharpness preference affects only the drawing buffer, not visibility or LOD.
+export function renderPixelRatio(native, cap, {sharp=false,touch=false}={}){
+ return Math.min(native,sharp?Math.max(cap,touch?1.25:1):cap);
+}
 export function createAutoQuality(){
  let mode='fluid',seconds=0,frames=0,fast=0;
  const discard=()=>{seconds=0;frames=0;fast=0;};

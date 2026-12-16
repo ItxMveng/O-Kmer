@@ -5,7 +5,7 @@ import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborho
 import {WEDDING_TITLE,weddingObjective,weddingItem,weddingHint} from './wedding-story.js';
 import {OUTING_TITLE,outingObjective,outingItem} from './combi-outing.js';
 import {stories,destination,activeStory,resolveErrand,trailFor} from './city-stories.js';
-import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
+import {AUTO_QUALITY,createAutoQuality,renderPixelRatio} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
 import {boulevardPalms,streetDetails as addDiagonalDetails} from './diagonal-landmarks.js';
 import {addOmnisports} from './omnisports.js';
@@ -132,6 +132,8 @@ state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=r
 let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null, shopfronts=null;
 const photoParams=new URLSearchParams(location.search);
 const startup=mobileStartPolicy({touch:coarse,mode:photoParams.get('mobile'),photo:photoParams.has('vue')});
+let sharpImage=photoParams.get('net')==='1';
+$('sharpImage').checked=sharpImage;
 const fluidModeAvailable=!coarse&&!photoParams.has('vue');
 if($('fluidModeOption'))$('fluidModeOption').hidden=!fluidModeAvailable;
 if($('fluidMode'))$('fluidMode').checked=fluidModeAvailable&&photoParams.get('fluidite')==='1';
@@ -639,7 +641,7 @@ function applyQuality(){
  const auto=AUTO_QUALITY[frame],preset=frame==='photo'?'medium':frame;
  range=auto?.range??{low:240,medium:420,high:650}[preset];
  const cap=auto?.pixelCap??{low:1,medium:1.25,high:1.8}[preset];
- renderer.setPixelRatio(Math.min(devicePixelRatio,cap));
+ renderer.setPixelRatio(renderPixelRatio(devicePixelRatio,cap,{sharp:sharpImage&&!photoActive(),touch:coarse}));
  shadowMode=coarse?'off':auto?(auto.shadows?'medium':'off'):preset==='low'?'off':preset;
  renderer.shadowMap.enabled=shadowMode!=='off';
  renderer.shadowMap.autoUpdate=false;
@@ -1930,6 +1932,13 @@ $('closeMap').onclick=()=>closeActiveOverlay();
 $('sourcesButton').onclick=()=>setOverlay('sourcesPanel','pausePanel');
 $('closeSources').onclick=()=>setOverlay('pausePanel');
 $('quality').onchange=e=>chooseQuality(e.target.value);
+$('sharpImage').onchange=e=>{
+ sharpImage=e.target.checked;
+ const url=new URL(location.href);
+ if(sharpImage)url.searchParams.set('net','1');else url.searchParams.delete('net');
+ history.replaceState(null,'',url);
+ qualityFrame='';applyQuality();
+};
 $('unstuck').onclick=()=>{leaveInterior();driving=null;driveSpeed=0;position.copy(spawn);save();setOverlay(null);toast('Retour au point de départ.');};
 $('newGameButton').onclick=()=>dialog('QUARTIER LIBRE','Nouvelle partie ?','Cette action réinitialise uniquement ta sauvegarde Quartier Libre sur cet appareil (FCFA, respect, services et repères découverts).',[['Confirmer la nouvelle partie',()=>resetGameProgress()],['Annuler']],'pausePanel');
 
