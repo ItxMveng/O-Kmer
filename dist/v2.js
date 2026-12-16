@@ -1,6 +1,8 @@
 import {episode,siteFor,reaction} from './radio-story.js';
 import {radioDirector} from './radio-director.js';
 import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborhood-comedy.js';
+import {WEDDING_TITLE,weddingObjective,weddingItem,weddingHint} from './wedding-story.js';
+import {OUTING_TITLE,outingObjective} from './combi-outing.js';
 import {stories,destination,activeStory,resolveErrand,trailFor} from './city-stories.js';
 import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
@@ -108,7 +110,7 @@ const referenceName=()=>referenceNameFor(currentSector);
 const referenceNameFor=currentSector=>currentSector.id===DEFAULT_SECTOR.id?'Zone de référence — Blvd OCAM':'Point de référence — '+placeName(currentSector);
 
 function createDefaultState(profileId='default'){
- return{version:2,profileId,money:2000,respect:0,completed:0,active:null,visited:[],distance:0,tutorialSeen:false,diagHud:false};
+ return{version:2,profileId,money:200,respect:0,completed:0,active:null,visited:[],distance:0,tutorialSeen:false,diagHud:false};
 }
 
 let updateContacts,tropicalGroves,groundCover,landscape,landscapeData,infill,residents,streetLife,renderer,world,data,elevation,materials,ready=false,playing=false,overlay='welcome',overlayReturn=null,yaw=0,pitch=0,range=450,quality='auto',near=null,walkTime=0;
@@ -308,7 +310,7 @@ function openInterior(kind){
 function moneyResult(r){if(r.ok){state.money=r.money;lifeCommit(r.reason||'Opération effectuée.');}else toast(r.reason||'Opération impossible.');}
 function housingMenu(){const l=state.life,c=career(l);dialog('LOGEMENT','Projet de vie',`Épargne logement : ${c.homeSavings} FCFA. Mobilier : ${c.furnished?'amélioré':'de base'}.`,[['Épargner 500 FCFA',()=>moneyResult(saveForHome(l,state.money))],['Retirer l’épargne',()=>moneyResult(withdrawHome(l,state.money))],['Acheter salon et tapis · 1 500 FCFA',()=>{const r=buyFurniture(l,state.money);moneyResult(r);if(r.ok&&interior){const pos=interior.position.clone();openInterior('home');interior.position.copy(pos);}}],['Continuer']]);}
 function interiorAction(station){if(!station)return;const l=state.life,id=station.id;if(id==='exit'){leaveInterior();toast('Retour dans le quartier.');return;}if(id==='record'){radio.talk();return;}if(interior.kind==='poste-shop'){
- if(episode(state)?.step==='counter'){
+ if(episode(state)?.stop==='shop'){
   if(id==='counter')radio.talk();else toast('Ma Flo t’attend au comptoir.');
   return;
  }
@@ -332,10 +334,11 @@ function advancePostePilot(action){
  postePilot.step=step;state.postePilotStep=step;save();
 }
 const radio=radioDirector({
- format:'comedy',stateOf:()=>state,sectorOf:()=>sectorId,dialog,save,toast,ambience,
+ format:'outing',stateOf:()=>state,sectorOf:()=>sectorId,dialog,save,toast,ambience,
  afterStep(e,result){
   waypoint=null;
   if(e.step==='counter'){advancePostePilot('courtyard');leaveInterior();}
+  if((e.step==='shift'||e.step==='ticket')&&episode(state)?.stop!=='shop')leaveInterior();
   if(e.step==='driver')advancePostePilot('hail');
   if(e.step==='sponsor'||e.step==='live')leaveInterior();
   if(result.ending)markTask(state.life,'service');
@@ -379,7 +382,7 @@ function phoneMenu(returnTarget=null){
  const rides=next&&passengerAvailable()?rideOffers(sectorId,siteFor(next),state.money):[];
  dialog('TÉLÉPHONE','Les combis',list.length?'Un coup de fil, un indice. Le reste, c’est à toi de le jouer.':'Va d’abord parler à Ma Flo à la Poste centrale.',[
   ...list.slice().reverse().map(name=>['Appeler '+name,()=>{
-   const hint=combiHint(state.radio,name);
+   const hint=state.radio?.format==='outing'?(outingObjective(state.radio.step)||weddingHint({...state.radio,format:'wedding'},name)):state.radio?.format==='wedding'?weddingHint(state.radio,name):combiHint(state.radio,name);
    if(hint)dialog(name+' · au téléphone','Appel en cours',hint,[['Revenir au téléphone',()=>phoneMenu(returnTarget)],['Raccrocher']],returnTarget);
   }]),
   ...(rides.length?[['Trouver un taxi ou une moto',()=>rideMenu(returnTarget)]]:[]),
@@ -397,23 +400,30 @@ function rideMenu(returnTarget){
  ],returnTarget);
 }
 $('combiPhone').onclick=()=>phoneMenu('pausePanel');
+function campaignTitle(format){return format==='outing'?OUTING_TITLE:format==='wedding'?WEDDING_TITLE:format==='comedy'?COMEDY_TITLE:'Le son de la Poste';}
+function archivedCampaigns(){
+ const archives=[...(Array.isArray(state.radioArchive)?state.radioArchive:[]),state.previousRadio].filter(a=>a&&typeof a.step==='string');
+ return [...new Map(archives.map(a=>[a.format,a])).values()];
+}
 $('comedyPilot').onclick=()=>{
  if(!postePilot||!state.radio||!passengerAvailable()||Number.isInteger(state.cityErrand))return;
- if(state.previousRadio){
-  const next=state.previousRadio.format==='comedy'?COMEDY_TITLE:'Le son de la Poste';
-  dialog('MISSION','Reprendre '+next+' ?', 'Les deux histoires gardent chacune leur progression.',[
-   ['Changer d’histoire',()=>{[state.radio,state.previousRadio]=[state.previousRadio,state.radio];waypoint=null;save();radio.journal();}],['Annuler']
-  ],'pausePanel');return;
+ const archive=archivedCampaigns();
+ function changeTo(campaign){
+  state.radioArchive=archive.filter(a=>a.format!==campaign?.format).concat(state.radio);
+  delete state.previousRadio;
+  if(campaign)state.radio=campaign;else delete state.radio;
+  waypoint=null;
+  if(campaign){save();radio.journal();}else radio.start();
  }
- if(state.radio.format==='comedy')return;
- dialog('MISSION','Commencer '+COMEDY_TITLE+' ?', 'L’ancienne histoire est mise de côté ; ton solde et tes quartiers découverts restent. La nouvelle mission démarre chez Ma Flo.',[
-  ['Essayer la nouvelle mission',()=>{
-   state.previousRadio=state.radio;delete state.radio;waypoint=null;radio.start();
-  }],['Annuler']
- ],'pausePanel');
+ const choices=archive.filter(a=>a.format!==state.radio.format).map(a=>['Reprendre « '+campaignTitle(a.format)+' »',()=>changeTo(a)]);
+ if(state.radio.format!=='outing'&&!archive.some(a=>a.format==='outing'))choices.unshift(['Commencer « '+OUTING_TITLE+' »',()=>changeTo(null)]);
+ dialog('MISSIONS','Changer d’histoire ?', 'Tu gardes ton argent et la progression de chaque histoire.',[...choices,['Annuler']],'pausePanel');
 };
 function askAround(name){
  const e=episode(state);
+ if(state.radio?.format==='wedding'||state.radio?.format==='outing'){
+  dialog(name,campaignTitle(state.radio.format),(siteFor(e)===sectorId?'C’est dans ce quartier. ':'Ce n’est pas juste à côté. ')+(outingObjective(e.step)||weddingObjective(e.step)),[['Merci !']]);return;
+ }
  const same=siteFor(e)===sectorId;
  const hint=same?e.stop==='shop'?'Ma Flo ? Elle est dans la boutique, au comptoir.':e.stop?'Jo est garé là-haut, vers la Cathédrale.':e.person+' est dans le coin. Check le point vert sur ta carte.':
   cityTrail()?.axis===e.axis?'Tu vas à '+e.district+' ? Suis les flèches vertes, tu vas tomber sur '+e.person+'.':
@@ -472,9 +482,9 @@ function hud(){
  const story=mission();
  $('radioJournal').hidden=!state.radio&&sectorId!=='poste-centrale';
  const switchButton=$('comedyPilot');
- switchButton.hidden=!postePilot||!state.radio||(!state.previousRadio&&state.radio.format==='comedy')||!!state.active||!!activeStory(state);
- switchButton.textContent=state.previousRadio?'Reprendre l’autre histoire':'Essayer « On a dit petit service »';
- const campaign=(!state.radio||state.radio.format==='comedy')?COMEDY_TITLE:'Le son de la Poste';
+ switchButton.hidden=!postePilot||!state.radio||(state.radio.format==='outing'&&!archivedCampaigns().length)||!!state.active||!!activeStory(state);
+ switchButton.textContent=state.radio?.format==='outing'?'Changer d’histoire':'Essayer « '+OUTING_TITLE+' »';
+ const campaign=campaignTitle(state.radio?state.radio.format:'outing');
  $('radioJournal').textContent=state.radio?.ending?'Réécouter le final':(state.radio?'Carnet · ':'Commencer ')+campaign;
  const task=$('cityTask');
  task.textContent=state.active?.title||waypoint?.name||(story?(cityContact()?'Retrouve '+cityContact().person:cityTrail()?'→ '+story.district:'Retour à la Poste'):state.radio?.paused?'':PILOT_STEPS[postePilot?.step]?.name||'');
@@ -490,6 +500,12 @@ function hud(){
   $('mission').hidden=false;
   $('missionType').textContent=story.district;
   $('missionTitle').textContent=story.title;
+  if(state.radio?.format==='wedding'||state.radio?.format==='outing'){
+   const item=weddingItem(story.step)||(story.step==='delivery'?'Repas de Jo':state.radio.choices.card==='yes'&&story.step==='match'?'Carte de pronostic':'');
+   const route=contact?'':cityTrail()&&cityTrail().axis!==story.axis?' Reviens d’abord à la Poste.': ' Suis le trait vert sur la carte.';
+   $('missionBody').textContent=(outingObjective(story.step)||weddingObjective(story.step))+route+(item?' Dans ton sac : '+item+'.':'');
+   return;
+  }
   $('missionBody').textContent=contact&&story.step==='counter'?'Entre dans la boutique et rejoins le comptoir.':contact&&recordingRoom(story)?(story.step==='sponsor'?'Entre au studio au point vert.':'Entre dans la cour au point vert.'):contact?'Retrouve '+contact.person+' au point vert.':
    cityTrail()&&cityTrail().axis!==story.axis?'Suis le trait vert pour revenir à la Poste centrale.':cityTrail()?'Suis le trait vert vers '+story.district+'.':'Reviens vers la Poste centrale pour retrouver le trajet.';
   return;

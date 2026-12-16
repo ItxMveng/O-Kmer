@@ -1,3 +1,5 @@
+import {outingPoints,outingScene} from './combi-outing.js';
+import {weddingScene,weddingTitles,weddingEpilogue} from './wedding-story.js';
 import {comedyScene,comedyTitles,comedyEpilogue} from './neighborhood-comedy.js';
 // Le son de la Poste. Only the scene key and decisions are persisted.
 // Navigation and dialogue are reconstructed after a reload or sector handoff.
@@ -22,14 +24,18 @@ const points={
 };
 export function episode(state){
  const r=state.radio;
- if(!r||r.paused||!Object.hasOwn(points,r.step))return null;
- const [place,person,stop,chapter,title]=points[r.step];
- return {...place,person,stop,chapter,title:r.format==='comedy'?comedyTitles[r.step]:title,step:r.step};
+ if(!r||r.paused)return null;
+ const outing=r.format==='outing'&&Object.hasOwn(outingPoints,r.step);
+ const src=outing?outingPoints:points;
+ if(!Object.hasOwn(src,r.step))return null;
+ const [place,person,stop,chapter,title]=src[r.step];
+ return {...place,person,stop,chapter,title:outing?title:(r.format==='wedding'||r.format==='outing')?weddingTitles[r.step]:r.format==='comedy'?comedyTitles[r.step]:title,step:r.step};
 }
 export function begin(state,format){
  if(state.radio||state.active||Number.isInteger(state.cityErrand))return false;
  state.radio={step:'counter',choices:{},paused:false};
- if(format==='comedy')state.radio.format=format;
+ if(['comedy','wedding','outing'].includes(format))state.radio.format=format;
+ if(format==='outing')state.radio.step='shift';
  return true;
 }
 export function siteFor(e){return e.axis?'axe-'+e.axis+'-'+String(e.tile).padStart(2,'0'):'poste-centrale';}
@@ -49,6 +55,8 @@ export function sceneFor(state){
  const e=episode(state);
  if(!e)return null;
  const c=state.radio.choices;
+ if(state.radio.format==='outing'&&Object.hasOwn(outingPoints,e.step))return outingScene(e,state);
+ if(state.radio.format==='wedding'||state.radio.format==='outing')return weddingScene(e,c);
  if(state.radio.format==='comedy')return comedyScene(e,c);
  // Choices contain a visible reply, next scene, decision key/value and optional pay.
  switch(e.step){
@@ -114,15 +122,19 @@ export function decide(state,sector,step,index,sequence=[]){
  const [,next,key,value,pay=0]=option;
  if(!next)return {retry:scene.retry};
  const r=state.radio;
+ if(pay<0&&state.money<-pay)return null;
  if(key)r.choices[key]=value;
+ if(key==='meal'&&value==='yes'&&state.life)state.life.satiety=Math.min(100,state.life.satiety+32);
  r.step=next;
  state.money+=pay;
  const respect=['names','crowd','voices','share'].includes(value)?2:pay?1:0;
  state.respect+=respect;
- if(next==='done'){r.ending=r.format==='comedy'?(r.choices.air==='share'?'Mado prend l’antenne':r.choices.mix==='brand'?'Paiement comptant':'Le bidon fait le tour') :endingOf(r.choices);state.completed++;}
+ if(next==='done'){r.ending=value==='free'?'Au stade avec les combis':(r.format==='wedding'||r.format==='outing')?'Le mariage peut commencer':r.format==='comedy'?(r.choices.air==='share'?'Mado prend l’antenne':r.choices.mix==='brand'?'Paiement comptant':'Le bidon fait le tour') :endingOf(r.choices);state.completed++;}
  return {pay,respect,ending:r.ending};
 }
 export function epilogue(c,format){
+ if(c.outing==='free')return 'Tu restes regarder le match avec les combis. Junior promet de partager les arachides au prochain but. Patrick lui rappelle qu’il avait déjà dit ça au coup d’envoi.';
+ if(format==='wedding'||format==='outing')return weddingEpilogue(c);
  if(format==='comedy')return comedyEpilogue(c);
  const lead=c.air==='share'?'Madeleine prend le micro. « Yaoundé, tu m’entends ? » Junior tape quatre coups. « On est là ! »':
   ({solo:'La voix de Junior tremble au début. Au deuxième refrain, le taxi entier chante avec lui.',brand:'Le jingle du sponsor passe en premier. Patrick exulte. Mado éteint son poste avant le refrain.',voices:'Les noms de Rose, Madeleine et Junior passent à l’antenne. Au marché, Mado demande au voisin de monter le volume.',crowd:'La cour de Biyem-Assi répond en chœur. Estelle éclate de rire en reconnaissant son petit frère.'})[c.mix];
@@ -133,6 +145,12 @@ export function reaction(state,sector,name){
  const r=state.radio;
  if(!r?.ending||r.heard?.[name])return null;
  const c=r.choices;
+ if(r.choices.outing==='free')return null;
+ if(r.format==='wedding'||r.format==='outing'){
+  if(name==='Mado'&&sector===siteFor(market))return 'J’ai vu les photos du mariage. Maintenant j’écris le nom au feutre, même sur les sacs à ruban.';
+  if(name==='Junior'&&sector===siteFor(tsinga))return 'Tu as vu ? Depuis notre histoire je laisse mon ballon hors du sac.';
+  return null;
+ }
  if(r.format==='comedy'){
   if(name==='Mado'&&sector===siteFor(market))return 'Depuis votre refrain, les clients paient d’abord et commandent après. Sauf Jo. Lui il a envoyé son cousin.';
   if(name==='Junior'&&sector===siteFor(tsinga))return 'J’ai renommé mon groupe. Cette fois c’est vraiment les combis. Enfin je crois.';

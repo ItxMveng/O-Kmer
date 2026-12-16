@@ -51,3 +51,53 @@ test('paid rides require a validated drop-off, facing the target',()=>{
  const p=rideArrival({x:15,z:0},(x,z)=>x===25&&z===0);
  assert.deepEqual(p,{x:25,z:0,yaw:Math.PI/2});
 });
+
+test('wedding follows the same bag and microphone from start to finish on both routes',async()=>{
+ const {weddingObjective,weddingItem}=await import('../dist/wedding-story.js');
+ for(const route of [0,1]){
+  const state={money:2000,respect:0,completed:0};
+  assert.ok(begin(state,'wedding'));
+  assert.match(sceneFor(state).lines[0][1],/micro/);
+  const items=[];
+  for(let turn=0;turn<14&&episode(state);turn++){
+   const e=episode(state);assert.ok(weddingObjective(e.step));
+   items.push(weddingItem(e.step));
+   if(e.step==='change'){
+    assert.match(decide(state,siteFor(e),e.step,1).retry,/dans la main/);
+    assert.equal(state.radio.step,'change');
+   }
+   if(e.step==='patrick')assert.match(sceneFor(state).lines[0][1],/câble/);
+   assert.ok(decide(state,siteFor(e),e.step,e.step==='patrick'?route:0,motif));
+  }
+  assert.ok(items.includes('Sac de foot, ruban rouge'));
+  assert.ok(items.includes('Micro, sans le long câble'));
+  assert.equal(items.at(-1),'Micro et câble');
+  assert.equal(state.completed,1);
+  assert.equal(state.radio.ending,'Le mariage peut commencer');
+ }
+});
+
+test('combis opening makes the short job pay for food and a voluntary fictional card',()=>{
+ const state={money:200,respect:0,completed:0,life:{satiety:63}};
+ assert.ok(begin(state,'outing'));
+ assert.deepEqual(combis(state.radio).slice(0,2),['Junior','Patrick']);
+ const answer=(i=0)=>{const e=episode(state);return decide(state,siteFor(e),e.step,i);};
+ assert.ok(!sceneFor(state).options.some(o=>o[1]==='eat'));
+ assert.ok(answer());assert.equal(state.radio.step,'delivery');
+ assert.ok(answer());assert.equal(state.money,850);
+ assert.ok(answer());assert.equal(state.money,500);assert.equal(state.life.satiety,95);
+ assert.ok(answer());assert.equal(state.money,350);
+ assert.equal(episode(state).step,'match');assert.equal(siteFor(episode(state)),'axe-ne-06');
+ assert.ok(answer());assert.equal(episode(state).title,'Chez Ma Flo');
+ assert.equal(state.money,350);
+});
+test('broke players can skip purchases, walk to friends and end in free exploration',()=>{
+ const state={money:0,respect:0,completed:0};
+ assert.ok(begin(state,'outing'));
+ assert.ok(decide(state,'poste-centrale','shift',1));
+ assert.equal(episode(state).step,'match');
+ assert.ok(decide(state,'axe-ne-06','match',1));
+ assert.equal(state.money,0);
+ assert.equal(state.radio.ending,'Au stade avec les combis');
+ assert.match(epilogue(state.radio.choices,'outing'),/arachides/);
+});

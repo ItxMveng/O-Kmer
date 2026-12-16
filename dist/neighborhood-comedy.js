@@ -56,6 +56,7 @@ export function comedyEpilogue(c){
 const contacts=['Ma Flo','Tonton Jo','Mado','Junior','Estelle'];
 const reached={counter:0,driver:1,mado:1,change:2,receipt:2,junior:2,drums:3,patrick:3,sponsor:4,live:4,ending:4,done:4};
 export function combis(radio){
+ if(radio?.format==='outing'&&['shift','delivery','eat','ticket','match'].includes(radio.step))return ['Junior','Patrick','Ma Flo',...(['eat','ticket','match'].includes(radio.step)?['Tonton Jo']:[])];
  if(!radio||!Object.hasOwn(reached,radio.step))return [];
  return contacts.slice(0,reached[radio.step]+1);
 }

@@ -1,9 +1,12 @@
+import {OUTING_TITLE,openingMessages,outingObjective} from './combi-outing.js';
+import {WEDDING_TITLE,weddingPrologue,weddingObjective,weddingRecap,weddingItem} from './wedding-story.js';
 import {COMEDY_TITLE} from './neighborhood-comedy.js';
 import {episode,begin,sceneFor,decide,epilogue,keys,motif,tap,siteFor} from './radio-story.js';
 
 export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,afterStep,format}){
  const panel=document.getElementById('dialogPanel');
  const choices=document.getElementById('dialogChoices');
+ const titleOf=f=>f==='outing'?OUTING_TITLE:f==='wedding'?WEDDING_TITLE:f==='comedy'?COMEDY_TITLE:'Le son de la Poste';
  let tones=[];
  function silence(){
   for(const node of tones)try{node.stop();}catch{}
@@ -39,42 +42,49 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
   const s=stateOf();
   if(!begin(s,format))return;
   save();
-  show('Ma Flo · boutique de la Poste',format==='comedy'?COMEDY_TITLE:'Le son de la Poste',
-   format==='comedy'?'Asso, petit service. Mon enceinte est chez Jo. Il l’a testée ce matin. Depuis, elle annonce ses dettes à tout le carrefour.':'Psst, asso ! Tu peux me donner un coup de main ? La radio veut passer le son de ma sœur et mon vieux lecteur vient de manger la bande…',
-   [['J’arrive, Ma Flo !',()=>toast('Entre dans la boutique au point vert, puis va au comptoir.')],
+  if(format==='outing'){
+   show('MESSAGES · LES COMBIS',OUTING_TITLE,openingMessages.map(([name,line])=>name+' : '+line).join('\n'),[
+    ['Passer chez Ma Flo',()=>toast('Boutique au repère vert. Solde : '+s.money+' FCFA.')],
+    ['Je ferai ça plus tard',()=>{s.radio.paused=true;save();toast('Tu peux rouvrir le carnet à tout moment.');}]
+   ],'Poste centrale · Début de journée');return;
+  }
+  show('Ma Flo · boutique de la Poste',titleOf(format),
+   format==='wedding'?weddingPrologue:format==='comedy'?'Asso, petit service. Mon enceinte est chez Jo. Il l’a testée ce matin. Depuis, elle annonce ses dettes à tout le carrefour.':'Psst, asso ! Tu peux me donner un coup de main ? La radio veut passer le son de ma sœur et mon vieux lecteur vient de manger la bande…',
+   [[format==='wedding'?'Aller à la boutique':'J’arrive, Ma Flo !',()=>toast('Entre dans la boutique au point vert, puis va au comptoir.')],
     ['Je vais d’abord faire mon tour',()=>{s.radio.paused=true;save();toast('Reprends l’histoire depuis le menu.');}]],'Prologue · Yaoundé');
   if(format==='comedy'){silence();play([0,2,1],.17);}
  }
  function finalPage(){
   const r=stateOf().radio;
   show('Radio quartier',r.ending,epilogue(r.choices,r.format),[
-   ['Réécouter le refrain',finalPage],['Retour en ville']
-  ],(r.format==='comedy'?COMEDY_TITLE:'Le son de la Poste')+' · Fin');
+   ...(r.choices.outing==='free'?[]:[['Réécouter le refrain',finalPage]]),['Retour en ville']
+  ],titleOf(r.format)+' · Fin');
   silence();
   const c=r.choices;
+  if(c.outing==='free')return;
   const outro=c.air==='share'?[2,1,0,1,2]:({brand:[2,2,2],voices:[1,0,2,1],solo:[0,1,0],crowd:[2,2,1,1,0,2]})[c.mix];
   play([...motif,...outro,...motif],.24);
  }
  function talk(){
   const s=stateOf(),e=episode(s),scene=sceneFor(s);
   if(!scene||siteFor(e)!==sectorOf())return;
-  const chapter=(s.radio.format==='comedy'?COMEDY_TITLE:'Le son de la Poste')+' · '+e.chapter+'/6 · '+e.district;
+  const chapter=titleOf(s.radio.format)+' · '+e.chapter+'/6 · '+e.district;
   function answer(index,sequence){
    const result=decide(s,sectorOf(),e.step,index,sequence);
    if(!result)return;
    if(result.retry){
-    show(e.person,e.title,result.retry,[['Je recompte',()=>line(0)],['Plus tard']],chapter);
+    show(e.person,e.title,result.retry,[[(s.radio.format==='wedding'||s.radio.format==='outing')?'Réexaminer le sac':'Je recompte',()=>line(0)],['Plus tard']],chapter);
     return;
    }
    afterStep(e,result);
    save();
    if(result.ending){finalPage();return;}
    const next=episode(s);
-   const detail=(result.pay?'+'+result.pay+' FCFA · ':'')+(result.respect?'Respect +'+result.respect+' · ':'');
+   const detail=(result.pay?(result.pay>0?'+':'')+result.pay+' FCFA · ':'')+(result.respect?'Respect +'+result.respect+' · ':'');
    if(next.step==='drums'){talk();return;}
    const hint=next.step==='driver'?'Retrouve Jo à la montée':next.person+' · '+next.district;
    if(e.step==='drums'){
-    show('Junior','Ça donne !',s.radio.format==='comedy'?'Voilà ! Sans les paroles, c’est juste un bidon. Reste à expliquer ça au stade. Direction Omnisports.':'Voilà le beat ! Patrick a promis de nous brancher sur les haut-parleurs du stade. On le retrouve à Omnisports.',[['On bouge !',()=>toast(detail+hint)]],chapter);
+    show('Junior','Ça donne !',(s.radio.format==='wedding'||s.radio.format==='outing')?'Il marche ! Il ne manque que le long câble de Patrick. Direction Omnisports.':s.radio.format==='comedy'?'Voilà ! Sans les paroles, c’est juste un bidon. Reste à expliquer ça au stade. Direction Omnisports.':'Voilà le beat ! Patrick a promis de nous brancher sur les haut-parleurs du stade. On le retrouve à Omnisports.',[['On bouge !',()=>toast(detail+hint)]],chapter);
    }else toast(detail+hint);
   }
   function drum(sequence,wrong=false){
@@ -85,7 +95,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
      if(hit.done){answer(0,hit.sequence);play([k]);return;}
      drum(hit.wrong?[]:hit.sequence,hit.wrong);play([k]);
     }]),
-    ['Réécouter',()=>{drum([]);play(motif);}],['Plus tard']
+    ['Réécouter',()=>{drum([]);play(motif);}],...((s.radio.format==='wedding'||s.radio.format==='outing')?[['Vérifier avec Junior',()=>answer(0,motif)]]:[]),['Plus tard']
    ],chapter);
    choices.classList.add('drumKeys');
   }
@@ -104,18 +114,19 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
   if(r.ending){finalPage();return;}
   const e=episode({...s,radio:{...r,paused:false}});
   if(!e)return;
-  const clues=r.format==='comedy'?[]:[
+  const opening=r.format==='outing'&&outingObjective(e.step);
+  const clues=opening?['Solde : '+s.money+' FCFA']:r.format==='wedding'||r.format==='outing'?[weddingRecap,weddingItem(e.step)&&'Dans le sac : '+weddingItem(e.step)].filter(Boolean):r.format==='comedy'?[]:[
    r.choices.keepsake==='photo'?'Photo de la pochette':r.choices.keepsake?'Cassette de Rose':'',
    r.choices.credit==='names'?'Promesse faite à Madeleine':r.choices.credit?'Madeleine veut chanter en direct':'',
    r.choices.route==='studio'?'Studio réservé à Melen':r.choices.route?'Rendez-vous dans la cour à Biyem-Assi':''
   ].filter(Boolean);
-  const target=e.step==='counter'?'Entre dans la boutique et rejoins le comptoir.':'Retrouve '+e.person+' à '+(e.stop?'la Poste centrale':e.district)+'.';
+  const target=opening||((r.format==='wedding'||r.format==='outing')?weddingObjective(e.step):e.step==='counter'?'Entre dans la boutique et rejoins le comptoir.':'Retrouve '+e.person+' à '+(e.stop?'la Poste centrale':e.district)+'.');
   show('Carnet · '+e.chapter+'/6',e.title,[target,...clues].join('\n'),[
    [r.paused?'Reprendre l’histoire':'Faire une pause dans l’histoire',()=>{
     if(r.paused&&(s.active||Number.isInteger(s.cityErrand))){toast('Termine le service en cours.');return;}
     r.paused=!r.paused;save();toast(r.paused?'Exploration libre':target);
    }],['Fermer']
-  ],r.format==='comedy'?COMEDY_TITLE:'Le son de la Poste');
+  ],titleOf(r.format));
  }
  return {start,talk,journal,silence};
 }
