@@ -12,6 +12,7 @@ import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
+import {addWarda,wardaSkyline,fochBlocks,vergeFinish} from './warda.js';
 import {playerPace,playerMotionTime,playerMotionSteps,stepWalkingPosition} from './player-motion.js';
 import {sectorRoute,paintRoute,routeEntry,tunnelAt,tunnelExit} from './north-route.js';
 let northRoute,departures=[];
@@ -142,10 +143,16 @@ const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
 let postePhoto=['boulevard-mai','belvedere-caa','cour-sud-emergence','photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','ilot-sud-ouest','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
-const towerView=photoParams.get('vue')==='deux-tours'&&requestedSector==='axe-nord-01';
+const northFrames=new Map([
+ ['deux-tours',{x:20,z:125,eye:3.1,targetX:-14,targetZ:-19,rise:22,fov:44,minAspect:1.28}],
+ ['warda',{x:-45,z:-322,eye:3.3,targetX:-21,targetZ:-434,rise:11,fov:57,minAspect:1.28}],
+ ['foch',{x:2,z:-437,eye:2.5,targetX:57,targetZ:-443,rise:12,fov:64,minAspect:1.28}],
+ ['anastasie',{x:-49,z:-454,eye:2.1,targetX:-77,targetZ:-464,rise:3,fov:52,minAspect:1.28}]
+]);
+const towerView=northFrames.has(photoParams.get('vue'))&&requestedSector==='axe-nord-01';
 if(towerView){
  postePhoto=true;
- posteFrame={x:20,z:125,eye:3.1,targetX:-14,targetZ:-19,rise:22,fov:44,minAspect:1.28};
+ posteFrame=northFrames.get(photoParams.get('vue'));
 }
 const photoActive=()=>postePhoto&&(sectorId===POSTE_PILOT.sector||(towerView&&sectorId==='axe-nord-01'))&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
@@ -997,6 +1004,7 @@ function preparePlaces(){
   const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
   // Imported districts retain mapped footprints; do not invent houses on unsurveyed ground.
   infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
+  if(!infill.buildings.length)infill.buildings.push(...fochBlocks(data,roads));
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const sniStreetEnabled=artEnabled&&photoParams.get('flux-sni')!=='avant';
   if(sniStreetEnabled)materials.sniSidewalk=new T.MeshStandardMaterial({map:sidewalkTex,color:'#aaa095',roughness:1,side:T.DoubleSide});
@@ -1006,7 +1014,7 @@ function preparePlaces(){
   const camtelPorchEnabled=detailEnabled&&artEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('porche-camtel')!=='avant';
   const camtelRoofEnabled=detailEnabled&&photoParams.get('facades')!=='avant'&&photoParams.get('mat-camtel')!=='avant';
   const gardenAreas=gardenEnabled?posteGardenAreas(landscapeData.areas):[];
-  const notGenericPlanting=(x,z)=>gardenEnabled&&(gardenAreas.length?inMappedGarden(x,z,gardenAreas):withinPosteGarden(x,z,1.3));
+  const notGenericPlanting=(x,z)=>world?.wardaPaved?.(x,z)||gardenEnabled&&(gardenAreas.length?inMappedGarden(x,z,gardenAreas):withinPosteGarden(x,z,1.3));
   if(artEnabled)Object.assign(materials,{
    camtelBrick:new T.MeshStandardMaterial({color:'#8d6054',roughness:.83,side:T.DoubleSide}),
    camtelGrid:new T.MeshStandardMaterial({color:'#d2c7b9',roughness:.74}),
@@ -1061,6 +1069,14 @@ function preparePlaces(){
   landscape=addLandscape(scene,world,materials,landscapeData,infill.parcels);
   const buildingBlocked=world.blocked;
   world.blocked=(x,z,r=.35)=>buildingBlocked(x,z,r)||landscape.blocked(x,z,r);
+  if(landscapeData.areas.some(a=>String(a.id)==='96318407')||data.roads.some(r=>r.id==='727372454')){
+   addWarda(scene,world,landscapeData.areas);
+   vergeFinish(scene,world,sidewalkTex);
+  }
+  if(sectorId==='axe-nord-01'){
+   const rows=(await import('./warda-background.js')).default;
+   scene.add(wardaSkyline(rows,world));
+  }
   addDiagonalDetails(world);
   if(northRoute?.axis==='no')boulevardPalms(scene,world,data.roads);
   if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);
@@ -1799,8 +1815,10 @@ function frame(ms){
  posteArt?.update(ms/1000);
  posteDetails?.update(ms/1000);
  posteStands?.update(dt,ms/1000,!!overlay||!playing||document.hidden);
- landscape?.update(position.x,position.z,range);groundCover?.update(position.x,position.z,range);tropicalGroves?.update(position.x,position.z,range);
+
  const populationView=photoActive()?photoPopulationFocus.set(posteFrame.x,world.surfaceY(posteFrame.x,posteFrame.z)+posteFrame.eye,posteFrame.z):position;
+ const focus=populationView;
+ landscape?.update(focus.x,focus.z,range);groundCover?.update(focus.x,focus.z,range);tropicalGroves?.update(focus.x,focus.z,range);
  // A fixed comparison frame uses the same hour for light and street activity.
  // Normal play keeps residents on the saved mission clock.
  const streetMinute=photoActive()?dayHour*60:state.life.minute;
@@ -1812,7 +1830,7 @@ function frame(ms){
  ambience.update(soundActive,ambienceMode(),mix);
  if(!interior)ambience.animalSounds(residents?.fauna.animals,populationView,ambienceMode());
  sun.target.position.set(position.x,position.y,position.z);
- world.update(position.x,position.z,posteDetails&&photoActive()?Math.max(range,520):range);streetLife?.update(position.x,position.z,range);
+ world.update(focus.x,focus.z,photoActive()?Math.max(range,520):range);streetLife?.update(focus.x,focus.z,range);
  if(postePilot){
   const stop=pilotStop();
   for(const key of ['shop','taxi'])postePilot[key].marker.visible=postePilot[key]===stop;
@@ -1823,7 +1841,7 @@ function frame(ms){
    cab.actor.animate(moveClock,false,d<4?'talk':'idle');
   }
  }
- for(const obj of props)obj.visible=obj.position.distanceTo(position)<(obj.userData.treeChunk?Math.min(range,190):range);
+ for(const obj of props)obj.visible=obj.position.distanceTo(populationView)<(obj.userData.treeChunk?Math.min(range,190):range);
 
  if(ms-lastMap>180){
   updateLocalContext();

@@ -1,6 +1,7 @@
 import {FacadeBuffer} from './facade-buffer.js';
 import {landmarkHeight,buildLandmark} from './diagonal-landmarks.js';
 import {melenCanopy,melenShop} from './west-road.js';
+import {wardaPlan,wardaFinish,wardaFace,pavilionRoof} from './warda.js';
 import {centralTower,towerFinish,towerFace} from './central-towers.js';
 import {grandstandPlan,buildTribune,buildPavilion,isMayWay,paradeSurface} from './boulevard-mai.js';
 import {camtelPorchPlan} from './poste-camtel-porch.js';
@@ -180,7 +181,8 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   const sni=options.posteSni?sniPlan(b,{refined:options.posteSniRefined!==false}):null;
   const merina=options.posteMerina?merinaPlan(b,{street:options.posteMerinaStreet!==false}):null;
   const residence=options.posteResidences?residencePlan(b):null;
-  const tower=centralTower(b),finish=tower&&towerFinish(tower);
+  const local=wardaPlan(b),tower=local||centralTower(b);
+  const finish=local?wardaFinish(local):tower&&towerFinish(tower);
   const h=tower?.height??landmarkHeight(b.id)??(cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0))));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
@@ -474,7 +476,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   for(let i=0;i<visual.length-1;i++){
    if(tower){
     building.visualStatus=tower.name;
-    towerFace(building,i,finish,{wall,panel,rect,add});continue;
+    (local?wardaFace:towerFace)(building,i,finish,{wall,panel,rect,add,groundY});continue;
    }
    const a=visual[i],end=visual[i+1];wall(a,end,baseY,h,wallMat);
    if(office)continue;
@@ -542,6 +544,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    rect(len,.15,.16,(a[0]+end[0])/2,baseY+h+.04,(a[1]+end[1])/2,roofMat,angle);
    rect(len,.25,.12,(a[0]+end[0])/2,baseY+.12,(a[1]+end[1])/2,materials.concrete,angle);
   }
+  if(local?.name==='anastasie'){pavilionRoof(building,finish,add);building.h+=3.65;continue;}
   const shape=new T.Shape(visual.map(([x,z])=>new T.Vector2(x,-z))),roof=new T.ShapeGeometry(shape);
   roof.rotateX(-Math.PI/2);roof.translate(0,baseY+h+.1,0);
   const uv=roof.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/3,uv.getY(i)/3);
@@ -605,7 +608,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    roadSegments.push({a,b,width,unpaved,paved,name:road.tags.name||'Rue du quartier',id:road.id,tags:road.tags});
   }
   for(const triangle of strip.triangles)roadCandidates.push({triangle,offset,paved,unpaved,width,id:road.id});
-  const tag=road.tags.sidewalk;
+  const tag=road.tags.sidewalk??(['727372454','682805764','682805763','35811021'].includes(road.id)?'both':undefined);
   if(paved){
    // Offset rings are derived from the exact same stroke geometry as the road.
    // Avoid the former inconsistent miter/round-strip boundary at acute bends.

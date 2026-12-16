@@ -133,3 +133,51 @@ test('Hilton planting is confined to the two mapped gardens away from roads',asy
  }
  assert.deepEqual(hiltonBeds({...world,blocked:()=>true},areas).palms,[]);
 });
+
+test('Warda buildings, park planting and the two hotels survive a sector handoff',async()=>{
+ const {wardaPlan,wardaBeds,fochBlocks,wardaFace,wardaFinish,pavilionRoof,vergeFinish}=await import('../dist/warda.js');
+ let previous;
+ for(const id of ['axe-nord-01','axe-nord-02']){
+  const {world,data}=local(id),areas=read('sectors/'+id+'/landscape').areas;
+  const blocks=fochBlocks(data,world.roadSegments);
+  assert.ok(blocks.length>=8);
+  const names=blocks.map(b=>b.id);
+  if(previous)assert.deepEqual(names,previous);
+  previous=names;
+  for(const b of blocks)for(const [x,z] of b.points){
+   assert.ok(!world.blocked(x,z)&&!world.roadSurfaceAt(x,z));
+  }
+  const landmarks=data.buildings.filter(wardaPlan);
+  assert.deepEqual(landmarks.map(b=>wardaPlan(b).name).filter(name=>name!=='foch').sort(),['anastasie','djeuga','falaise']);
+  for(const b of [...landmarks,...blocks]){
+   const plan=wardaPlan(b),m=wardaFinish(plan);
+   const asset={...b,baseY:2,h:plan.height};
+   const valid=(...args)=>{assert.ok(args.every(x=>x!==undefined));assert.ok(args.filter(x=>typeof x==='number').every(Number.isFinite));};
+   for(let i=0;i<b.points.length-1;i++)wardaFace(asset,i,m,{rect:valid,panel:valid,wall:valid,groundY:()=>-1,add:(g,mat)=>{assert.ok(mat?.isMaterial);valid(...g.attributes.position.array);g.dispose();}});
+   if(m.park){let ribs=0,faces=0;pavilionRoof(asset,m,(g,material)=>{if(material===m.roof)faces+=g.attributes.position.count/3;else ribs++;g.dispose();});assert.equal(ribs,8);assert.equal(faces,8);}
+  }
+  const {palms,trees,hedge}=wardaBeds(world,areas);
+  const park=areas.find(a=>a.id==='96318407');
+  assert.ok(trees.length>60&&palms.length>10&&hedge.length>20);
+  for(const [x,z] of trees)assert.ok(insidePolygon(x,z,park.points)&&!world.roadSurfaceAt(x,z));
+  for(const {x,z} of palms)assert.ok(!world.roadSurfaceAt(x,z));
+  const view={...world,buildings:data.buildings,drapedGeometry:()=>null};
+  vergeFinish(null,view,null);
+  assert.ok(view.wardaParking.length>0&&view.wardaWalks.length>0);
+  for(const {x,z} of view.wardaParking)assert.ok(!world.roadSurfaceAt(x,z));
+ }
+});
+test('Northern skyline uses only mapped buildings beyond the active tile',async()=>{
+ const {wardaSkyline}=await import('../dist/warda.js');
+ const rows=(await import('../dist/warda-background.js')).default;
+ const near=new Set(local('axe-nord-01').data.buildings.map(b=>Number(b.id)));
+ const far=new Set(local('axe-nord-02').data.buildings.map(b=>Number(b.id)));
+ assert.ok(rows.length>150);
+ for(const [id,h,ring] of rows){
+  assert.ok(!near.has(id)&&far.has(id)&&h>0);
+  assert.ok(ring.every(p=>p[1]<-650));
+ }
+ const batch=wardaSkyline(rows,{groundY:()=>0});
+ assert.ok(batch.geometry.attributes.position.array.every(Number.isFinite));
+ assert.ok(batch.geometry.attributes.position.count<60000);
+});
