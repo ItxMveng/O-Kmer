@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {bakeLodGeometry,registerDistanceLod} from './distance-lod.js';
 import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {distanceToSegment,inPolygon} from './infill-layout.js';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
@@ -91,11 +92,11 @@ export function addLandscape(scene,world,materials,data,parcels){
 }
 
 export async function addGroundCover(scene,world,data,preloadedAsset=null,excluded=()=>false){
- const asset=preloadedAsset||await new GLTFLoader().loadAsync('assets/shrub-lod.glb');
+ const asset=preloadedAsset||await registerDistanceLod('shrub-lod',await new GLTFLoader().loadAsync('assets/shrub-lod.glb'));
  const root=asset.scene.clone(true);
  const box=new T.Box3().setFromObject(root),s=.9/box.getSize(new T.Vector3()).y;
  root.scale.setScalar(s);root.position.y=-box.min.y*s;root.updateMatrixWorld(true);
- const sources=[];root.traverse(m=>{if(m.isMesh)sources.push({geometry:m.geometry.clone().applyMatrix4(m.matrixWorld),material:m.material});});
+ const sources=[];root.traverse(m=>{if(m.isMesh)sources.push({geometry:bakeLodGeometry(m.geometry,m.matrixWorld),material:m.material});});
  const green=data.areas.filter(a=>['grass','forest','farmland','meadow'].includes(a.tags.landuse)||['wetland','wood','scrub'].includes(a.tags.natural)||['garden','park'].includes(a.tags.leisure)),water=data.areas.filter(a=>a.tags.natural==='water');
  const chunks=new Map();let count=0;
  for(let x=-630;x<630;x+=9)for(let z=-630;z<630;z+=9){
