@@ -2,41 +2,59 @@ import * as T from 'three';
 
 let definitions;
 const variants=new WeakMap();
-const thresholds={'taxi-sedan':38,motorcycle:34,'plastic-stacking-chair':24,'patio-umbrella':34};
+const thresholds={'taxi-sedan':38,motorcycle:34,'plastic-stacking-chair':24,'patio-umbrella':34,'tree-lod':40,'shrub-lod':30};
 
 export function preloadDistanceLods(){
  if(typeof document==='undefined')return Promise.resolve(null);
  return definitions??=fetch('data/vehicle-prop-lod.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).catch(()=>null);
 }
 
+function lowGeometry(high,index){
+ if(!high.boundingSphere)high.computeBoundingSphere();
+ const low=new T.BufferGeometry();
+ for(const [key,a] of Object.entries(high.attributes))low.setAttribute(key,a);
+ low.setIndex(index);low.boundingSphere=high.boundingSphere.clone();
+ return low;
+}
+
 export async function registerDistanceLod(name,asset){
- if(!thresholds[name])return asset;
- const spec=(await preloadDistanceLods())?.[name];
- if(!spec||typeof spec.data!=='string')return asset;
- let meshes=[];
- asset.scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
- if(meshes.length!==1)return asset;
- const {geometry:g}=meshes[0];
- if(variants.has(g)||g.attributes.position.count!==spec.vertexCount||g.index?.count!==spec.indexCount||g.groups.length)return asset;
- let signature=2166136261;
- for(const v of g.index.array)signature=Math.imul(signature^v,16777619);
- if((signature>>>0)!==spec.signature)return asset;
- try{
-  const raw=atob(spec.data);
-  if(raw.length%6||!raw.length||raw.length>=g.index.count*2)return asset;
-  const index=new Uint16Array(raw.length/2);
-  for(let i=0;i<index.length;i++){
-   const k=i*2,v=raw.charCodeAt(k)|(raw.charCodeAt(k+1)<<8);
-   if(v>=spec.vertexCount)return asset;
-   index[i]=v;
-  }
-  if(!g.boundingSphere)g.computeBoundingSphere();
-  const low=new T.BufferGeometry();
-  for(const [key,a] of Object.entries(g.attributes))low.setAttribute(key,a);
-  low.setIndex(new T.BufferAttribute(index,1));low.boundingSphere=g.boundingSphere.clone();
-  variants.set(g,{low,distance:thresholds[name]});
- }catch{/* Original meshes remain available on a malformed or missing manifest. */}
+ const distance=thresholds[name];
+ if(!distance)return asset;
+ const specs=(await preloadDistanceLods())?.[name];
+ if(!specs)return asset;
+ const candidates=Array.isArray(specs)?specs:[specs];
+ asset.scene.traverse(mesh=>{
+  const g=mesh.geometry;
+  if(!mesh.isMesh||variants.has(g)||!g?.index||g.groups.length)return;
+  const matching=candidates.filter(s=>s&&typeof s.data==='string'&&g.attributes.position.count===s.vertexCount&&g.index.count===s.indexCount);
+  if(!matching.length)return;
+  let signature=2166136261;
+  for(const v of g.index.array)signature=Math.imul(signature^v,16777619);
+  const spec=matching.find(s=>s.signature===(signature>>>0));if(!spec)return;
+  try{
+   const raw=atob(spec.data);
+   if(raw.length%6||!raw.length||raw.length>=g.index.count*2)return;
+   const index=new Uint16Array(raw.length/2);
+   for(let i=0;i<index.length;i++){
+    const k=i*2,v=raw.charCodeAt(k)|(raw.charCodeAt(k+1)<<8);
+    if(v>=spec.vertexCount)return;
+    index[i]=v;
+   }
+   variants.set(g,{low:lowGeometry(g,new T.BufferAttribute(index,1)),distance});
+  }catch{/* Original meshes remain available on a malformed or missing manifest. */}
+ });
  return asset;
+}
+
+// Plants clone and transform the vertex buffers before instancing them.
+export function bakeLodGeometry(source,matrix){
+ const high=source.clone().applyMatrix4(matrix),variant=variants.get(source);
+ if(variant){
+  // The index references identical vertex slots. Give each stage its own
+  // index attribute so its disposal cannot invalidate a neighbouring stage.
+  variants.set(high,{low:lowGeometry(high,variant.low.index.clone()),distance:variant.distance,owned:true});
+ }
+ return high;
 }
 
 export function createDistanceLods(root){
@@ -56,14 +74,24 @@ export function createDistanceLods(root){
    for(const e of entries){
     if(!visible(e.mesh))continue;
     e.mesh.updateWorldMatrix(true,false);
-    center.copy(e.high.boundingSphere.center).applyMatrix4(e.mesh.matrixWorld);
-    if(center.distanceToSquared(camera.position)<=e.distance*e.distance)continue;
+    // With instancing, keep the full model if any part of the batch might
+    // be close. The permanent sphere covers all original instances.
+    const sphere=e.mesh.isInstancedMesh?e.mesh.boundingSphere:e.high.boundingSphere;
+    if(!sphere)continue;
+    center.copy(sphere.center).applyMatrix4(e.mesh.matrixWorld);
+    const cutoff=e.distance+(e.mesh.isInstancedMesh?sphere.radius*e.mesh.matrixWorld.getMaxScaleOnAxis():0);
+    if(center.distanceToSquared(camera.position)<=cutoff*cutoff)continue;
     e.mesh.geometry=e.low;changed.push(e);
    }
   },
   restore(){
    for(const {mesh,high} of changed)mesh.geometry=high;
    changed.length=0;
+  },
+  dispose(){
+   this.restore();
+   for(const g of new Set(entries.filter(e=>e.owned).map(e=>e.low)))g.dispose();
+   entries.length=0;
   }
  };
 }

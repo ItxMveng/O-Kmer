@@ -68,7 +68,7 @@ import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
 import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './market-game.js';
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
-import {createDistanceLods} from './distance-lod.js';
+import {bakeLodGeometry,createDistanceLods,registerDistanceLod} from './distance-lod.js';
 import {createInstanceFrustum} from './instance-frustum.js';
 import {playableModels,loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
 import {createInterior} from './interiors.js';
@@ -697,7 +697,7 @@ function addProps(details,shrubs){
 
 async function addTrees(excluded=()=>false){
  try{
-  const asset=realAssets()?.tree||await new GLTFLoader().loadAsync('assets/tree-lod.glb');
+  const asset=realAssets()?.tree||await registerDistanceLod('tree-lod',await new GLTFLoader().loadAsync('assets/tree-lod.glb'));
   const base=asset.scene.clone(true);const bounds=new T.Box3().setFromObject(base),size=bounds.getSize(new T.Vector3()),scale=9/size.y;
   base.scale.setScalar(scale);base.position.y=-bounds.min.y*scale;
   const normalized=new T.Group();normalized.add(base);
@@ -705,7 +705,7 @@ async function addTrees(excluded=()=>false){
   const candidates=landscapeData.trees.filter(([x,z])=>{const r=world.nearestRoad(x,z);return !excluded(x,z)&&!world.blocked(x,z,.6)&&(!r||segmentDistance(x,z,r.a,r.b)>r.width/2+1.2)&&Math.hypot(x-position.x,z-position.z)>2;});
   const groups=new Map();for(const p of candidates){const key=Math.floor(p[0]/80)+','+Math.floor(p[1]/80);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p);}
   normalized.updateMatrixWorld(true);const treeMeshes=[];
-  normalized.traverse(m=>{if(m.isMesh)treeMeshes.push({geometry:m.geometry.clone().applyMatrix4(m.matrixWorld),material:m.material});});
+  normalized.traverse(m=>{if(m.isMesh)treeMeshes.push({geometry:bakeLodGeometry(m.geometry,m.matrixWorld),material:m.material});});
   for(const [key,points] of groups){
    const [ix,iz]=key.split(',').map(Number),gx=ix*80+40,gz=iz*80+40,gy=world.groundY(gx,gz),group=new T.Group();group.position.set(gx,gy,gz);group.userData.treeChunk=true;
    for(const source of treeMeshes){
@@ -1306,6 +1306,7 @@ async function warm(target){
  try{
   if(standby){
    const old=standby;standby=null;
+   old.distanceLods?.dispose();
    await discardStage(old.root,scene);
   }
   standby=await assembleSector(target,state.modelId,true,POSTE_STREET_VIEW);
