@@ -1,4 +1,32 @@
 import * as T from 'three';
+import {addPalms} from './poste-residence-court.js';
+import {growPosteFoliage} from './poste-foliage.js';
+
+// Planting follows the mapped perimeter, so overlapping tiles use the same beds.
+export function hiltonBeds(world,areas){
+ const palms=[],shrubs=[];
+ for(const a of areas){
+  if(!['221842754','222228925'].includes(String(a.id))||a.tags.leisure!=='garden')continue;
+  const p=a.points.slice(0,-1);
+  const cx=p.reduce((s,v)=>s+v[0],0)/p.length,cz=p.reduce((s,v)=>s+v[1],0)/p.length;
+  let next=2;
+  for(let i=0;i<p.length;i++){
+   const [u,v]=p[i],[w,q]=p[(i+1)%p.length],length=Math.hypot(w-u,q-v);
+   if(!length)continue;
+   for(;next<length;next+=4.2){
+    const px=u+(w-u)*next/length,pz=v+(q-v)*next/length;
+    const seed=i*17+Math.floor(next),palm=seed%5===0;
+    const k=palm?.76:.89,x=cx+(px-cx)*k,z=cz+(pz-cz)*k;
+    if(![[0,0],[1,0],[0,1],[-1,0],[0,-1]].every(([dx,dz])=>inPolygon(x+dx,z+dz,p)&&!world.roadSurfaceAt(x+dx,z+dz)&&!world.surfaceAt?.(x+dx,z+dz)?.sidewalk))continue;
+    if(world.blocked(x,z,1)||palms.some(b=>Math.hypot(x-b.x,z-b.z)<(palm?7:2)))continue;
+    if(palm)palms.push({x,z,seed,h:4.7+Math.sin(i)*.9,crown:1.75,full:true});
+    else shrubs.push({x,z,seed});
+   }
+   next-=length;
+  }
+ }
+ return {palms,shrubs,trees:[],tufts:[]};
+}
 import {bakeLodGeometry,registerDistanceLod} from './distance-lod.js';
 import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {distanceToSegment,inPolygon} from './infill-layout.js';
@@ -74,6 +102,14 @@ export function addLandscape(scene,world,materials,data,parcels){
   const drum=new T.CylinderGeometry(.31,.28,.8,14);drum.translate(p.w*.36,.4,z);drum.applyMatrix4(matrix);const dp=local(p.w*.36,z);drum.translate(0,world.groundY(dp.x,dp.z),0);add(drum,metal,p.cx,p.cz);
  }
 
+ const garden=hiltonBeds(world,data.areas);
+ if(garden.palms.length||garden.shrubs.length){
+  const root=new T.Group();
+  addPalms(root,world,garden.palms);
+  growPosteFoliage(root,world,garden);
+  for(const p of garden.palms)registerBarrier({a:[p.x,p.z],b:[p.x+.01,p.z],r:.15});
+  scene.add(root);
+ }
  for(const c of chunks.values()){
   for(const [m,gs] of c.batches){
    const merged=mergeGeometries(gs);gs.forEach(g=>g.dispose());

@@ -102,3 +102,34 @@ test('Boulevard du 20 Mai joins the parallel lanes only and keeps parking off th
  assert.ok(parking.every(p=>!world.roadSurfaceAt(p.x,p.z)&&!world.blocked(p.x,p.z)));
  assert.ok(stage.children.some(m=>m.isInstancedMesh&&m.count>8));
 });
+
+test('Central office facades retain the same shape and height across northern and western sectors',async()=>{
+ const {centralTower,towerFace,towerFinish}=await import('../dist/central-towers.js');
+ for(const id of ['axe-nord-01','axe-no-01','axe-ouest-01']){
+  const {data}=local(id);
+  const buildings=data.buildings.filter(centralTower);
+  assert.equal(buildings.length,2);
+  for(const b of buildings){
+   const plan=centralTower(b),materials=towerFinish(plan);
+   assert.equal(plan.height,plan.name==='scb'?31.5:58.5);
+   let arches=0,panes=0;
+   const check=(...args)=>assert.ok(args.filter(x=>typeof x==='number').every(Number.isFinite));
+   const render={wall(){},panel(...args){panes++;check(...args);},rect:check,add(g){arches++;check(...g.attributes.position.array);g.dispose();}};
+   for(let i=0;i<b.points.length-1;i++)towerFace({...b,baseY:0,h:plan.height},i,materials,render);
+   assert.ok(panes>200);
+   assert.equal(arches>0,plan.name==='scb');
+  }
+ }
+});
+
+test('Hilton planting is confined to the two mapped gardens away from roads',async()=>{
+ const {hiltonBeds}=await import('../dist/landscape.js');
+ const {world}=local('axe-nord-01'),areas=read('sectors/axe-nord-01/landscape').areas;
+ const beds=hiltonBeds(world,areas);
+ assert.ok(beds.palms.length>=3&&beds.shrubs.length>=15);
+ for(const p of [...beds.palms,...beds.shrubs]){
+  assert.ok(areas.some(a=>['221842754','222228925'].includes(String(a.id))&&insidePolygon(p.x,p.z,a.points)));
+  assert.ok(!world.roadSurfaceAt(p.x,p.z));
+ }
+ assert.deepEqual(hiltonBeds({...world,blocked:()=>true},areas).palms,[]);
+});

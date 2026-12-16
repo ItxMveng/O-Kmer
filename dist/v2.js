@@ -140,7 +140,12 @@ const photoPopulationFocus=new T.Vector3();
 let posteFrame=photoParams.get('vue')==='photo-droite'?POSTE_RIGHT_VIEW:photoParams.get('vue')==='photo'?POSTE_VIEW:POSTE_STREET_VIEW;
 let postePhoto=['boulevard-mai','belvedere-caa','cour-sud-emergence','photo','photo-droite','rue','facades','moulin','caa','passage','rive-opposee','ilot-sud-ouest','pointe-ilot','panneaux-ilot','poste','poste-rue','perron-ptt','galerie-ptt','toits-ptt','facade-ptt-est','emergence','socle-emergence','colonnade-emergence','aile-emergence','terrasse-emergence','frise-emergence','parvis-bas-emergence','bassin-emergence','vollee-emergence','bord-boulevard-emergence','cathedrale','cathedrale-seuil','cathedrale-parvis','cathedrale-pied','cathedrale-mur-ouest','cathedrale-transept','sni','entree-sni','sni-reference','merina','merina-rue','coin-merina','retour-merina','horizon-merina','residences-photo','cour-residences','cour-piscine','piscine-ensemble','fontaine-ensemble','cour-fontaine','jardin-residences','cloture-residences','residences-est','residences-est-sol','annexe-residences','annexe-residences-sol','abords-annexe','abords-annexe-sol','arcades-residences','arcades-residences-large','monument-leclerc','monument-leclerc-rue','jardin-leclerc-vue','seuil-leclerc','raccord-camtel','socle-camtel','porche-camtel','seuil-tour-camtel','parvis-tour-camtel','jardin-tour-camtel','raccord-caa','galerie-caa'].includes(photoParams.get('vue'));
 const originalPoste=photoParams.get('style')==='original';
-const photoActive=()=>postePhoto&&sectorId===POSTE_PILOT.sector&&!interior;
+const towerView=photoParams.get('vue')==='deux-tours'&&requestedSector==='axe-nord-01';
+if(towerView){
+ postePhoto=true;
+ posteFrame={x:20,z:125,eye:3.1,targetX:-14,targetZ:-19,rise:22,fov:44,minAspect:1.28};
+}
+const photoActive=()=>postePhoto&&(sectorId===POSTE_PILOT.sector||(towerView&&sectorId==='axe-nord-01'))&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='first'?'first':'third',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
 let soundSites=[];

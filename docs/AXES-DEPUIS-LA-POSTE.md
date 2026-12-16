@@ -133,3 +133,9 @@ La [vue aérienne de Camer237](https://www.camer237.com/wp-content/uploads/2022/
 Dans le jeu, les voies OSM 206009240, 1240405040, 1240405086 et 35811026 conservent leurs axes de circulation. Le raccord de bitume entre les lignes parallèles est découpé par le même calcul que les routes et leurs trottoirs. Les fosses des palmiers, le mobilier, les charpentes, les couleurs du sol et le nombre de véhicules sont des approximations. La date de prise de vue aérienne et la disposition actuelle des places ne sont pas établies.
 
 Pour reproduire la comparaison, ouvrir `?sector=poste-centrale&vue=boulevard-mai` et entrer en ville. Le test `tests/north-route.test.mjs` contrôle les deux rives, les raccords du bitume et les places hors chaussée.
+
+## Deux façades au-delà des tribunes
+
+Vers le repère des 850 m, en remontant depuis la Poste, la [photo du MINESUP](https://upload.wikimedia.org/wikipedia/commons/c/cd/Minesup_Yaound%C3%A9.jpg) montre à gauche des piédroits clairs, une façade en retrait, des montants bordeaux et des climatiseurs. Sur la droite, la [photo publiée par Pouvoirs d’Afrique](https://pouvoirsafrique.com/pouvoirsafrique/uploads/images/2024/10/25/11390.png) montre les arcades, le vitrage en escalier, le bandeau et le nom de la SCB. Les étages viennent des données OSM 192820827 et 199063167. Hauteurs, profondeur du retrait, calepinage, reflets et détails hors champ sont estimés. Les photos ne sont pas intégrées au jeu.
+
+Vue de comparaison prise depuis le sud du carrefour, accessible par `?sector=axe-nord-01&vue=deux-tours`. Le jeu normal conserve son départ à la Poste centrale.

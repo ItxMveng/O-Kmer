@@ -44,7 +44,7 @@ export function growPosteFoliage(group,world,plan){
    const k=s*123+n,a=rnd(k,2)*TAU,r=Math.sqrt(rnd(k,7))*(.51+.16*rnd(s,10));
    const stem=.24+.50*rnd(k,4);
    const y=base+.12+stem*(.72+.28*Math.sin(n*2.39));
-   const tint=colors[Math.min(4,Math.floor(rnd(k,8)*4+y%1*.65))];
+   const tint=colors[Math.min(4,Math.floor(rnd(k,8)*4+(y-Math.floor(y))*.65))];
    hedge.leaf(p.x+Math.cos(a)*r,y,p.z+Math.sin(a)*r,.16+rnd(k,3)*.17,.071+rnd(k,5)*.084,a+1.6,.02+rnd(k,6)*.16,tint);
   }
  }
