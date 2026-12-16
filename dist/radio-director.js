@@ -1,6 +1,7 @@
+import {COMEDY_TITLE} from './neighborhood-comedy.js';
 import {episode,begin,sceneFor,decide,epilogue,keys,motif,tap,siteFor} from './radio-story.js';
 
-export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,afterStep}){
+export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,afterStep,format}){
  const panel=document.getElementById('dialogPanel');
  const choices=document.getElementById('dialogChoices');
  let tones=[];
@@ -36,18 +37,19 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
  }
  function start(){
   const s=stateOf();
-  if(!begin(s))return;
+  if(!begin(s,format))return;
   save();
-  show('Ma Flo · boutique de la Poste','Le son de la Poste',
-   'Psst, asso ! Tu peux me donner un coup de main ? La radio veut passer le son de ma sœur et mon vieux lecteur vient de manger la bande…',
+  show('Ma Flo · boutique de la Poste',format==='comedy'?COMEDY_TITLE:'Le son de la Poste',
+   format==='comedy'?'Asso, petit service. Mon enceinte est chez Jo. Il l’a testée ce matin. Depuis, elle annonce ses dettes à tout le carrefour.':'Psst, asso ! Tu peux me donner un coup de main ? La radio veut passer le son de ma sœur et mon vieux lecteur vient de manger la bande…',
    [['J’arrive, Ma Flo !',()=>toast('Entre dans la boutique au point vert, puis va au comptoir.')],
     ['Je vais d’abord faire mon tour',()=>{s.radio.paused=true;save();toast('Reprends l’histoire depuis le menu.');}]],'Prologue · Yaoundé');
+  if(format==='comedy'){silence();play([0,2,1],.17);}
  }
  function finalPage(){
   const r=stateOf().radio;
-  show('Radio quartier',r.ending,epilogue(r.choices),[
+  show('Radio quartier',r.ending,epilogue(r.choices,r.format),[
    ['Réécouter le refrain',finalPage],['Retour en ville']
-  ],'Le son de la Poste · Fin');
+  ],(r.format==='comedy'?COMEDY_TITLE:'Le son de la Poste')+' · Fin');
   silence();
   const c=r.choices;
   const outro=c.air==='share'?[2,1,0,1,2]:({brand:[2,2,2],voices:[1,0,2,1],solo:[0,1,0],crowd:[2,2,1,1,0,2]})[c.mix];
@@ -56,7 +58,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
  function talk(){
   const s=stateOf(),e=episode(s),scene=sceneFor(s);
   if(!scene||siteFor(e)!==sectorOf())return;
-  const chapter='Le son de la Poste · '+e.chapter+'/6 · '+e.district;
+  const chapter=(s.radio.format==='comedy'?COMEDY_TITLE:'Le son de la Poste')+' · '+e.chapter+'/6 · '+e.district;
   function answer(index,sequence){
    const result=decide(s,sectorOf(),e.step,index,sequence);
    if(!result)return;
@@ -72,7 +74,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
    if(next.step==='drums'){talk();return;}
    const hint=next.step==='driver'?'Retrouve Jo à la montée':next.person+' · '+next.district;
    if(e.step==='drums'){
-    show('Junior','Ça donne !','Voilà le beat ! Patrick a promis de nous brancher sur les haut-parleurs du stade. On le retrouve à Omnisports.',[['On bouge !',()=>toast(detail+hint)]],chapter);
+    show('Junior','Ça donne !',s.radio.format==='comedy'?'Voilà ! Sans les paroles, c’est juste un bidon. Reste à expliquer ça au stade. Direction Omnisports.':'Voilà le beat ! Patrick a promis de nous brancher sur les haut-parleurs du stade. On le retrouve à Omnisports.',[['On bouge !',()=>toast(detail+hint)]],chapter);
    }else toast(detail+hint);
   }
   function drum(sequence,wrong=false){
@@ -92,6 +94,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
    const options=!last?[['Suite →',()=>line(n+1)]]:e.step==='drums'?[['Jouer',()=>{drum([]);play(motif);}]]:
     scene.options.map(([label],i)=>[label,()=>answer(i)]);
    show(person,e.title,words,[...options,['Plus tard']],chapter);
+   if(s.radio.format==='comedy'&&person==='L’enceinte'){silence();play([2,0,2],.14);ambience.speak?.(words);}
   }
   line(0);
  }
@@ -101,7 +104,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
   if(r.ending){finalPage();return;}
   const e=episode({...s,radio:{...r,paused:false}});
   if(!e)return;
-  const clues=[
+  const clues=r.format==='comedy'?[]:[
    r.choices.keepsake==='photo'?'Photo de la pochette':r.choices.keepsake?'Cassette de Rose':'',
    r.choices.credit==='names'?'Promesse faite à Madeleine':r.choices.credit?'Madeleine veut chanter en direct':'',
    r.choices.route==='studio'?'Studio réservé à Melen':r.choices.route?'Rendez-vous dans la cour à Biyem-Assi':''
@@ -112,7 +115,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
     if(r.paused&&(s.active||Number.isInteger(s.cityErrand))){toast('Termine le service en cours.');return;}
     r.paused=!r.paused;save();toast(r.paused?'Exploration libre':target);
    }],['Fermer']
-  ],'Le son de la Poste');
+  ],r.format==='comedy'?COMEDY_TITLE:'Le son de la Poste');
  }
  return {start,talk,journal,silence};
 }

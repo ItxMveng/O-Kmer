@@ -1,5 +1,6 @@
 import {episode,siteFor,reaction} from './radio-story.js';
 import {radioDirector} from './radio-director.js';
+import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborhood-comedy.js';
 import {stories,destination,activeStory,resolveErrand,trailFor} from './city-stories.js';
 import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
@@ -238,6 +239,7 @@ function setOverlay(id,returnTarget=null){
 }
 
 function closeActiveOverlay(){
+ if(passengerTrip)return;
  if(!overlay||overlay==='welcome')return;
  if(overlay==='placePanel'){setOverlay('fullMap',overlayReturn);return;}
  if(overlay==='sourcesPanel'){setOverlay('pausePanel');return;}
@@ -305,7 +307,7 @@ function openInterior(kind){
 }
 function moneyResult(r){if(r.ok){state.money=r.money;lifeCommit(r.reason||'Opération effectuée.');}else toast(r.reason||'Opération impossible.');}
 function housingMenu(){const l=state.life,c=career(l);dialog('LOGEMENT','Projet de vie',`Épargne logement : ${c.homeSavings} FCFA. Mobilier : ${c.furnished?'amélioré':'de base'}.`,[['Épargner 500 FCFA',()=>moneyResult(saveForHome(l,state.money))],['Retirer l’épargne',()=>moneyResult(withdrawHome(l,state.money))],['Acheter salon et tapis · 1 500 FCFA',()=>{const r=buyFurniture(l,state.money);moneyResult(r);if(r.ok&&interior){const pos=interior.position.clone();openInterior('home');interior.position.copy(pos);}}],['Continuer']]);}
-function interiorAction(station){if(!station)return;const l=state.life,id=station.id;if(id==='exit'){leaveInterior();toast('Retour dans le quartier.');return;}if(interior.kind==='poste-shop'){
+function interiorAction(station){if(!station)return;const l=state.life,id=station.id;if(id==='exit'){leaveInterior();toast('Retour dans le quartier.');return;}if(id==='record'){radio.talk();return;}if(interior.kind==='poste-shop'){
  if(episode(state)?.step==='counter'){
   if(id==='counter')radio.talk();else toast('Ma Flo t’attend au comptoir.');
   return;
@@ -330,11 +332,12 @@ function advancePostePilot(action){
  postePilot.step=step;state.postePilotStep=step;save();
 }
 const radio=radioDirector({
- stateOf:()=>state,sectorOf:()=>sectorId,dialog,save,toast,ambience,
+ format:'comedy',stateOf:()=>state,sectorOf:()=>sectorId,dialog,save,toast,ambience,
  afterStep(e,result){
   waypoint=null;
   if(e.step==='counter'){advancePostePilot('courtyard');leaveInterior();}
   if(e.step==='driver')advancePostePilot('hail');
+  if(e.step==='sponsor'||e.step==='live')leaveInterior();
   if(result.ending)markTask(state.life,'service');
  }
 });
@@ -365,6 +368,49 @@ $('radioJournal').onclick=()=>{
  }
  if(state.radio.paused&&(neighborhoodRun||career(state.life).ride)){toast('Termine ton trajet.');return;}
  waypoint=null;radio.journal();
+};
+const recordingRoom=e=>e?.step==='sponsor'?'recording-studio':e?.step==='live'?'recording-yard':null;
+let passengerTrip=false;
+const passengerAvailable=()=>!passengerTrip&&!driving&&!interior&&!photoActive()&&!state.active&&!neighborhoodRun&&!career(state.life).ride;
+function phoneMenu(returnTarget=null){
+ if(!playing||passengerTrip||photoActive())return;
+ const list=combis(state.radio);
+ const next=episode(state);
+ const rides=next&&passengerAvailable()?rideOffers(sectorId,siteFor(next),state.money):[];
+ dialog('TÉLÉPHONE','Les combis',list.length?'Un coup de fil, un indice. Le reste, c’est à toi de le jouer.':'Va d’abord parler à Ma Flo à la Poste centrale.',[
+  ...list.slice().reverse().map(name=>['Appeler '+name,()=>{
+   const hint=combiHint(state.radio,name);
+   if(hint)dialog(name+' · au téléphone','Appel en cours',hint,[['Revenir au téléphone',()=>phoneMenu(returnTarget)],['Raccrocher']],returnTarget);
+  }]),
+  ...(rides.length?[['Trouver un taxi ou une moto',()=>rideMenu(returnTarget)]]:[]),
+  ['Fermer']
+ ],returnTarget);
+}
+function rideMenu(returnTarget){
+ const next=episode(state);
+ if(!next||!passengerAvailable())return;
+ const rides=rideOffers(sectorId,siteFor(next),state.money);
+ const choices=rides.filter(o=>o.affordable).map(o=>[o.name+' · '+o.price+' FCFA',()=>void takePassengerTrip(o,returnTarget)]);
+ const note=rides.filter(o=>!o.affordable).map(o=>o.name+' : '+o.price+' FCFA, solde insuffisant.').join(' ');
+ dialog('TRANSPORT','Rejoindre '+next.district,'Trajet accéléré jusqu’au quartier. À pied, le parcours reste gratuit. '+note,[
+  ...choices,['Continuer à pied'],['Revenir au téléphone',()=>phoneMenu(returnTarget)]
+ ],returnTarget);
+}
+$('combiPhone').onclick=()=>phoneMenu('pausePanel');
+$('comedyPilot').onclick=()=>{
+ if(!postePilot||!state.radio||!passengerAvailable()||Number.isInteger(state.cityErrand))return;
+ if(state.previousRadio){
+  const next=state.previousRadio.format==='comedy'?COMEDY_TITLE:'Le son de la Poste';
+  dialog('MISSION','Reprendre '+next+' ?', 'Les deux histoires gardent chacune leur progression.',[
+   ['Changer d’histoire',()=>{[state.radio,state.previousRadio]=[state.previousRadio,state.radio];waypoint=null;save();radio.journal();}],['Annuler']
+  ],'pausePanel');return;
+ }
+ if(state.radio.format==='comedy')return;
+ dialog('MISSION','Commencer '+COMEDY_TITLE+' ?', 'L’ancienne histoire est mise de côté ; ton solde et tes quartiers découverts restent. La nouvelle mission démarre chez Ma Flo.',[
+  ['Essayer la nouvelle mission',()=>{
+   state.previousRadio=state.radio;delete state.radio;waypoint=null;radio.start();
+  }],['Annuler']
+ ],'pausePanel');
 };
 function askAround(name){
  const e=episode(state);
@@ -425,7 +471,11 @@ function hud(){
  updateLifeHud();
  const story=mission();
  $('radioJournal').hidden=!state.radio&&sectorId!=='poste-centrale';
- $('radioJournal').textContent=state.radio?.ending?'Réécouter le final':state.radio?'Carnet · Le son de la Poste':'Commencer Le son de la Poste';
+ const switchButton=$('comedyPilot');
+ switchButton.hidden=!postePilot||!state.radio||(!state.previousRadio&&state.radio.format==='comedy')||!!state.active||!!activeStory(state);
+ switchButton.textContent=state.previousRadio?'Reprendre l’autre histoire':'Essayer « On a dit petit service »';
+ const campaign=(!state.radio||state.radio.format==='comedy')?COMEDY_TITLE:'Le son de la Poste';
+ $('radioJournal').textContent=state.radio?.ending?'Réécouter le final':(state.radio?'Carnet · ':'Commencer ')+campaign;
  const task=$('cityTask');
  task.textContent=state.active?.title||waypoint?.name||(story?(cityContact()?'Retrouve '+cityContact().person:cityTrail()?'→ '+story.district:'Retour à la Poste'):state.radio?.paused?'':PILOT_STEPS[postePilot?.step]?.name||'');
  task.hidden=!task.textContent;
@@ -440,7 +490,7 @@ function hud(){
   $('mission').hidden=false;
   $('missionType').textContent=story.district;
   $('missionTitle').textContent=story.title;
-  $('missionBody').textContent=contact&&story.step==='counter'?'Entre dans la boutique et rejoins le comptoir.':contact?'Retrouve '+contact.person+' au point vert.':
+  $('missionBody').textContent=contact&&story.step==='counter'?'Entre dans la boutique et rejoins le comptoir.':contact&&recordingRoom(story)?(story.step==='sponsor'?'Entre au studio au point vert.':'Entre dans la cour au point vert.'):contact?'Retrouve '+contact.person+' au point vert.':
    cityTrail()&&cityTrail().axis!==story.axis?'Suis le trait vert pour revenir à la Poste centrale.':cityTrail()?'Suis le trait vert vers '+story.district+'.':'Reviens vers la Poste centrale pour retrouver le trajet.';
   return;
  }
@@ -502,7 +552,7 @@ function interact(){
  const portal=tunnelAt(sectorId,currentSector.origin,position);
  if(playing&&!overlay&&portal&&(!driving||Math.abs(driveSpeed)<.5)){crossTunnel(portal);return;}
  if(!playing||overlay)return;if(posteNear&&!driving){talkPostePilot();return;}if(!driving&&walkNear&&neighborhoodRun){walkInteraction();return;}if(driving){if(state.profileId==='chauffeur')taxiMenu();else exitVehicle();return;}
- if(near&&near===cityContact()&&!state.active){if(episode(state))radio.talk();else finishCityStory(near);return;}
+ if(near&&near===cityContact()&&!state.active){const e=episode(state);if(e){const room=recordingRoom(e);if(room)openInterior(room);else radio.talk();}else finishCityStory(near);return;}
  if(nearLife&&!(near&&state.active?.to===near.id)){lifeInteract(nearLife);return;}if(!near)return;
  const hub=near;
  if(state.active){
@@ -1397,6 +1447,49 @@ async function warm(target){
   toast('Connexion interrompue. Nouvelle tentative dans quelques secondes.');
  }finally{buildingId=null;}
 }
+async function takePassengerTrip(offer,returnTarget){
+ const e=episode(state);
+ if(!e||!passengerAvailable()||!rideOffers(sectorId,siteFor(e),state.money).some(o=>o.target===offer.target&&o.mode===offer.mode&&o.price===offer.price&&o.affordable))return;
+ if(buildingId){toast('Une rue est encore en cours de chargement. Réessaie dans un instant.');return;}
+ passengerTrip=true;
+ let incoming=null;
+ dialog(offer.name.toUpperCase(),'En route vers '+e.district,offer.mode==='moto'?'Le pilote te tend un casque. « On y va, asso. »':'Le chauffeur prévient : « Je te dépose avant le carrefour, après c’est bloqué. »',[]);
+ ambience.tripCue(offer.mode);
+ try{
+  if(standby?.sectorId===offer.target){incoming=standby;standby=null;}
+  else{
+   if(standby){const old=standby;standby=null;old.distanceLods?.dispose();await discardStage(old.root,scene);}
+   incoming=await assembleSector(offer.target,state.modelId,true,POSTE_STREET_VIEW);
+  }
+  const arrivalTarget=e.stop?incoming.postePilot?.[e.stop]:incoming.hubs.find(h=>h.person===e.person);
+  const arrival=rideArrival(arrivalTarget,(x,z)=>available(incoming,{x,z},false,0)&&!incoming.world.roadSurfaceAt(x,z));
+  if(!arrival)throw Error('Aucun point de dépose libre');
+  const leaving=currentStage;
+  const previous=storeSectorState(state,sectorId,{x:position.x,z:position.z},yaw);
+  state=loadSectorState(previous,offer.target);
+  // Local errands belong to their original sector, never interrupt this trip.
+  state.active=null;
+  advanceLife(state.life,offer.minutes,.5);
+  state.money-=offer.price;
+  scene.remove(leaving.root);
+  leaving.miniMap=miniMapBase;
+  standby=leaving;currentStage=incoming;incoming=null;
+  candidateId=null;preferredAxis=currentStage.northRoute?.axis;
+  near=nearLife=waypoint=selectedPlace=null;
+  posteNear=postePhoto=false;pitch=0;yaw=arrival.yaw;
+  position.set(arrival.x,currentStage.world.surfaceY(arrival.x,arrival.z),arrival.z);
+  installSector(currentStage);
+  world.update(position.x,position.z,range);
+  updateView(0,0);setOverlay(null);lifeCommit('Arrivée à '+e.district+' · −'+offer.price+' FCFA. Le repère vert est tout près.');
+  const url=new URL(location.href);
+  url.searchParams.set('sector',sectorId);url.searchParams.delete('etape');url.searchParams.delete('vue');
+  history.replaceState(null,'',url);
+ }catch(error){
+  if(incoming){incoming.distanceLods?.dispose();await discardStage(incoming.root,scene);}
+  setOverlay(returnTarget);toast('Trajet indisponible. Réessaie ou continue à pied.');
+  console.warn('Trajet passager',error);
+ }finally{passengerTrip=false;}
+}
 function tickSector(ms){
  if(ms-lastCheck<110||career(state.life).ride?.sector===sectorId||neighborhoodRun)return;
  lastCheck=ms;
@@ -1615,7 +1708,7 @@ function frame(ms){
   else if(activePlayerFrame){
    if(!driving)yaw-=actions.lookX*dt*2.2;pitch=Math.max(-1.25,Math.min(1.2,pitch-actions.lookY*dt*1.6));
    if(!driving&&input.keys.has('ArrowLeft'))yaw+=dt*1.5;if(!driving&&input.keys.has('ArrowRight'))yaw-=dt*1.5;
-   if(interior){for(let i=0;i<motionSteps&&interior&&!overlay;i++)updateInterior(actions,motionStep);}else if(driving){footVelocity.x=footVelocity.z=0;for(let i=0;i<motionSteps;i++)updateDriving(actions,motionStep);updateView(0,playerDt);updateNear();if(actions.interactPressed)interact();}else{
+   if(interior){for(let i=0;i<motionSteps&&interior&&!overlay;i++)updateInterior({...actions,interactPressed:i===0&&actions.interactPressed},motionStep);}else if(driving){footVelocity.x=footVelocity.z=0;for(let i=0;i<motionSteps;i++)updateDriving(actions,motionStep);updateView(0,playerDt);updateNear();if(actions.interactPressed)interact();}else{
    const speed=playerPace(actions.run,state.life.energy,state.life.satiety);
    const cos=Math.cos(yaw),sin=Math.sin(yaw);
    const tx=(actions.moveX*cos-actions.moveY*sin)*speed,tz=(-actions.moveY*cos-actions.moveX*sin)*speed;
@@ -1769,7 +1862,7 @@ $('play').onclick=async()=>{
  }else if(!northRoute&&!postePilot&&!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
  updateLocalContext(true);
 };
-$('menuButton').onclick=()=>{if(ready&&playing)setOverlay(overlay==='pausePanel'?null:'pausePanel');};
+$('menuButton').onclick=()=>{if(ready&&playing&&!passengerTrip)setOverlay(overlay==='pausePanel'?null:'pausePanel');};
 $('resume').onclick=()=>{ambience.start().catch(()=>{});setOverlay(null);};
 $('mapButton').onclick=()=>setOverlay('fullMap','pausePanel');
 $('closeMap').onclick=()=>closeActiveOverlay();
@@ -1781,6 +1874,8 @@ $('newGameButton').onclick=()=>dialog('QUARTIER LIBRE','Nouvelle partie ?','Cett
 
 addEventListener('keydown',e=>{
  if(e.target?.closest?.('input,textarea,select'))return;
+ if(passengerTrip)return;
+ if(e.code==='KeyP'&&playing&&!overlay&&!e.repeat)phoneMenu();
  if(e.code==='KeyV'&&playing&&!overlay&&!e.repeat)toggleView();
  if(e.code==='KeyH'&&playing&&!overlay&&!e.repeat)showHints();
  if(e.code==='KeyM'&&playing&&!e.repeat&&(!overlay||overlay==='fullMap'))setOverlay(overlay==='fullMap'?(overlayReturn==='pausePanel'?'pausePanel':null):'fullMap');

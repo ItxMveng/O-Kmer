@@ -1,3 +1,4 @@
+import {comedyScene,comedyTitles,comedyEpilogue} from './neighborhood-comedy.js';
 // Le son de la Poste. Only the scene key and decisions are persisted.
 // Navigation and dialogue are reconstructed after a reload or sector handoff.
 const poste={district:'Poste centrale',tile:0,axis:null};
@@ -23,11 +24,12 @@ export function episode(state){
  const r=state.radio;
  if(!r||r.paused||!Object.hasOwn(points,r.step))return null;
  const [place,person,stop,chapter,title]=points[r.step];
- return {...place,person,stop,chapter,title,step:r.step};
+ return {...place,person,stop,chapter,title:r.format==='comedy'?comedyTitles[r.step]:title,step:r.step};
 }
-export function begin(state){
+export function begin(state,format){
  if(state.radio||state.active||Number.isInteger(state.cityErrand))return false;
  state.radio={step:'counter',choices:{},paused:false};
+ if(format==='comedy')state.radio.format=format;
  return true;
 }
 export function siteFor(e){return e.axis?'axe-'+e.axis+'-'+String(e.tile).padStart(2,'0'):'poste-centrale';}
@@ -47,6 +49,7 @@ export function sceneFor(state){
  const e=episode(state);
  if(!e)return null;
  const c=state.radio.choices;
+ if(state.radio.format==='comedy')return comedyScene(e,c);
  // Choices contain a visible reply, next scene, decision key/value and optional pay.
  switch(e.step){
  case 'counter':return {
@@ -116,10 +119,11 @@ export function decide(state,sector,step,index,sequence=[]){
  state.money+=pay;
  const respect=['names','crowd','voices','share'].includes(value)?2:pay?1:0;
  state.respect+=respect;
- if(next==='done'){r.ending=endingOf(r.choices);state.completed++;}
+ if(next==='done'){r.ending=r.format==='comedy'?(r.choices.air==='share'?'Mado prend l’antenne':r.choices.mix==='brand'?'Paiement comptant':'Le bidon fait le tour') :endingOf(r.choices);state.completed++;}
  return {pay,respect,ending:r.ending};
 }
-export function epilogue(c){
+export function epilogue(c,format){
+ if(format==='comedy')return comedyEpilogue(c);
  const lead=c.air==='share'?'Madeleine prend le micro. « Yaoundé, tu m’entends ? » Junior tape quatre coups. « On est là ! »':
   ({solo:'La voix de Junior tremble au début. Au deuxième refrain, le taxi entier chante avec lui.',brand:'Le jingle du sponsor passe en premier. Patrick exulte. Mado éteint son poste avant le refrain.',voices:'Les noms de Rose, Madeleine et Junior passent à l’antenne. Au marché, Mado demande au voisin de monter le volume.',crowd:'La cour de Biyem-Assi répond en chœur. Estelle éclate de rire en reconnaissant son petit frère.'})[c.mix];
  return lead+' '+(c.keepsake==='tape'?'Jo rend la cassette à Ma Flo. Sur la face B, il a écrit la date du jour.':'Ma Flo glisse la photo de toute la bande dans la pochette de Rose.');
@@ -129,6 +133,11 @@ export function reaction(state,sector,name){
  const r=state.radio;
  if(!r?.ending||r.heard?.[name])return null;
  const c=r.choices;
+ if(r.format==='comedy'){
+  if(name==='Mado'&&sector===siteFor(market))return 'Depuis votre refrain, les clients paient d’abord et commandent après. Sauf Jo. Lui il a envoyé son cousin.';
+  if(name==='Junior'&&sector===siteFor(tsinga))return 'J’ai renommé mon groupe. Cette fois c’est vraiment les combis. Enfin je crois.';
+  return null;
+ }
  if(name==='Mado'&&sector===siteFor(market)){
   if(c.air==='share')return 'Asso ! Depuis que je suis passée en direct, même les clients répondent « On est là ! » quand je les appelle. Viens voir ça !';
   if(c.mix==='voices')return 'Ils ont dit « Madeleine ». Ma fille a enregistré ça, elle me le fait écouter chaque matin.';

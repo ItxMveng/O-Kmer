@@ -19,6 +19,20 @@ const exact=this.recordings?.find(e=>e.role==='voice'&&e.text===text);if(exact&&
   tyres.connect(road).connect(this.tyreGain).connect(this.carPan||this.master);
   tyres.start(0,1.3);
   const crowd=c.createBufferSource();crowd.buffer=b;crowd.loop=true;const cf=c.createBiquadFilter();cf.type='bandpass';cf.frequency.value=780;cf.Q.value=.65;this.crowdGain=c.createGain();this.crowdGain.gain.value=0;crowd.connect(cf).connect(this.crowdGain).connect(this.master);crowd.start();this.moto=c.createOscillator();this.motorWave(this.moto,[0,.76,.18,.49,.21,.23,.09,.13]);this.moto.frequency.value=94;this.motoGain=c.createGain();this.motoGain.gain.value=0;const mf=c.createBiquadFilter();mf.type='lowpass';mf.frequency.value=780;this.moto.connect(mf).connect(this.motoGain);this.bikePan=this.spatial(this.motoGain);this.moto.start();}await this.ctx.resume();if(!this.recording&&typeof Audio!=='undefined'){const e=this.recordings?.find(e=>e.role==='ambience'&&!e.event);if(e){this.recording=new Audio(e.file);this.recording.loop=true;this.recording.volume=0;this.recording.play().catch(()=>{});}}}
+ // Short, original synth cue for an accelerated passenger trip, outside the muted street mix.
+ tripCue(mode){
+  if(!this.ctx||!this.volume)return;
+  const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  o.type=mode==='moto'?'sawtooth':'triangle';
+  o.frequency.setValueAtTime(mode==='moto'?105:58,t);
+  o.frequency.exponentialRampToValueAtTime(mode==='moto'?155:80,t+.23);
+  o.frequency.exponentialRampToValueAtTime(45,t+.58);
+  g.gain.setValueAtTime(.0001,t);
+  g.gain.exponentialRampToValueAtTime(this.volume*.055,t+.08);
+  g.gain.exponentialRampToValueAtTime(.0001,t+.6);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+.62);
+  o.onended=()=>{o.disconnect();g.disconnect();};
+ }
  setMusicVolume(v){this.musicVolume=Math.max(0,Math.min(1,Number(v)||0));}
  motorWave(osc,harmonics){
   const c=this.ctx;

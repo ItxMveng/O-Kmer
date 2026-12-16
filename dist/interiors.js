@@ -3,7 +3,24 @@ export function createInterior(kind,furnished=false){const scene=new T.Scene();s
 const station=(id,name,x,z)=>{stations.push({id,name,x,z});const o=new T.Mesh(new T.TorusGeometry(.24,.035,8,24),new T.MeshBasicMaterial({color:'#3c9b68'}));o.rotation.x=-Math.PI/2;o.position.set(x,.035,z);scene.add(o);};
 box(0,-.1,0,12,.2,10,'#b7a18a');box(0,1.5,-5,12,3,.18,'#e1c9a1');box(-6,1.5,0,.18,3,10,'#d7c6a8');box(6,1.5,0,.18,3,10,'#d7c6a8');box(-3.5,1.5,5,5,3,.18,'#e1c9a1');box(3.5,1.5,5,5,3,.18,'#e1c9a1');box(0,1,4.95,1.4,2,.1,'#75533c');station('exit','Sortir',0,4);
 for(const x of [-3,3]){box(x,1.8,-4.88,2,1.2,.06,'#91b6bf');box(x,1.8,-4.82,.06,1.2,.05,'#eee6d4');box(x,1.8,-4.82,2,.06,.05,'#eee6d4');}
-if(kind==='home'){
+if(kind==='recording-studio'||kind==='recording-yard'){
+ const studio=kind==='recording-studio';
+ scene.background.set(studio?'#2d2934':'#d7c19a');
+ box(-4,1.5,-4.7,2.4,1.6,.15,studio?'#53435d':'#77604b');
+ box(4,1.5,-4.7,2.4,1.6,.15,studio?'#53435d':'#77604b');
+ box(0,.52,-3.3,studio?3.2:1.55,1.04,.8,studio?'#312735':'#806344',true);
+ for(const x of [-2.4,2.4]){
+  box(x,1.13,-3.7,.54,.75,.49,'#29282c',true);
+  box(x,1.16,-3.43,.31,.31,.04,'#545359');
+ }
+ for(const x of [-3.6,3.6])for(const z of [-1,1.7]){
+  box(x,.49,z,.64,.12,.58,studio?'#574b60':'#3e8156',true);
+  box(x,.88,z-.22,.61,.66,.1,studio?'#574b60':'#3e8156');
+ }
+ box(0,.64,-2.55,.055,1.28,.055,'#282630');
+ box(0,1.31,-2.55,.19,.16,.13,'#504c50');
+ station('record','Micro · lancer la prise',0,-1.7);
+}else if(kind==='home'){
  box(-4,.27,-3.3,1.8,.54,2.4,'#80543b',true);box(-4,.63,-3.3,1.7,.18,2.3,'#e2ddcc');box(-4,.78,-4.12,1.25,.18,.45,'#f1e7d0');station('sleep','Lit · dormir',-2.65,-3.2);station('rest','Se reposer',-2.65,-2.5);
  box(4,.48,-3.8,2.2,.96,.8,'#7b6958',true);box(4,1,-3.8,2.3,.09,.9,'#a4aaa2');box(4,1.06,-3.8,.55,.09,.5,'#546661');station('wash','Bassine · se laver',4,-2.9);
  box(4,.95,1.3,1.6,1.9,.65,'#84623f',true);station('uniform','Armoire · tenue scolaire',4,2.1);

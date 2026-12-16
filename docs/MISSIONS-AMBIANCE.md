@@ -1,0 +1,8 @@
+# O-Kmer — On a dit petit service
+La comédie de quartier se joue : une petite demande, un choix, une conséquence que le joueur retrouve ailleurs. La ville n’est pas un menu de niveaux. Départ à la Poste, traversées possibles à pied, petites scènes à proximité des commerces, et retour au carrefour. L’histoire de la cassette reste lisible pour les sauvegardes déjà engagées.
+
+Une enceinte diffuse par erreur une dette de beignets. Le vocal se propage de la Poste au marché d’Ekounou, dans un groupe de Tsinga, puis dans les tribunes d’Omnisports. Décision finale : studio de Melen ou cour de Biyem-Assi, puis retour chez Jo. Le restaurant, les personnages et les scènes de prise de son sont fictifs ; la cour et le studio ne prétendent pas reproduire un intérieur réel.
+
+Tester : lancer une partie neuve à la Poste, accepter le service, entrer à la boutique et parler à Ma Flo. À la montée, écouter les trois répliques de Jo. Ouvrir le téléphone par P ou depuis Pause. Les combis donnent des indices, pas la solution automatique. Pour un autre quartier, marcher ou payer un trajet accéléré à prix de jeu ; il n’y a pas encore d’animation intégrale du trajet. À Melen ou Biyem-Assi, utiliser le repère vert, rejoindre le micro et choisir une prise.
+
+Références de situation et de rythme, pas de répliques ni extraits repris : [Ulrich Takam Officiel](https://www.youtube.com/@UlrichTakamOfficiel), [Moustik Karismatik, chaîne officielle](https://www.youtube.com/@moustikkarismatik4294). Écriture originale. Les sons du lot sont synthétiques, et les voix restent le moteur vocal du navigateur quand disponible. Les chansons et extraits viraux du commerce ne sont pas inclus ; utiliser plus tard des voix et des morceaux enregistrés pour le jeu ou autorisés.
