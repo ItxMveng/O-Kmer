@@ -173,3 +173,21 @@ test('the tower south court only finishes confirmed mineral ground outside roads
  const c=emergenceTowerCourtCamera({...source,blocked:()=>false,roadSurfaceAt:()=>null});
  assert.ok(c?.targetZ>20);
 });
+
+test('the static frieze keeps all triangles and shadow reception in one opaque batch per material',async()=>{
+ const T=await import('three');
+ const {emergenceMosaicPlan,addEmergenceMosaic}=await import('../dist/poste-emergence-parvis.js');
+ const saved=globalThis.document;
+ globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{},set:()=>true})})};
+ try{
+  const w={...world,blocked:()=>false,roadSurfaceAt:()=>null,surfaceAt:()=>null,surfaceY:(x,z)=>.01*(x+z)};
+  const plan=emergenceMosaicPlan(w);
+  for(const [upper,batches,vertices] of [[false,4,348],[true,7,876]]){
+   const scene=new T.Scene();assert.equal(addEmergenceMosaic(scene,plan,upper),6);
+   const children=scene.children[0].children;
+   assert.equal(children.length,batches);
+   assert.equal(children.reduce((n,m)=>n+m.geometry.attributes.position.count,0),vertices);
+   assert.ok(children.every(m=>m.receiveShadow&&!m.material.transparent&&m.geometry.attributes.normal.count===m.geometry.attributes.position.count));
+  }
+ }finally{if(saved===undefined)delete globalThis.document;else globalThis.document=saved;}
+});

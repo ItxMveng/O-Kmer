@@ -339,11 +339,12 @@ export function addEmergenceMosaic(scene,plan,upper=true){
  const concrete=new T.MeshStandardMaterial({color:'#bab1a0',roughness:.93,side:T.DoubleSide});
  const panes=new T.MeshStandardMaterial({color:'#263b3d',metalness:.15,roughness:.48,side:T.DoubleSide});
  const frames=new T.MeshStandardMaterial({color:'#7a644c',roughness:.75,side:T.DoubleSide});
+ const batches=new Map();
  function strip(vertices,uv,material){
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
-  const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;root.add(mesh);
+  let batch=batches.get(material);
+  if(!batch){batch={positions:[],uv:[]};batches.set(material,batch);}
+  for(const p of vertices)batch.positions.push(...p);
+  batch.uv.push(...uv);
  }
  let u=0;
  for(let i=1;i<edge.length;i++){
@@ -398,6 +399,14 @@ export function addEmergenceMosaic(scene,plan,upper=true){
     rectangle(at(p.outer,h-.48),at(p.inner,h-.48),at(p.inner,h),at(p.outer,h),face);
    prev=h;
   }
+ }
+ // Opaque strips share materials, not transforms. Keep vertex/UV order
+ // within each material and use the same flat normals on non-indexed triangles.
+ for(const [material,b] of batches){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(b.positions,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));g.computeVertexNormals();
+  const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;root.add(mesh);
  }
  scene.add(root);return edge.length-1;
 }
