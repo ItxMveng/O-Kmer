@@ -37,7 +37,12 @@ export function chooseRoute(routes,forks,p,preferred){
  if(own.distance<25)return current;
  const branch=crossing(forks,p);
  if(!branch||branch.score>18||branch.score+20>own.distance||!branch.enter)return current;
- return branch;
+ // On the OCAM and 20 Mai corridors, the turn can occur in tile 02.
+ // Select a tile centred on the turn rather than always sending it to 01.
+ const stops=forks.find(route=>route.axis===branch.axis)?.stops;
+ if(!stops)return branch;
+ const closest=stops.reduce((a,b)=>Math.abs(a.m-branch.m)<=Math.abs(b.m-branch.m)?a:b);
+ return {...branch,id:closest.id};
 }
 export function available(stage,p,car,yaw){
  const {world,streetLife,residents}=stage;

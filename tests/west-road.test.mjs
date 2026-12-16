@@ -54,7 +54,7 @@ test('Les tribunes laissent les voies de service libres dans les trois secteurs'
   for(const r of w.roads)for(const p of r.points)assert.ok(!world.blocked(...p,2),id+' '+r.id);
  }
 });
-for(const axis of ['so','ne'])test('Sélection des deux rives '+axis,()=>{
+for(const axis of ['so','ne','no','se'])test('Sélection des deux rives '+axis,()=>{
  const route=read('axe-'+axis);
  for(const {id} of route.stops.slice(1)){
   const w=data(id),r=sectorRoute(route,id,w.origin);

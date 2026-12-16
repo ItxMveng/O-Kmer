@@ -12,7 +12,7 @@ function at(route,m){
  const [x,z,a]=route.points[i-1],[u,v,b]=route.points[i],t=(m-a)/(b-a);
  return {x:x+t*(u-x),z:z+t*(v-z)};
 }
-for(const axis of ['nord','sud','est','ouest','so','ne'])test('Raccords aller-retour '+axis,()=>{
+for(const axis of ['nord','sud','est','ouest','so','ne','no','se'])test('Raccords aller-retour '+axis,()=>{
  const route=read('axe-'+axis);
  for(let i=1;i<route.stops.length;i++)for(const dir of [1,-1]){
   const a=route.stops[dir===1?i-1:i],b=route.stops[dir===1?i:i-1];
@@ -44,4 +44,13 @@ test('Assemblage isolé et voyage sans navigation',async()=>{
  function* steps(){yield;yield;return 5;}
  assert.equal(await assemble(steps(),true),5);
  assert.doesNotMatch(readFileSync('dist/v2.js','utf8'),/location\.(?:reload\(|href\s*=)/);
+});
+for(const [trunk,axis] of [['nord','no'],['sud','se']])test('Bifurcation dans le deuxième secteur vers '+axis,()=>{
+ const id='axe-'+trunk+'-02',o=origin(id),route=sectorRoute(read('axe-'+trunk),id,o);
+ const other=read('axe-'+axis),branch=sectorRoute(other,'poste-centrale',o);
+ branch.points=sectorRoute(other,other.stops[2].id,o).points;
+ branch.stops=other.stops;
+ const next=chooseRoute([route],[branch],at(branch,1950));
+ assert.equal(next?.id,other.stops[2].id);
+ assert.ok(next.enter);
 });

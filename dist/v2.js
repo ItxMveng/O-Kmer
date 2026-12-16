@@ -510,7 +510,7 @@ function setupSectorUI(paths){
  };
  $('northRoute').hidden=!northRoute;
  $('routeTitle').textContent='Depuis la Poste centrale';
- for(const id of ['southNext','eastNext','westNext','swNext','neNext'])$(id).hidden=true;
+ for(const id of ['southNext','eastNext','westNext','swNext','neNext','nwNext','seNext'])$(id).hidden=true;
  if(northRoute){
   $('northRoute').hidden=false;
   const {stop,previous,next}=northRoute;
@@ -523,7 +523,7 @@ function setupSectorUI(paths){
   if(!stop.m){
    $('northNext').hidden=true;
    for(const {axis,next} of departures){
-    const [button,label]=({so:['swNext','Sud-ouest · Mvolyé et Biyem-Assi'],ne:['neNext','Nord-est · Omnisports et Ngousso'],ouest:['westNext','Ouest · Melen et Nkolbisson'],nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
+    const [button,label]=({no:['nwNext','Nord-ouest · Tsinga et route du Golf'],se:['seNext','Sud-est · Ekounou et Awaé'],so:['swNext','Sud-ouest · Mvolyé et Biyem-Assi'],ne:['neNext','Nord-est · Omnisports et Ngousso'],ouest:['westNext','Ouest · Melen et Nkolbisson'],nord:['northNext','Nord · Boulevard du 20 Mai'],sud:['southNext','Sud · Mvog-Mbi'],est:['eastNext','Est · Kondengui']})[axis];
     link(button,next,next.m/2,label);
    }
   }else $('routeTitle').textContent=currentSector.name;
@@ -673,14 +673,16 @@ function preparePlaces(){
   const json=async (url,message)=>{const response=await fetch(url);if(!response.ok)throw Error(message);return response.json();};
   const textureLoader=new T.TextureLoader();
   const forks=[];
-  const junction=/^axe-(nord|ouest)-01$/.test(sectorId)?['nord','ouest']:
-   /^axe-(sud|est|so)-01$/.test(sectorId)?['sud','est','so']:[];
-  const axes=['nord','sud','est','ouest','so','ne'].filter(axis=>junction.includes(axis)||sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
+  const junction=/^axe-(nord|ouest|no)-0[12]$/.test(sectorId)?['nord','ouest','no']:
+   /^axe-(sud|est|so|se)-0[12]$/.test(sectorId)?['sud','est','so','se']:[];
+  const axes=['nord','sud','est','ouest','so','ne','no','se'].filter(axis=>junction.includes(axis)||sectorId==='poste-centrale'||sectorId.startsWith('axe-'+axis+'-'));
   const routeData=Promise.all(axes.map(async axis=>{
    const route=await fetch('data/axe-'+axis+'.json').then(r=>r.json()).catch(()=>null);
    if(route&&junction.length&&!sectorId.startsWith('axe-'+axis+'-')){
     const branch=sectorRoute(route,'poste-centrale',currentSector.origin);
-    branch.points=sectorRoute(route,branch.next.id,currentSector.origin).points;
+    const index=Number(sectorId.slice(-2));
+    branch.points=sectorRoute(route,route.stops[index].id,currentSector.origin).points;
+    branch.stops=route.stops;
     forks.push(branch);
     return null;
    }
@@ -699,7 +701,7 @@ function preparePlaces(){
    background?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
   const [geometry,landscapeSource,rawAltitude]=files;data=geometry;landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
-  if(/^axe-(ouest|so|ne)-/.test(sectorId)){
+  if(/^axe-(ouest|so|ne|no|se)-/.test(sectorId)){
    westShops(data);
    neighborhoods.push(...localWestNames(data.places));
   }
@@ -812,7 +814,7 @@ function preparePlaces(){
   const merinaStreet=photoParams.get('implantation-merina')!=='avant';
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
-  const boulevard=artEnabled||sectorId==="axe-nord-01"||sectorId==="axe-ouest-01";
+  const boulevard=artEnabled||sectorId==="axe-nord-01"||sectorId==="axe-ouest-01"||sectorId==="axe-no-01";
   world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background);
   if(artEnabled&&photoParams.get('sol-ptt')!=='avant')finishPosteStreets(world.roadSegments,materials,groundMaterial);
   if(boulevard)addBoulevard(scene,world);
@@ -962,11 +964,11 @@ function preparePlaces(){
   await addTrees(notGenericPlanting);
   groundCover=await addGroundCover(scene,world,landscapeData,sharedShrub,notGenericPlanting);
   const polesRefined=sniEnabled&&photoParams.get('poteaux-sni')!=='avant';
-  if(['ouest','so','ne'].includes(northRoute?.axis))world.westRoute=northRoute;
+  if(['ouest','so','ne','no','se'].includes(northRoute?.axis))world.westRoute=northRoute;
   world.streamingBuild=background;
   if(background)await nextSlice();
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position],data.places,{
-   detailAssets:streetDetails,commercialAxis:/^axe-(sud|est|ouest|so|ne)-/.test(sectorId),
+   detailAssets:streetDetails,commercialAxis:/^axe-(sud|est|ouest|so|ne|no|se)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
   });

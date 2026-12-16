@@ -8,12 +8,13 @@ const cache=process.argv[2]||'..';
 const read=f=>JSON.parse(fs.readFileSync(path.join(cache,f)));
 const root='dist/data/sectors/',index=JSON.parse(fs.readFileSync(root+'index.json'));
 const axis=process.argv[3]||'nord';
-const file={nord:'axis-direct',sud:'south-direct',est:'east-route',ouest:'west-route',so:'sw-route',ne:'ne-route'}[axis];
+const file={nord:'axis-direct',sud:'south-direct',est:'east-route',ouest:'west-route',so:'sw-route',ne:'ne-route',no:'no-route',se:'se-route'}[axis];
 if(!file)throw Error('Unknown direction');
 const north=axis==='nord',count=north?11:12,spacing=north?850:820;
 const route=read(file+'.json').routes[0],line=route.geometry.coordinates;
 const stations=[0];
 for(let i=1;i<line.length;i++)stations.push(stations[i-1]+Math.hypot(...project(line[i][1],line[i][0],line[i-1])));
+if(!north&&stations.at(-1)<10000)throw Error('Route shorter than 10 km');
 const point=m=>{
  const i=stations.findIndex(d=>d>=m);
  if(i<=0)return i===0?line[0]:line.at(-1);
@@ -51,7 +52,7 @@ for(let i=1;i<=count;i++){
  dem.retrievedAt=world.retrievedDate;
  for(const [key,data] of Object.entries({'yaounde-world':world,landscape,'elevation-srtm30m':dem,origin:{origin}}))
   fs.writeFileSync(folder+key+'.json',JSON.stringify(data));
- index.sectors.push({id,name:'Axe '+({so:'sud-ouest',ne:'nord-est'}[axis]||axis)+' · '+(m/1000).toFixed(2).replace('.',',')+' km · '+name.replace("l' OUA","l'OUA"),origin,extent:650,source:'OSM / Terrarium',retrievedDate:world.retrievedDate,roads:world.roads.length,buildings:world.buildings.length});
+ index.sectors.push({id,name:'Axe '+({so:'sud-ouest',ne:'nord-est',no:'nord-ouest',se:'sud-est'}[axis]||axis)+' · '+(m/1000).toFixed(2).replace('.',',')+' km · '+name.replace("l' OUA","l'OUA"),origin,extent:650,source:'OSM / Terrarium',retrievedDate:world.retrievedDate,roads:world.roads.length,buildings:world.buildings.length});
  itinerary.stops.push({id,m});
  console.log(id,world.roads.length,world.buildings.length,world.places.length);
 }

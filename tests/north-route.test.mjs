@@ -16,7 +16,7 @@ function local(id){
  return {data,world:{roadSegments:roads,roadSurfaceAt:(x,z)=>roads.find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
   blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points))}};
 }
-for(const direction of ['nord','sud','est','ouest','so','ne'])test(direction+' route has overlapping mapped sectors and two-sided coverage',()=>{
+for(const direction of ['nord','sud','est','ouest','so','ne','no','se'])test(direction+' route has overlapping mapped sectors and two-sided coverage',()=>{
  const axis=read('axe-'+direction);
  assert.ok(axis.meters>9500&&axis.meters<10500);
  for(const stop of axis.stops){
