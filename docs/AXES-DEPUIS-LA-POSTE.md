@@ -2,7 +2,7 @@
 
 Le premier parcours suit la route choisie par [OSRM](https://router.project-osrm.org/route/v1/driving/11.5203,3.86165;11.5149,3.87389;11.52526,3.91489;11.5242,3.935?overview=full&geometries=geojson&steps=true) sur 9 735,9 m. Les 11 secteurs supplémentaires se recouvrent tous les 850 m en coordonnées locales. Le cumul de la projection du jeu atteint 9 785 m. Les kilomètres du tableau sont ramenés à la distance routière.
 
-Dans le menu de pause à pied, choisir « Suivre le boulevard du 20 Mai ». Le secteur voisin se prépare en arrière-plan. La carte montre le tracé bleu. Le passage en pointillé au troisième tronçon propose une traversée à l’arrêt sans intérieur modélisé. Le menu permet de revenir à la Poste.
+Depuis la Poste centrale, rejoindre le boulevard du 20 Mai. Le secteur voisin se prépare en arrière-plan. La carte montre le tracé bleu. Le passage en pointillé au troisième tronçon propose une traversée à l’arrêt sans intérieur modélisé. Pour revenir à la Poste, suivre le trajet en sens inverse.
 
 ## Contrôle visuel
 
@@ -48,7 +48,7 @@ axis-map-n8.json 11.513,3.931,11.532,3.941
 ~~~
 ## Deux autres départs depuis la Poste
 
-Les axes sud et est utilisent chacun les dix premiers kilomètres projetés de la réponse OSRM. Le départ est commun sur environ 540 mètres. Le pont de la rue 1.001 est représenté au niveau de la route. Les 12 centres par axe se succèdent tous les 820 mètres. Le menu de pause à la Poste permet de choisir le départ. Le trajet se poursuit dans la même page.
+Les axes sud et est utilisent chacun les dix premiers kilomètres projetés de la réponse OSRM. Le départ est commun sur environ 540 mètres. Le pont de la rue 1.001 est représenté au niveau de la route. Les 12 centres par axe se succèdent tous les 820 mètres. Le trajet se poursuit dans la même page.
 
 Pour reconstruire les données, placer les réponses [sud](https://router.project-osrm.org/route/v1/driving/11.5211,3.8603;11.530,3.781?overview=full&geometries=geojson&steps=true) et [est](https://router.project-osrm.org/route/v1/driving/11.5211,3.8603;11.545,3.858;11.605,3.853?overview=full&geometries=geojson&steps=true) dans south-direct.json et east-route.json. Les extraits OSM, nommés sud-map-1.json à sud-map-12.json et est-map-1.json à est-map-12.json, sont centrés sur les origines publiées avec une marge de 0,00635 degré dans chaque direction. Utiliser les mêmes données de relief que pour le nord.
 
@@ -64,7 +64,7 @@ Les secteurs 09 à 12 de l’est complètent OSM avec les empreintes détectées
 
 ## Axe ouest vers Nkolbisson
 
-Le bouton Ouest à la Poste envoie vers le premier des 12 secteurs. Le tracé vert emprunte une portion commune avec le nord sur le boulevard du 20 Mai. Il passe ensuite par le boulevard Rodolph Manga Bell, Élig-Effa et Melen avant la route de Douala. Les distances sont mesurées sur la polyligne projetée et les changements de secteur nécessitent un chargement.
+La route de Melen traverse 12 secteurs. Le tracé vert emprunte une portion commune avec le nord sur le boulevard du 20 Mai. Il passe ensuite par le boulevard Rodolph Manga Bell, Élig-Effa et Melen avant la route de Douala. Les distances sont mesurées sur la polyligne projetée et les changements de secteur nécessitent un chargement.
 
 ### Repères et limites des sources
 
@@ -96,7 +96,7 @@ Décompte des bâtiments cartographiés dans la bande de 80 m de chaque côté, 
 
 En exploration libre sur les huit axes, à pied ou au volant, suivre le tracé de la carte. Une scène voisine se prépare pendant le déplacement. Le jeu convertit la position depuis les coordonnées géographiques et attend un emplacement libre pour changer de scène. Les deux sens utilisent des seuils différents pour éviter les allers-retours involontaires. Les courses locales et balades guidées doivent se terminer dans le secteur de départ.
 
-Le menu permet aussi de rejoindre un tronçon à pied, sans relancer la page. Les fichiers restent à télécharger lors du premier passage. La durée dépend du réseau et de la puissance de l’appareil. Les objets simulés peuvent changer entre deux secteurs. La continuité automatique suit les axes balisés et ne couvre pas toutes les rues latérales.
+Les transitions ont lieu en marchant ou en roulant, sans sélecteur de destination. Les fichiers restent à télécharger lors du premier passage. La durée dépend du réseau et de la puissance de l’appareil. Les objets simulés peuvent changer entre deux secteurs. La continuité automatique suit les axes balisés et ne couvre pas toutes les rues latérales.
 
 ## Deux itinéraires de 10 km via Mvolyé et Omnisports
 
@@ -119,3 +119,9 @@ Les deux tracés comprennent chacun 10 km mesurés le long du parcours, y compri
 Pour reconstruire depuis les extraits locaux, lancer node tools/build-north-corridor.mjs CHEMIN_DU_CACHE avec no ou se en dernier argument. Enregistrer la réponse OSRM sous PREFIXE-route.json et les 12 extraits OSM sous PREFIXE-map-1.json à PREFIXE-map-12.json. Chaque extrait couvre ±0,00635° autour du point situé à 820 m multipliés par son numéro. Réutiliser les tuiles Terrarium décrites plus haut. Les données dérivées restent sous ODbL.
 
 Les commandes node tools/audit-north.mjs no et node tools/audit-north.mjs se dénombrent les bâtiments sur les deux rives par kilomètre. Les tests de transition vérifient les coordonnées aller-retour et les embranchements. La mini-carte du secteur voisin se prépare progressivement. Les ressources graphiques exclusives à une ancienne scène sont libérées par lots.
+
+## Accueil et rencontres
+
+Depuis la page principale, choisir « Entrer en ville » pour commencer à la Poste centrale. Le bouton de personnalisation permet de choisir le personnage, la tenue, le parcours et la caméra. Le menu de pause ne permet plus de se déplacer instantanément. Les liens de vérification avec un paramètre sector restent utilisables pour examiner une scène en développement.
+
+Le premier repère vert conduit à la boutique. Parler à la boutiquière au comptoir ou visiter la cour, puis aller voir le chauffeur. Les missions se succèdent dans l’ordre Ekounou, Tsinga et Omnisports. Une seule proposition apparaît à la fois. Il est possible de décliner, d’abandonner dans le menu ou de suivre le tracé vert à pied ou en voiture. Retrouver Nadine à pied au point vert pour faire un choix. Le partage rapporte davantage de respect et la moitié de la somme. Revenir à la Poste pour le service suivant. Les personnages et leurs histoires sont fictifs.

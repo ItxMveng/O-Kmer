@@ -1,0 +1,58 @@
+#welcome{background:#092829;padding:0;display:block;overflow:auto;isolation:isolate}
+#welcome[hidden],#welcome [hidden],#cancelErrand[hidden]{display:none!important}
+.cityStart{position:relative;isolation:isolate;overflow:hidden;width:100%;height:100dvh;min-height:490px;color:#fff4d8;background:linear-gradient(90deg,#061f25f5 0%,#08272beb 22%,#10252b99 42%,transparent 67%),linear-gradient(0deg,#041c25a6,transparent 35%),url(assets/yaounde-start.svg) center 55%/cover}
+.cityBrand,.cityIntro,.startActions,#wardrobe{position:absolute;left:max(7vw,env(safe-area-inset-left));z-index:2;text-align:left}
+.cityBrand{top:max(6%,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;font:800 clamp(10px,1vw,15px) Arial;letter-spacing:.22em}
+.cityBrand span{opacity:.5}.cityBrand i{font-style:normal;background:linear-gradient(90deg,#198d5f 33%,#c83831 33% 67%,#ffca30 67%);color:gold;letter-spacing:0;font-size:12px;width:39px;height:26px;display:grid;place-items:center;box-shadow:0 2px 6px #0004}
+.cityIntro{top:48%;transform:translateY(-54%);width:45%}
+#welcome h1{font:normal italic min(9.25vw,15.2vh)/.83 Impact,'Arial Black',Arial,sans-serif;letter-spacing:.002em;text-transform:uppercase;margin:0 0 .31em;color:#fff2cf;text-shadow:0 .045em 0 #09292e;transform:rotate(-4deg) scaleX(.94);transform-origin:left bottom;-webkit-text-stroke:0;font-synthesis:style}
+#welcome h1 em{color:#ffbd36;font-size:1.28em;letter-spacing:.005em}
+.startPoint{color:#ffc448;font-size:clamp(16px,1.65vw,26px);display:flex;align-items:center;gap:9px}
+.startPoint svg{width:1.12em;height:1.12em}
+#welcome .cityIntro p{max-width:345px;color:#fff6e6;font:500 clamp(14px,1.2vw,18px)/1.45 Arial;margin:12px 0 0}
+.startActions{bottom:max(7%,env(safe-area-inset-bottom));width:min(350px,38%);display:grid;gap:9px}
+#welcome button{min-height:40px;padding:10px 12px;border-radius:10px;font:700 14px Arial;letter-spacing:0;background:#0d2b30c7;color:#fff4d8;border:1px solid #fff4d857;cursor:pointer;margin:0}
+#welcome button:hover{border-color:#ffcd62;background:#183c42}
+#welcome #play,#welcome #outfitDone{display:flex;align-items:center;justify-content:space-between;font-size:clamp(17px,1.5vw,24px);background:#ffc347;color:#142a29;border:none;padding:0 22px;min-height:clamp(49px,7vh,68px);box-shadow:0 4px 0 #bc6e24}
+#welcome #play:hover,#welcome #outfitDone:hover{background:#ffda76}
+#play span{font-size:30px}
+#welcome #editAvatar{margin-top:4px}
+.cityActor{position:absolute;inset:10% 8% 7% 48%;z-index:1}
+.cityActor:before{content:'';position:absolute;bottom:7.5%;left:28%;width:43%;height:5%;background:radial-gradient(ellipse,#0c131aa3,transparent 67%);transform:rotate(-4deg)}
+#welcome #studioCanvas{display:block;position:relative;width:100%;height:100%;min-height:0;background:transparent;touch-action:none;cursor:grab}
+#wardrobe{top:50%;transform:translateY(-50%);background:#0b292ff5;border:1px solid #ffffff3b;border-radius:18px;padding:23px;width:min(480px,45%);max-height:90%;overflow:auto}
+.cityStart:has(#wardrobe:not([hidden])) :is(.cityIntro,.startActions,.cityBrand){display:none}
+.outfitHead,.outfitTools{display:flex;align-items:center;gap:7px;justify-content:space-between}
+#welcome h2{font-size:clamp(18px,2vw,26px);margin:0}
+#welcome #outfitDone{min-height:38px;padding:0 13px;font-size:14px;width:auto}
+.outfitFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:24px 0 17px}
+#welcome .outfitFields label,#fluidModeOption{display:block;color:#ffda8f;font-size:13px;font-weight:bold}
+#welcome .outfitFields select{position:static!important;clip-path:none!important;min-width:0!important;max-width:100%;width:100%!important;height:42px!important;display:block;margin:6px 0 0;padding:5px 8px;background:#1a3b3e;color:white;border:1px solid #ffffff42;opacity:1;border-radius:7px;font:14px Arial}
+#welcome .avatarGallery{display:none!important}
+#fluidModeOption input{width:auto;vertical-align:middle;accent-color:#ffc347}
+#welcome #studioStatus{font-size:12px;color:#f5eace;line-height:1.4;margin:13px 0}
+#welcome .outfitTools button{flex:1;padding:6px;font-size:17px}
+@media(min-aspect-ratio:3/2) and (max-height:650px){
+ .cityStart{min-height:355px}.cityBrand{top:5%}.cityIntro{top:43%}
+ #welcome .cityIntro p{display:none}.startActions{bottom:5%;gap:5px}
+ #welcome #play{min-height:43px}#welcome #editAvatar{min-height:34px;padding:6px}
+ #wardrobe{padding:14px;width:48%;left:4%}.outfitFields{gap:7px;margin:12px 0}
+ #welcome #studioStatus{margin:6px 0}
+}
+@media(max-aspect-ratio:4/5),(max-width:600px) and (orientation:portrait){
+ .cityStart{min-height:600px;background:linear-gradient(180deg,#0d292e85,transparent 55%,#061c24ef 86%),url(assets/yaounde-start.svg) 72% 50%/auto 100%}
+ .cityBrand,.cityIntro,.startActions,#wardrobe{left:6%;width:88%}
+ .cityBrand{top:max(4%,env(safe-area-inset-top))}.cityIntro{top:13%;transform:none}
+ #welcome h1{font-size:min(14.5vw,9vh);margin-bottom:.49em}
+ .startPoint{color:white;text-shadow:0 1px 5px #000;font-size:17px}
+ #welcome .cityIntro p{display:none}
+ .cityActor{inset:23% -7% 15% 28%}
+ .startActions{bottom:max(4%,env(safe-area-inset-bottom))}
+ #wardrobe{top:auto;bottom:max(2%,env(safe-area-inset-bottom));transform:none;padding:14px;max-height:53%}
+ .cityStart:has(#wardrobe:not([hidden])) .cityActor{inset:0 0 51%}
+ .outfitFields{gap:8px;margin:12px 0}#welcome #studioStatus{margin:6px 0}
+}
+body.inGame #cityTask:not([hidden]){display:block;color:#9dffbe;font:600 11px/1.26 Arial;margin-top:3px}
+#pauseObjective{color:#c3efca;line-height:1.45}
+#welcome .cityActor:before{bottom:11%}
+@supports not (font-synthesis:style){#welcome h1{font-family:Impact,Arial,sans-serif}}

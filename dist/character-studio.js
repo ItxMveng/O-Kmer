@@ -3,10 +3,10 @@ import {realPerson,playableModels} from './real-assets.js';
 export const STYLES={2:'blue',7:'cream',11:'green',8:'red',19:'violet',20:'grey'};
 export function mountStudio({canvas,appearance,profile,seedFor,modelChoice}){
  const status=document.querySelector('#studioStatus');let renderer;
- try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});}catch{status.textContent='Aperçu 3D indisponible sur cet appareil.';return;}
+ try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});}catch{status.textContent='Aperçu 3D indisponible sur cet appareil.';return;}
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
- const scene=new T.Scene();scene.background=new T.Color('#c7d5ce');scene.add(new T.HemisphereLight('#fff8ed','#a7ada5',1.8));const key=new T.DirectionalLight('#fff4e8',2.2);key.position.set(3,5,4);scene.add(key);const fill=new T.DirectionalLight('#e4edff',1.0);fill.position.set(-3,2,-2);scene.add(fill);
- const floor=new T.Mesh(new T.CylinderGeometry(1.05,1.15,.12,64),new T.MeshStandardMaterial({color:'#53605c',roughness:.7}));floor.position.y=-.065;scene.add(floor);
+ const scene=new T.Scene();renderer.setClearColor(0,0);scene.add(new T.HemisphereLight('#fff8ed','#a7ada5',1.8));const key=new T.DirectionalLight('#fff4e8',2.2);key.position.set(3,5,4);scene.add(key);const fill=new T.DirectionalLight('#e4edff',1.0);fill.position.set(-3,2,-2);scene.add(fill);
+ const floor=new T.Mesh(new T.CylinderGeometry(1.05,1.15,.12,64),new T.MeshStandardMaterial({color:'#53605c',roughness:.7}));floor.position.y=-.065;floor.visible=false;
  const camera=new T.PerspectiveCamera(36,1,.05,30);let avatar,frameId=0,stopped=false,angle=.25,distance=3.6,drag=null,mode=false,last=0,clock=0;
  const choices=playableModels();const labels={Female_Adult_07:'Habitante adulte',Male_Adult_12:'Habitant adulte',Male_Child_02:'Jeune garçon',Construction_Male_03:'Ouvrier',Business_Male_05:'Employé'};
  if(modelChoice){const saved=modelChoice.dataset.saved||modelChoice.value;for(const e of choices){const option=document.createElement('option');option.value=e.id;option.textContent=labels[e.id]||e.id;modelChoice.insertBefore(option,modelChoice.firstChild);}if(choices.some(e=>e.id===saved))modelChoice.value=saved;else if(choices.length)modelChoice.value=choices.find(e=>e.id==='Male_Adult_12')?.id||choices[0].id;else modelChoice.value='original';}

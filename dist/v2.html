@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#18251f">
   <title>Quartier Libre · Yaoundé</title>
   <link rel="stylesheet" href="v2.css">
+  <link rel="stylesheet" href="start.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -54,8 +55,9 @@
     <canvas id="minimap" width="240" height="240" aria-label="Carte locale"></canvas>
     <div>
       <small class="sectorLabel">YAOUNDÉ · SECTEUR</small>
-      <strong id="district">Mvog-Mbi</strong>
+      <strong id="district">Poste centrale</strong>
       <span id="street">Yaoundé</span>
+      <span id="cityTask" hidden></span>
       <small id="coords"></small>
     </div>
   </section>
@@ -83,48 +85,44 @@
     <button id="touchInteract">Agir</button>
   </div>
 
-  <section id="welcome" class="overlay" hidden>
-    <div class="welcomeCopy">
-      <span class="eyebrow">QUARTIER LIBRE · YAOUNDÉ</span>
-      <h1>QUARTIER<br><em>LIBRE.</em></h1>
-      <p>Choisis ton histoire, ton personnage et ton quartier.</p>
-      <div id="characterCards" class="characterCards" aria-label="Choisir un parcours"></div>
-      <div class="profileSetup">
-        <label for="profileChoice" class="visuallyHidden">Mon parcours</label>
-        <select id="profileChoice" class="visuallyHidden"><option value="default">Exploration libre</option><option value="lyceen">Lycéen</option><option value="etudiant">Étudiant</option><option value="actif">Jeune actif</option><option value="chauffeur">Chauffeur de taxi</option><option value="commercant">Commerçant</option></select>
-        <p id="profileSummary" class="fine"></p>
-        <label for="appearanceChoice">Apparence du personnage</label>
-        <select id="appearanceChoice"><option value="auto">Selon le parcours</option><option value="2">Tenue bleue</option><option value="7">Tenue beige</option><option value="11">Tenue verte</option><option value="8">Tenue rouge</option><option value="19">Tenue violette</option><option value="20">Tenue sombre</option></select>
-        <label for="startCamera">Vue</label><select id="startCamera"><option value="third">Troisième personne</option><option value="first">Première personne</option></select>
+  <section id="welcome" class="overlay" hidden aria-label="Accueil">
+    <div class="cityStart">
+      <div class="cityBrand"><i aria-hidden="true">★</i> YAOUNDÉ <span>/</span> CAMEROUN</div>
+      <div class="cityIntro">
+        <h1>Quartier<br><em>Libre</em></h1>
+        <div class="startPoint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><strong id="startPlace">Poste centrale</strong></div>
+        <p>Fais tes premiers pas en ville. Parle aux gens du coin et choisis qui tu veux aider.</p>
       </div>
-      <div class="sectorPicker"><strong id="welcomeSectorTitle">Mvog-Mbi et environs</strong><label for="welcomeSector">Secteur de Yaoundé</label><select id="welcomeSector"></select><button id="welcomeTravel" type="button">Charger le secteur choisi</button><small id="welcomeSectorLabel" class="fine"></small></div>
-      <p class="fine" id="fluidModeOption"><label><input id="fluidMode" type="checkbox"> Privilégier la fluidité</label><br>Contours moins lissés, décors et circulation inchangés.</p>
-      <button class="gold" id="play">Commencer à jouer</button>
-      <p class="fine">Étape de développement · géographie OpenStreetMap.<br>Façades et personnages reconstitués, fidélité photographique encore en chantier.</p>
+      <div class="startActions">
+        <button id="play" class="gold">Entrer en ville <span aria-hidden="true">→</span></button>
+        <button id="editAvatar" aria-controls="wardrobe" aria-expanded="false">Personnaliser mon personnage</button>
+      </div>
+      <section id="wardrobe" hidden aria-labelledby="outfitTitle">
+        <div class="outfitHead"><h2 id="outfitTitle">Ton personnage</h2><button id="outfitDone">Valider ✓</button></div>
+        <div class="outfitFields">
+          <label for="modelChoice">Personnage<select id="modelChoice"><option value="original">Habitant original</option></select></label>
+          <label for="appearanceChoice">Tenue<select id="appearanceChoice"><option value="auto">Automatique</option><option value="2">Bleue</option><option value="7">Beige</option><option value="11">Verte</option><option value="8">Rouge</option><option value="19">Violette</option><option value="20">Sombre</option></select></label>
+          <label for="profileChoice">Parcours<select id="profileChoice"><option value="default">Exploration libre</option><option value="lyceen">Lycéen</option><option value="etudiant">Étudiant</option><option value="actif">Jeune actif</option><option value="chauffeur">Chauffeur de taxi</option><option value="commercant">Commerçant</option></select></label>
+          <label for="startCamera">Caméra<select id="startCamera"><option value="third">Troisième personne</option><option value="first">Première personne</option></select></label>
+        </div>
+        <p id="profileSummary" hidden></p>
+        <label id="fluidModeOption"><input id="fluidMode" type="checkbox"> Privilégier la fluidité</label>
+        <p id="studioStatus" role="status"></p>
+        <div class="outfitTools"><button id="studioLeft" aria-label="Tourner à gauche">↶</button><button id="studioRight" aria-label="Tourner à droite">↷</button><button id="studioZoomIn" aria-label="Zoom avant">+</button><button id="studioZoomOut" aria-label="Zoom arrière">−</button><button id="studioWalk">Marche</button></div>
+      </section>
+      <div class="cityActor"><canvas id="studioCanvas" aria-label="Aperçu 3D rotatif du personnage"></canvas></div>
     </div>
-    <div class="welcomeStamp">YAOUNDÉ · CAMEROUN<br><small>RUES RÉELLES · HISTOIRES FICTIVES</small></div>
   </section>
+
 
   <section id="pausePanel" class="overlay" hidden>
     <div class="panel">
       <span class="eyebrow">QUARTIER LIBRE</span>
       <h2>À ton rythme.</h2>
+      <p id="pauseObjective" class="fine" hidden></p>
       <button class="gold" id="resume">Reprendre</button>
-      <button id="mapButton">Voir la carte du secteur</button>
-      <div class="sectorPicker" id="northRoute" hidden>
-        <small class="fine" id="routeTitle">Depuis la Poste centrale</small>
-        <button id="northNext" type="button">Axe nord</button>
-        <button id="southNext" type="button" hidden>Sud · Mvog-Mbi</button>
-        <button id="eastNext" type="button" hidden>Est · Kondengui</button>
-        <button id="westNext" type="button" hidden>Ouest · Melen et Nkolbisson</button>
-        <button id="swNext" type="button" hidden>Sud-ouest</button>
-        <button id="nwNext" type="button" hidden>Nord-ouest</button>
-        <button id="seNext" type="button" hidden>Sud-est</button>
-        <button id="neNext" type="button" hidden>Nord-est</button>
-        <button id="northBack" type="button">Tronçon précédent</button>
-        <button id="northHome" type="button">Retour à la Poste centrale</button>
-      </div>
-      <div class="sectorPicker"><label for="pauseSector">Changer de secteur</label><select id="pauseSector"></select><button id="pauseTravel" type="button">Rejoindre le secteur choisi</button><small id="pauseSectorLabel" class="fine"></small></div>
+      <button id="mapButton">Voir la carte</button>
+      <button id="cancelErrand" hidden>Abandonner la mission en ville</button>
       <button id="lifeJournal">Journal de vie</button>
       <button id="cameraToggle">Changer de caméra (V)</button>
       <label>Qualité graphique
