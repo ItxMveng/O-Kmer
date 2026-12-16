@@ -44,7 +44,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
   save();
   if(format==='outing'){
    show('MESSAGES · LES COMBIS',OUTING_TITLE,openingMessages.map(([name,line])=>name+' : '+line).join('\n'),[
-    ['Passer chez Ma Flo',()=>toast('Boutique au repère vert. Solde : '+s.money+' FCFA.')],
+    ['Aller chez ma tante',()=>toast('Tante Flo t’attend au repère vert. Solde : '+s.money+' FCFA.')],
     ['Je ferai ça plus tard',()=>{s.radio.paused=true;save();toast('Tu peux rouvrir le carnet à tout moment.');}]
    ],'Poste centrale · Début de journée');return;
   }

@@ -2,7 +2,7 @@ import {episode,siteFor,reaction} from './radio-story.js';
 import {radioDirector} from './radio-director.js';
 import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborhood-comedy.js';
 import {WEDDING_TITLE,weddingObjective,weddingItem,weddingHint} from './wedding-story.js';
-import {OUTING_TITLE,outingObjective} from './combi-outing.js';
+import {OUTING_TITLE,outingObjective,outingItem} from './combi-outing.js';
 import {stories,destination,activeStory,resolveErrand,trailFor} from './city-stories.js';
 import {AUTO_QUALITY,createAutoQuality} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
@@ -272,10 +272,24 @@ function dialog(speaker,title,text,choices,returnTarget=null){
 }
 
 function updateLifeHud(){if(!$('lifeHud'))return;const l=state.life,p=PROFILES[l.profile],progress=dayProgress(l);$('lifeProfile').textContent=p.name;$('lifeClock').textContent='J'+l.day+' · '+timeLabel(l);$('lifeEnergy').textContent=Math.round(l.energy);$('lifeFood').textContent=Math.round(l.satiety);$('lifeHygiene').textContent=Math.round(l.hygiene);$('lifeMood').textContent=Math.round(l.mood);const next=p.tasks.find(t=>!l.done.includes(t));$('lifeGoal').textContent=next?`${progress.done}/${progress.total} · ${TASK_LABELS[next]}`:'Objectifs du jour atteints. À toi de choisir la suite !';}
-function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
+const carriedBottle=new T.Group();
+carriedBottle.name='Bouteille de gaz portée';
+const bottleBody=new T.MeshStandardMaterial({color:'#697e69',roughness:.72});
+const valveMetal=new T.MeshStandardMaterial({color:'#4c504b',roughness:.66});
+for(const [geo,y,mat] of [
+ [new T.CylinderGeometry(.135,.145,.38,10),.28,bottleBody],
+ [new T.SphereGeometry(.135,10,5),.44,bottleBody],
+ [new T.CylinderGeometry(.145,.145,.04,10),.085,valveMetal],
+ [new T.CylinderGeometry(.037,.055,.095,8),.585,valveMetal]
+]){
+ const mesh=new T.Mesh(geo,mat);mesh.position.y=y;carriedBottle.add(mesh);
+}
+carriedBottle.position.set(.35,.03,.02);
+carriedBottle.visible=false;
+function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;avatarRoot.add(carriedBottle);scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
 let avatarFacing=0;
 const footVelocity={x:0,z:0};
-function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*(1-Math.exp(-dt*12));avatarRoot.visible=playing&&viewMode==='third'&&!driving;moveClock+=dt;avatar.animate(moveClock,moved>.001,'walk',moved/Math.max(.001,dt));}
+function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*(1-Math.exp(-dt*12));avatarRoot.visible=playing&&viewMode==='third'&&!driving;carriedBottle.visible=state.radio?.format==='outing'&&state.radio.step==='gas-return'&&!interior;moveClock+=dt;avatar.animate(moveClock,moved>.001,'walk',moved/Math.max(.001,dt));}
 function updateView(moved,dt){const gy=position.y;updateAvatar(moved,dt);camera.rotation.set(pitch,yaw,0,'YXZ');if(viewMode==='first'&&!driving){camera.position.set(position.x,gy+1.72+(moved?Math.sin(walkTime*2)*.018:0),position.z);return;}
  const target=new T.Vector3(position.x,gy+(driving?1.5:1.38),position.z),back=new T.Vector3(0,0,1).applyEuler(new T.Euler(pitch,yaw,0,'YXZ')),length=driving?6.2:3.35;
  let distance=length;for(let i=.45;i<=length;i+=.30){const p=target.clone().addScaledVector(back,i);if(world.blocked(p.x,p.z,.12)||world.surfaceY(p.x,p.z)>p.y-.12){distance=Math.max(.35,i-.32);break;}}
@@ -338,7 +352,18 @@ const radio=radioDirector({
  afterStep(e,result){
   waypoint=null;
   if(e.step==='counter'){advancePostePilot('courtyard');leaveInterior();}
-  if((e.step==='shift'||e.step==='ticket')&&episode(state)?.stop!=='shop')leaveInterior();
+  if((e.step==='shift'||e.step==='eat'||e.step==='ticket')&&episode(state)?.stop!=='shop')leaveInterior();
+  if(e.step==='shift'&&state.radio.choices.gasTransport==='taxi'){
+   const at=rideArrival(postePilot?.taxi,(x,z)=>available(currentStage,{x,z},false,0)&&!world.roadSurfaceAt(x,z));
+   if(at){
+    position.set(at.x,world.surfaceY(at.x,at.z),at.z);yaw=at.yaw;
+    advanceLife(state.life,7,.5);syncLifeTime();updateView(0,0);updateNear();
+    ambience.tripCue('taxi');
+   }else{
+    state.radio.choices.gasTransport='walk';
+    toast('Pas de dépose libre. Tu gardes la monnaie du taxi si tu fais le trajet à pied.');
+   }
+  }
   if(e.step==='driver')advancePostePilot('hail');
   if(e.step==='sponsor'||e.step==='live')leaveInterior();
   if(result.ending)markTask(state.life,'service');
@@ -372,7 +397,7 @@ $('radioJournal').onclick=()=>{
  if(state.radio.paused&&(neighborhoodRun||career(state.life).ride)){toast('Termine ton trajet.');return;}
  waypoint=null;radio.journal();
 };
-const recordingRoom=e=>e?.step==='sponsor'?'recording-studio':e?.step==='live'?'recording-yard':null;
+const recordingRoom=e=>e?.step==='sponsor'?'recording-studio':e?.step==='live'?'recording-yard':e?.step==='ticket'?'prediction-agency':null;
 let passengerTrip=false;
 const passengerAvailable=()=>!passengerTrip&&!driving&&!interior&&!photoActive()&&!state.active&&!neighborhoodRun&&!career(state.life).ride;
 function phoneMenu(returnTarget=null){
@@ -501,7 +526,7 @@ function hud(){
   $('missionType').textContent=story.district;
   $('missionTitle').textContent=story.title;
   if(state.radio?.format==='wedding'||state.radio?.format==='outing'){
-   const item=weddingItem(story.step)||(story.step==='delivery'?'Repas de Jo':state.radio.choices.card==='yes'&&story.step==='match'?'Carte de pronostic':'');
+   const item=weddingItem(story.step)||outingItem(state.radio);
    const route=contact?'':cityTrail()&&cityTrail().axis!==story.axis?' Reviens d’abord à la Poste.': ' Suis le trait vert sur la carte.';
    $('missionBody').textContent=(outingObjective(story.step)||weddingObjective(story.step))+route+(item?' Dans ton sac : '+item+'.':'');
    return;
@@ -1672,7 +1697,7 @@ function updateNear(){
  const contact=cityContact();
  if(contact&&!state.active&&!waypoint){
   $('distance').textContent=Math.round(Math.hypot(contact.x-position.x,contact.z-position.z))+' m';
-  if(!driving&&posteNear&&episode(state)&&!overlay)$('interaction').textContent=episode(state).stop==='shop'?'E / A · Entrer chez Ma Flo':'E / A · Parler à Tonton Jo';
+  if(!driving&&posteNear&&episode(state)&&!overlay)$('interaction').textContent=episode(state).stop==='shop'?'E / A · Entrer chez Ma Flo':episode(state).step==='delivery'?'E / A · Acheter le gaz':'E / A · Parler à Tonton Jo';
   if(!driving&&near===contact&&!overlay)$('interaction').textContent='E / A · Parler à '+contact.person;
  }
  if(!overlay&&tunnelAt(sectorId,currentSector.origin,position)&&(!driving||Math.abs(driveSpeed)<.5)){

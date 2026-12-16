@@ -1,52 +1,65 @@
-// Fictional social messages, food and football card. No service, cash-out or real bet.
+// Fictional social messages, gas envelope, food and football prediction.
+// No bookmaker integration, real odds, cash-out or use of real money.
 export const OUTING_TITLE='On se retrouve au stade';
-export const mealCost=350,cardCost=150;
+export const mealCost=350,cardCost=150,taxiEnvelope=300;
 const poste={district:'Poste centrale',tile:0,axis:null};
 const stade={district:'Omnisports',tile:6,axis:'ne'};
 export const outingPoints={
- shift:[poste,'Ma Flo','shop',1,'Trouver les dos'],
- delivery:[poste,'Tonton Jo','taxi',1,'Déposer le repas de Jo'],
- eat:[poste,'Ma Flo','shop',1,'Manger avant de partir'],
- ticket:[poste,'Ma Flo','shop',1,'La carte des combis'],
+ shift:[poste,'Tante Flo','shop',1,'Demander un coup de main'],
+ delivery:[poste,'Jo','taxi',1,'Acheter la bouteille de gaz'],
+ 'gas-return':[poste,'Tante Flo','shop',1,'Rapporter le gaz à ta tante'],
+ eat:[poste,'Tante Flo','shop',1,'Manger avant de partir'],
+ ticket:[poste,'Armand',null,1,'Passer au kiosque de pronostics'],
  match:[stade,'Patrick',null,2,'Retrouver les combis']
 };
 export const openingMessages=[
  ['Junior','Tu es déjà à la Poste ? On se retrouve à Omnisports pour le match.'],
  ['Patrick','Je garde une place. Pars maintenant si tu viens à pied.'],
- ['Toi','Je dois d’abord manger. Et pour la carte de pronostic, je regarde ce qu’il me reste.']
+ ['Toi','Je vais d’abord voir ma tante. Je n’ai pas encore mangé.']
 ];
 export function outingObjective(step){
  switch(step){
- case 'shift':return 'Entre chez Ma Flo. Un repas coûte 350 FCFA ; la carte de pronostic est facultative.';
- case 'delivery':return 'Apporte le repas à Jo près de la cathédrale et récupère la monnaie pour Ma Flo.';
- case 'eat':return 'Retourne chez Ma Flo. Mange avant de prendre la route si tu veux.';
- case 'ticket':return 'Prends une carte de pronostic fictive, ou garde tes dos pour le trajet.';
- case 'match':return 'Rejoins Patrick à Omnisports. Vous avez rendez-vous pour regarder le match.';
+ case 'shift':return 'Passe chez ta tante Flo à pied. Sa boutique est au repère vert, près de la Poste.';
+ case 'delivery':return 'Achète le gaz à Jo près de la montée. L’argent du gaz est réservé à la bouteille.';
+ case 'gas-return':return 'Rapporte la bouteille à ta tante. Si tu as marché, elle te laisse l’argent du taxi.';
+ case 'eat':return 'Mange chez ta tante ou garde ton argent pour le reste de la sortie.';
+ case 'ticket':return 'Au repère vert, entre au kiosque et regarde le score en direct. Le pronostic est facultatif.';
+ case 'match':return 'Rejoins Patrick à Omnisports pour regarder la fin du match.';
  default:return '';
  }
 }
+export function outingItem(radio){
+ if(radio?.step==='delivery')return 'Enveloppe du gaz : 1 200 FCFA';
+ if(radio?.step==='gas-return')return 'Bouteille de gaz';
+ if(radio?.step==='match'&&['goal','draw'].includes(radio.choices?.card))return 'Ticket du pronostic fictif';
+ return '';
+}
 export function outingScene(e,state){
- const money=state.money,c=state.radio.choices;
+ const money=state.money,c=state.radio.choices||{};
  switch(e.step){
  case 'shift':return {
-  lines:[['Ma Flo',money<mealCost?'Avec ce que tu as, il te manque un peu pour manger. Jo attend son repas à la montée. Apporte-lui le paquet : il te donnera la monnaie et je te paierai 650 pour le service.':'Je te sers ? Si tu veux faire le plein de dos avant le stade, j’ai aussi le repas de Jo à monter. Je paie 650 pour le déplacement.']],
-  options:[['Livrer le repas de Jo','delivery'],...(money>=mealCost?[['Commander directement','eat']]:[['Garder mon argent et retrouver les combis','match']])]
+  lines:[['Tante Flo','Les dos pour sortir ? Je n’en ai pas à te donner. Par contre le gaz vient de finir. Voilà 1 200 pour la bouteille et 300 pour le taxi. Si tu vas à pied et que tu me la rapportes, garde les 300.']],
+  options:[['Marcher et économiser les 300 FCFA','delivery','gasTransport','walk'],['Prendre le taxi avec l’argent de la tante','delivery','gasTransport','taxi']]
  };
  case 'delivery':return {
-  lines:[['Tonton Jo','Ah, le repas ! J’allais acheter des arachides au feu. Tiens la monnaie pour Ma Flo, et ton billet à part : elle m’a dit de te payer en arrivant. Dis-lui que la sauce n’a pas coulé cette fois.']],
-  options:[['Rapporter la monnaie chez Ma Flo','eat','delivery','paid',650]]
+  lines:[['Jo','Une bouteille ? Oui, ta tante m’a appelé. Donne-moi les 1 200 de son enveloppe, garde le reste séparé. Prends-la par la poignée, elle vient d’être remplie.']],
+  options:[['Payer avec l’enveloppe et prendre la bouteille','gas-return','gas','bottle']]
+ };
+ case 'gas-return':return {
+  lines:[['Tante Flo',c.gasTransport==='walk'?'Tu as fait l’aller-retour à pied avec ça ? Pose-la là. Prends les 300 du taxi, c’est bien mérité.':'Merci. Pose-la près du réchaud. Les 300 ont payé le taxi, il ne reste rien dans l’enveloppe.']],
+  options:[['Déposer la bouteille','eat','gas','returned',c.gasTransport==='walk'?taxiEnvelope:0]]
  };
  case 'eat':return {
-  lines:[['Ma Flo',c.delivery==='paid'?'C’est bon pour la monnaie. Tu veux des beignets-haricots avant de partir ?':'J’ai des beignets-haricots. Tu comptes monter jusqu’au stade avec le ventre vide ?']],
-  options:[...(money>=mealCost?[['Manger · 350 FCFA','ticket','meal','yes',-mealCost]]:[]),['Garder les dos pour le trajet','ticket','meal','no']]
+  lines:[['Tante Flo',money>=mealCost?'J’ai des beignets-haricots à 350. Tu veux manger ici avant de sortir ?':'J’ai des beignets-haricots à 350. Si tu veux garder tes dos, va retrouver les combis. Demande à Junior s’il a pris de quoi grignoter.']],
+  options:[...(money>=mealCost?[['Manger · 350 FCFA','ticket','meal','yes',-mealCost]]:[]),['Garder les dos pour la suite','ticket','meal','no']]
  };
  case 'ticket':return {
-  lines:[['Ma Flo','Les combis ont laissé leurs cartes de pronostic. C’est leur jeu pour le match, pas un pari d’argent. Tu peux aussi garder de quoi prendre le taxi.']],
-  options:[...(money>=cardCost?[['Prendre la carte · 150 FCFA du jeu','match','card','yes',-cardCost]]:[]),['Aller au stade sans carte','match','card','no']]
+  lines:[['Armand','Regarde l’écran : 1–1, 75e minute. Les combis prennent une petite carte pour noter leur pronostic. Tu peux choisir un dernier but, un nul, ou garder l’argent pour la route.']],
+  options:[...(money>=cardCost?[['Ticket : encore un but · 150 FCFA du jeu','match','card','goal',-cardCost],['Ticket : le score reste à 1–1 · 150 FCFA du jeu','match','card','draw',-cardCost]]:[]),['Rejoindre les combis sans ticket','match','card','no']]
  };
  case 'match':return {
-  lines:[['Patrick',(c.card==='yes'?'Tu as pris une carte ? Garde-la, on compare les scores à la mi-temps. ':'On te gardait une place, viens. ')+(c.meal==='yes'?'Même Jo est arrivé avant toi. Il dit que c’est grâce à la sauce.':'Junior a amené des arachides. Assieds-toi avant qu’il ne mange tout.')],
-   ['Junior','Après le match, Ma Flo a encore besoin d’un coup de main. Un micro manque pour le mariage à la Poste. Tu peux l’aider, ou rester avec nous.']],
+  lines:[['Patrick',(c.card==='draw'?'On est encore à 1–1. Tu as mis nul ? Ne dis rien à Junior, il vient déjà de fêter un but hors-jeu. ':c.card==='goal'?'Tu as mis encore un but ? Regarde : ils ont déjà sorti le panneau du temps additionnel. ':'On te gardait une place, viens. ')+(c.meal==='yes'?'Ta tante a envoyé un message : maintenant que tu connais le dépôt, tu vas souvent y retourner.':'J’ai des arachides, prends avant que Junior finisse.')],
+   ['Junior','Après le match, ta tante cherche aussi un micro pour le mariage à la Poste. Tu peux rentrer l’aider ou rester avec nous.']],
   options:[['Rentrer aider Ma Flo pour le mariage','counter','outing','wedding'],['Rester avec les combis et explorer librement','done','outing','free']]
  };
  }

@@ -77,25 +77,38 @@ test('wedding follows the same bag and microphone from start to finish on both r
  }
 });
 
-test('combis opening makes the short job pay for food and a voluntary fictional card',()=>{
- const state={money:200,respect:0,completed:0,life:{satiety:63}};
- assert.ok(begin(state,'outing'));
- assert.deepEqual(combis(state.radio).slice(0,2),['Junior','Patrick']);
- const answer=(i=0)=>{const e=episode(state);return decide(state,siteFor(e),e.step,i);};
- assert.ok(!sceneFor(state).options.some(o=>o[1]==='eat'));
- assert.ok(answer());assert.equal(state.radio.step,'delivery');
- assert.ok(answer());assert.equal(state.money,850);
- assert.ok(answer());assert.equal(state.money,500);assert.equal(state.life.satiety,95);
- assert.ok(answer());assert.equal(state.money,350);
- assert.equal(episode(state).step,'match');assert.equal(siteFor(episode(state)),'axe-ne-06');
- assert.ok(answer());assert.equal(episode(state).title,'Chez Ma Flo');
- assert.equal(state.money,350);
+test('walking for Tante Flo keeps the gas envelope separate and pays only after delivery',()=>{
+ for(const mode of [0,1]){
+  const state={money:200,respect:0,completed:0,life:{satiety:63}};
+  assert.ok(begin(state,'outing'));
+  assert.deepEqual(combis(state.radio).slice(0,2),['Junior','Patrick']);
+  const answer=(i=0)=>{const e=episode(state);return decide(state,siteFor(e),e.step,i);};
+  assert.ok(answer(mode));assert.equal(state.radio.step,'delivery');
+  assert.equal(state.money,200);
+  assert.ok(answer());assert.equal(state.money,200);
+  assert.equal(state.radio.step,'gas-return');
+  assert.ok(answer());assert.equal(state.money,mode===0?500:200);
+  assert.equal(decide(state,'poste-centrale','gas-return',0),null);
+  if(mode===0){
+   assert.ok(answer());assert.equal(state.money,150);assert.equal(state.life.satiety,95);
+   assert.ok(answer(1));assert.equal(state.money,0);assert.equal(state.radio.choices.card,'draw');
+  }else{
+   assert.equal(sceneFor(state).options.length,1);
+   assert.ok(answer());assert.equal(state.money,200);
+   assert.ok(answer(2));assert.equal(state.money,200);
+  }
+  assert.equal(episode(state).step,'match');assert.equal(siteFor(episode(state)),'axe-ne-06');
+  assert.ok(answer());assert.equal(episode(state).title,'Chez Ma Flo');
+ }
 });
 test('broke players can skip purchases, walk to friends and end in free exploration',()=>{
  const state={money:0,respect:0,completed:0};
  assert.ok(begin(state,'outing'));
  assert.ok(decide(state,'poste-centrale','shift',1));
- assert.equal(episode(state).step,'match');
+ assert.ok(decide(state,'poste-centrale','delivery',0));
+ assert.ok(decide(state,'poste-centrale','gas-return',0));
+ assert.ok(decide(state,'poste-centrale','eat',0));
+ assert.ok(decide(state,'poste-centrale','ticket',0));
  assert.ok(decide(state,'axe-ne-06','match',1));
  assert.equal(state.money,0);
  assert.equal(state.radio.ending,'Au stade avec les combis');
