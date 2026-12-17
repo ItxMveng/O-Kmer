@@ -2069,10 +2069,14 @@ function stickMove(e){
 stick.onpointerdown=e=>{if(overlay)return;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e);};
 stick.onpointermove=stickMove;
 stick.onpointerup=stick.onpointercancel=()=>{stickId=null;input.setTouch({moveX:0,moveY:0});$('stickKnob').style.transform='';};
-for(const [id,key]of [['touchRun','run'],['touchInteract','interact']]){
- $(id).onpointerdown=e=>{e.preventDefault();$(id).setPointerCapture(e.pointerId);input.setTouch({[key]:true});};
- $(id).onpointerup=$(id).onpointercancel=()=>input.setTouch({[key]:false});
-}
+$('touchRun').onpointerdown=e=>{e.preventDefault();$('touchRun').setPointerCapture(e.pointerId);input.setTouch({run:true});};
+$('touchRun').onpointerup=$('touchRun').onpointercancel=()=>input.setTouch({run:false});
+// Wait for click, not pointerdown: a dialogue opened under the finger could receive the release's click.
+$('touchInteract').onclick=()=>{
+ if(!playing||overlay||photoActive())return;
+ input.setTouch({interact:true});
+ input.setTouch({interact:false});
+};
 
 addEventListener('blur',()=>{drag=null;stickId=null;$('stickKnob').style.transform='';if(playing&&!overlay)setOverlay('pausePanel');});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer?.setSize(innerWidth,innerHeight);});
