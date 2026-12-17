@@ -975,9 +975,12 @@ function preparePlaces(){
 
 
   for(const m of [dirt,asphalt]){m.roughnessMap=null;m.roughness=1;m.metalness=0;m.envMapIntensity=0;m.normalScale.set(.18,.18);m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1;
-  // Anisotropie maximale pour éviter le flou en perspective
-  if(m.map){m.map.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());m.map.needsUpdate=true;}
-  if(m.normalMap){m.normalMap.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());m.normalMap.needsUpdate=true;}
+  // The stage clones share these textures. Keep the same sharpness without
+  // re-uploading them in the active frame every time a neighbour is prepared.
+  const anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());
+  for(const texture of [m.map,m.normalMap])if(texture&&texture.anisotropy!==anisotropy){
+   texture.anisotropy=anisotropy;texture.needsUpdate=true;
+  }
   }
   // Teinte latérite rééquilibrée d'après les sols en terre rouge de Yaoundé (texture red_dirt_mud_01).
   dirt.color.set('#a8a18e');asphalt.color.set('#a5a4a0');
