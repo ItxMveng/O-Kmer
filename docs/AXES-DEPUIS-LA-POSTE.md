@@ -201,3 +201,5 @@ La répartition des cours, des alignements de maisons et des zones boisées s’
 Le modèle d’autocar reprend la livrée et les vitrages visibles sur [la photographie de General Express Voyages](https://generalexpressvoyages.com/). Sa position à l’arrêt cartographié est une mise en scène. La [photo de maison publiée sur Koutchoumi](https://storage.googleapis.com/koutchoumi-listings-original-pictures/orig_6745d53b89f42.jpeg) sert de référence pour les grilles, le soubassement et la véranda. Les façades, la présence actuelle des commerces et les emplacements des étals ne sont pas vérifiés individuellement. Les images externes ne sont pas embarquées dans le jeu.
 
 Les vues de comparaison utilisent `?sector=axe-nord-06&vue=mballa`, puis `rolis`, `agence` ou `tongolo` comme valeur de `vue`.
+
+Au-delà de la pharmacie, 516 volumes de fond prolongent la vue à partir des contours OpenStreetMap du secteur suivant. La commande `node tools/warda-background.mjs --tongolo` régénère ce fichier. Ces volumes lointains ne créent pas de collisions.

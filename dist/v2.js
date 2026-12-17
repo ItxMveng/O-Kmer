@@ -177,8 +177,8 @@ const jamotFrames=new Map([
 const tongoloFrames=new Map([
  ['mballa',{x:-79,z:228,eye:2.25,targetX:-48,targetZ:137,rise:3,fov:64,minAspect:1.28}],
  ['rolis',{x:-31,z:78,eye:2.6,targetX:-43,targetZ:25,rise:3,fov:65,minAspect:1.28}],
- ['agence',{x:81,z:-248,eye:2.2,targetX:98,targetZ:-273,rise:2.9,fov:63,minAspect:1.28}],
- ['tongolo',{x:16,z:-505,eye:2.1,targetX:-8,targetZ:-573,rise:3,fov:64,minAspect:1.28}]
+ ['agence',{x:90,z:-259,eye:2.2,targetX:99,targetZ:-272,rise:2.4,fov:63,minAspect:1.28}],
+ ['tongolo',{x:5,z:-542,eye:2.2,targetX:-17,targetZ:-574,rise:2.9,fov:68,minAspect:1.28}]
 ]);
 const towerView=(requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
@@ -1109,6 +1109,9 @@ function preparePlaces(){
   }
   if(sectorId==='axe-nord-01'||sectorId==='axe-nord-02'){
    const rows=(await (sectorId==='axe-nord-01'?import('./warda-background.js'):import('./adenauer-background.js'))).default;
+   scene.add(wardaSkyline(rows,world));
+  }else if(sectorId==='axe-nord-06'){
+   const {default:rows}=await import('./tongolo-background.js');
    scene.add(wardaSkyline(rows,world));
   }
   addAdenauer(scene,world,landscapeData.areas,data.origin,sidewalkTex,grassTex);

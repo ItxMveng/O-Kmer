@@ -371,3 +371,13 @@ test('Tongolo continuous route, coach and streetscape on both verges',async()=>{
  assert.equal(solids.length,1);
  for(const p of [...plan.trees,...plan.stalls.map(s=>s.p)])assert.ok(!world.roadSurfaceAt(...p));
 });
+
+test('Tongolo street views are outside walls and the skyline uses the next sector only',async()=>{
+ const {default:rows}=await import('../dist/tongolo-background.js');
+ const {world,data}=local('axe-nord-06');
+ const current=new Set(data.buildings.map(b=>Number(b.id)));
+ const next=new Set(local('axe-nord-07').data.buildings.map(b=>Number(b.id)));
+ assert.ok(rows.length>400);
+ for(const [id,h,ring] of rows)assert.ok(next.has(id)&&!current.has(id)&&h>0&&ring.every(([,z])=>z< -650));
+ for(const [x,z] of [[-79,228],[-31,78],[90,-259],[5,-542]])assert.ok(!world.blocked(x,z),x+','+z);
+});
