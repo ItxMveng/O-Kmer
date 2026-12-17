@@ -279,7 +279,9 @@ export function wardaSkyline(rows,world){
 
 export function woodland(scene,world,trees,spray){
  // Share two draw calls across the whole stand, including the branch forks.
- const leaves=new T.MeshLambertMaterial({map:spray,alphaTest:.42,emissive:0x101909,side:T.DoubleSide});
+ // The leaf cards cross at different angles. Bake diffuse shading into their
+ // vertex colours so the back of a card never appears as a dark stripe.
+ const leaves=new T.MeshBasicMaterial({map:spray,alphaTest:.39,side:T.DoubleSide});
  const foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaves,trees.length*15);
  const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8),new T.MeshStandardMaterial({roughness:1}),trees.length*7);
  const o=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
@@ -307,7 +309,7 @@ export function woodland(scene,world,trees,spray){
     o.rotation.set(.44*Math.cos(t),t,.39*Math.sin(t),'YXZ');
     o.scale.set(q,slim?4.7:4.22+.52*Math.cos(t),1);o.updateMatrix();
     foliage.setMatrixAt(leaf,o.matrix);
-    foliage.setColorAt(leaf++,tint.clone().multiplyScalar(.75+j*.12+.09*Math.sin(t)));
+    foliage.setColorAt(leaf++,tint.clone().multiplyScalar(.88+j*.18+.14*Math.sin(t)));
    }
   }
   fork(root.clone().lerp(top,.58),top.clone().add(new T.Vector3(.13,.74,.15)),.092,bark);
@@ -420,7 +422,7 @@ export function leafSpray(){
  // Irregular sprays of narrow leaflets, with gaps for light between the tips.
  for(let i=0;i<70;i++){
   const a=rand()*Math.PI*2,r=85*Math.sqrt(rand())*(.87+.13*Math.cos(a*5));
-  const x=128+r*Math.cos(a),y=128+r*Math.sin(a),tone=172+rand()*55-y*.19;
+  const x=128+r*Math.cos(a),y=128+r*Math.sin(a),tone=185+rand()*46-y*.18;
   for(let j=0;j<8;j++){
    const theta=a+rand()*4-2,len=12+rand()*21;
    const ex=x+len*Math.cos(theta),ey=y+len*Math.sin(theta);

@@ -15,6 +15,35 @@ const shops=new Map([
  ['193961654',['Poste de police','#36577e']],
  ['410525323',['Le BEST','#824234']]
 ]);
+// Baked sky, opposite roof line and interior blinds. No extra render pass on mobile.
+function glazing(variant){
+ if(typeof document==='undefined')return new T.MeshStandardMaterial({color:'#536975'});
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+ const c=canvas.getContext('2d'),sky=c.createLinearGradient(0,0,0,256);
+ sky.addColorStop(0,'#506976');sky.addColorStop(.4,'#9bafb4');
+ sky.addColorStop(.68,'#526169');sky.addColorStop(1,'#243339');
+ c.fillStyle=sky;c.fillRect(0,0,256,256);
+ for(let i=0;i<6;i++){
+  const y=95+Math.sin(variant*5+i*7)*23;
+  c.fillStyle='rgba(25,36,39,.33)';c.fillRect(44*i,y,44,210-y);
+  c.fillStyle='rgba(228,211,175,.22)';
+  for(let j=0;j<2;j++)c.fillRect(44*i+5+j*18,y+9,11,17);
+ }
+ c.fillStyle='rgba(11,21,24,.34)';c.fillRect(0,184,256,72);
+ if(variant===1){
+  for(let i=0;i<16;i++){
+   c.fillStyle='rgba(231,212,177,.29)';c.fillRect(0,i*6,256,4);
+  }
+ }else{
+  c.fillStyle='rgba(230,225,199,.25)';c.fillRect(28,27,64,3);c.fillRect(157,27,64,3);
+ }
+ const sheen=c.createLinearGradient(0,0,256,52);
+ sheen.addColorStop(0,'rgba(215,239,250,0)');sheen.addColorStop(.46,'rgba(215,239,250,.13)');
+ sheen.addColorStop(.47,'rgba(215,239,250,0)');sheen.addColorStop(1,'rgba(4,17,25,.22)');
+ c.fillStyle=sheen;c.fillRect(0,0,256,256);
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ return new T.MeshBasicMaterial({map,side:T.DoubleSide});
+}
 export function bataFronts(roads,origin){
  const legs=roads.filter(r=>bataWays.has(r.id));
  if(!legs.length)return ()=>null;
@@ -27,7 +56,7 @@ export function bataFronts(roads,origin){
     const key=i+','+j;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(r);
    }
  }
- const paints=new Map();
+ const paints=new Map(),glass=[glazing(0),glazing(1)];
  function paint(color,title){
   const key=title||color;
   if(paints.has(key))return paints.get(key);
@@ -65,7 +94,7 @@ export function bataFronts(roads,origin){
   if(face<0)return null;
   const seed=Number(id)||0;
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
-  return {face,seed,accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  return {face,seed,glass,accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
@@ -87,7 +116,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
   const u=w*(i+.5),closed=!sign&&i!==door&&(seed+i)%3===0;
   box(i*w+.09,top/2,.18,top,.11,.26,m.frame);
   pane(u,top*.49,w-.28,top-.12,.04,m.frame);
-  pane(u,top*.49,w-.42,top-.26,.066,closed?m.shutter:m.window);
+  pane(u,top*.49,w-.42,top-.26,.066,closed?m.shutter:front.glass[0]);
   if(closed){
    for(let j=1;j<12;j++)pane(u,top*j/12,w-.46,.024,.085,m.concrete);
   }else{
@@ -99,7 +128,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
   for(let level=1;level*3+2.55<b.h;level++){
    const y=level*3+1.66;
    pane(u,y,w*.72,1.65,.045,m.frame);
-   pane(u,y,w*.68,1.48,.065,m.window);
+   pane(u,y,w*.68,1.48,.065,front.glass[(i+seed+level)%2]);
    for(const s of [-1,1])pane(u+s*w*.117,y,.061,1.5,.09,m.frame);
    box(u,y+.91,w*.81,.095,.34,.77,m.concrete);
    if(seed%2===0){
