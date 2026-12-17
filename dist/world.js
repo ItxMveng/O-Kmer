@@ -199,6 +199,11 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   }
   const splitEmergence=options.posteEmergenceGrounded&&bronze?.length===3;
   const foundationBottom=baseY-foundation.depth;
+  if(String(b.id)==='410517515'&&p.length===7&&b.tags.building==='roof'){
+   // Opposing corners of the canopy, dropping two collinear service-road nodes.
+   melenCanopy({...building,points:[p[2],p[3],p[5],p[0],p[2]]},groundY,add,registerSolid,16.65);
+   continue;
+  }
   if(String(b.id)==='410258797'&&p.length===5&&b.tags.building==='roof'){
    melenCanopy(building,groundY,add,registerSolid);continue;
   }

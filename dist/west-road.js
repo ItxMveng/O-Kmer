@@ -34,7 +34,7 @@ export function alongWest(items,route,point,limit,score=()=>0){
 
 // OSM way 410258797. Orange fascia and cream columns from the APIE Melen photo.
 // Keep the two pump islands solid while leaving the outer lanes walkable.
-export function melenCanopy(b,groundY,add,register){
+export function melenCanopy(b,groundY,add,register,depth=7.8){
  const [a,c,e]=b.points,dx=c[0]-a[0],dz=c[1]-a[1],w=Math.hypot(dx,dz);
  const x=(a[0]+e[0])/2,z=(a[1]+e[1])/2,y=groundY(x,z),yaw=-Math.atan2(dz,dx);
  const at=(u,v)=>[x+(u*dx-v*dz)/w,z+(u*dz+v*dx)/w];
@@ -46,11 +46,11 @@ export function melenCanopy(b,groundY,add,register){
   g.rotateY(yaw);g.translate(px,y+h,pz);add(g,mats.get(color),px,pz);
  }
  const white='#ede6d9',orange='#d65621',grey='#70685c',black='#24282b';
- part(0,4.55,0,w+.5,.24,7.8,white);
- part(0,4.91,0,w+.56,.61,7.86,orange);
- part(0,5.25,0,w+.58,.07,7.89,'#a8411e');
+ part(0,4.55,0,w+.5,.24,depth,white);
+ part(0,4.91,0,w+.56,.61,depth+.06,orange);
+ part(0,5.25,0,w+.58,.07,depth+.09,'#a8411e');
  for(const s of [-1,1]){
-  const v=1.84*s;
+  const v=depth*.236*s;
   part(0,.1,v,1.05,.2,2.1,grey);
   part(0,2.28,v+.48*s,.31,4.5,.31,white);
   part(0,.66,v-.23*s,.64,.97,.85,orange);
@@ -67,11 +67,11 @@ export function melenCanopy(b,groundY,add,register){
  if(typeof document!=='undefined'){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
   const ctx=canvas.getContext('2d');ctx.fillStyle=orange;ctx.fillRect(0,0,512,96);
-  ctx.fillStyle=white;ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillText('TOTAL',256,74);
+  ctx.fillStyle=white;ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillText(depth>10?'TotalEnergies':'TOTAL',256,74,490);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   const material=new T.MeshStandardMaterial({map:texture,roughness:.9});
   for(let i=0;i<4;i++){
-   const angle=yaw+i*Math.PI/2,offset=i%2?w/2+.29:3.94;
+   const angle=yaw+i*Math.PI/2,offset=i%2?w/2+.29:depth/2+.05;
    const g=new T.PlaneGeometry(2.84,.54);g.rotateY(angle);
    g.translate(x+Math.sin(angle)*offset,y+4.91,z+Math.cos(angle)*offset);add(g,material,x,z);
   }

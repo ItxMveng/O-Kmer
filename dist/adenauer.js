@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {reproject} from './sector-stream.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 import {addPalms} from './poste-residence-court.js';
 import {leafSpray,woodland} from './warda.js';
@@ -144,6 +145,154 @@ export function courtsFor(areas){
   return {at,points:a.points};
  });
 }
+// Both carriageways are mapped separately. Follow their outer edges only.
+const streets=new Map([
+ ['1061207467',[-1,1]],['35811016',[1]],['715619294',[1]],['205632259',[1]],['713190325',[1]],
+ ['191151536',[1]],['35985701',[1]],['205630917',[1]],['1334307330',[1]],['35897075',[1]]
+]);
+const reference=[11.5167579,3.8817076];
+const gardens=new Set(['222211617','222211618','222211619','222211620']);
+function extendAvenue(plan,world,areas,origin,safe,free,occupied){
+ const project=(x,z)=>{
+  const p=reproject({x,z},reference,origin);
+  return [p.x,p.z];
+ };
+ const [cx,cz]=project(266,-274),[tx,tz]=project(-29,56);
+ const square=areas.filter(a=>gardens.has(a.id));
+ const portals=[project(-44,105),project(-8,6)];
+ const open=(p,d)=>safe(p,d)&&free(p,d+2.6)&&portals.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>15);
+ const inside=p=>Math.max(...p.map(Math.abs))<638;
+ plan.islands=[];plan.beds=[];plan.signs=[];
+ for(const r of world.roadSegments){
+  // The slip road takes over the west pavement where the tunnel lanes split.
+  if(r.id==='35811016'&&r.a[1]<tz+212)continue;
+  const sides=streets.get(r.id);
+  if(!sides)continue;
+  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);
+  if(len<.1)continue;
+  const circle=r.id==='35897075'||r.id==='191151536';
+  for(const side of sides){
+   const at=(s,d)=>[r.a[0]+(dx*s-side*dz*(r.width/2+d))/len,r.a[1]+(dz*s+side*dx*(r.width/2+d))/len];
+   if(!inside(at(len/2,1)))continue;
+   const trade=at(len/2,0)[1]<tz-110;
+   for(let s=0;s<len;s+=3){
+    const t=Math.min(len,s+3);
+    const strip=(a,b,faces)=>{
+     const p=at((s+t)/2,(a+b)/2);
+     if(world.roadSurfaceAt(...p)||world.blocked(...p,.12))return;
+     faces.push([at(s,a),at(t,a),at(t,b)],[at(s,a),at(t,b),at(s,b)]);
+    };
+    strip(0,3,plan.paved);
+    strip(3,trade?10:8,trade?plan.paved:plan.lawn);
+    if(!trade&&!circle&&t-s>1.8&&[s,(s+t)/2,t].every(k=>open(at(k,7.9),.48))){
+     plan.fences.push({a:at(s,7.9),b:at(t,7.9),style:'school'});
+    }
+   }
+   for(let s=1;s<len-6;s+=26){
+    const end=Math.min(len-1,s+23);
+    if([s,(s+end)/2,end].every(k=>safe(at(k,1.8),.42)))plan.walks.push([at(s,1.8),at(end,1.8)]);
+   }
+   for(let s=3;s<len;s+=24){
+    const p=at(s,3.25);
+    if(open(p,.5)&&free(p,16)){
+     plan.lamps.push({p,angle:-Math.atan2(dz,dx),side,twin:true});occupied.push(p);
+    }
+   }
+   for(let s=5;s<len;s+=9){
+    const p=at(s,5.8);
+    if(trade&&!circle&&open(p,2.5)&&Math.floor(s/9)%3!==1){
+     plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:plan.parking.length%3===0});occupied.push(p);
+    }else if(open(p,.85)&&free(p,6)){
+     if(circle||trade)plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.7+Math.sin(p[0]),crown:2,full:true});
+     else plan.trees.push(p);
+     occupied.push(p);
+    }
+   }
+  }
+ }
+ for(const [x,z,radius,ring] of [[cx,cz,38,square.length===4],[tx,tz,34,false]]){
+  if(!inside([x,z])||!world.roadSegments.some(r=>r.id===(x===cx?'35897075':'191151536')))continue;
+  plan.islands.push({x,z,ring});
+  for(let i=0;i<96;i++){
+   const a=i*Math.PI/48;
+   const point=d=>[x+Math.cos(a)*d,z+Math.sin(a)*d];
+   const p=point(radius-1.6);
+   const clear=q=>!ring||square.some(g=>insidePolygon(...q,g.points));
+   if(clear(p)&&safe(p,.65))plan.beds.push({p,a,i});
+   if(i%4)continue;
+   const q=point(i%8===0?radius-9:radius-15);
+   if(!clear(q)||!open(q,1.3))continue;
+   if(i%12===0)plan.trees.push(q);
+   else plan.palms.push({x:q[0],z:q[1],seed:i,h:4.8+.95*Math.cos(i),crown:2.1,full:true});
+   occupied.push(q);
+  }
+ }
+ if(portals.every(inside)&&world.roadSegments.some(r=>r.id==='191151536')){
+  for(const [x,z,angle,label] of [[-44,105,-.18,'Nlongkak'],[-8,6,Math.PI-.56,'Centre-ville']]){
+   const [u,v]=project(x,z);
+   for(const side of [1,-1,1.4,-1.4,1.8,-1.8]){
+    const p=[u+side*9*Math.cos(angle),v-side*9*Math.sin(angle)];
+    if(!safe(p,.36))continue;
+    plan.signs.push({p,angle,label});break;
+   }
+  }
+ }
+}
+
+function addSquares(scene,world,plan,solids,box){
+ const shrubs=[],pots=[];
+ const green=['#59692c','#849039','#657e36','#9ca441'];
+ const pointSolid=(x,z,r)=>solids.push({a:[x,z],b:[x,z],r});
+ for(const {p:[x,z],a,i} of plan.beds){
+  for(let j=-2;j<=2;j++){
+   const u=x-.47*j*Math.sin(a),v=z+.47*j*Math.cos(a);
+   shrubs.push([u,world.groundY(u,v)+.31,v,.52,.36+.05*Math.sin(i+j),.52,green[(i+j+4)%4]]);
+   if(i%3===0)shrubs.push([u,world.groundY(u,v)+.64,v,.14,.12,.16,j%2?'#dc8555':'#b84048']);
+  }
+ }
+ for(const {x,z,ring} of plan.islands){
+  if(!ring)continue;
+  const y=world.groundY(x,z);
+  // A low stylised basin inside the four radial walks.
+  const disc=(r,h,dy,color)=>pots.push([x,y+dy,z,r,h,r,color]);
+  disc(2.28,.58,.06,'#99846c');disc(2.2,.26,.45,'#e1dabd');disc(2.01,.04,.59,'#5e969c');
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2+.6;
+   const u=x+1.05*Math.cos(a),v=z+1.05*Math.sin(a);
+   pots.push([u,y+2.35,v,.17,3.55,.17,'#544635']);
+   for(let j=0;j<5;j++)pots.push([u,y+1+j*.6,v,.183,.076,.183,'#c79856']);
+  }
+  for(let i=0;i<3;i++){
+   const g=new T.TorusGeometry(1.63-i*.25,.145,8,48);
+   g.rotateX(Math.PI/2);
+   const mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:'#b88d53',metalness:.4,roughness:.48}));
+   mesh.position.set(x,y+3.45+i*.58,z);scene.add(mesh);
+  }
+  pointSolid(x,z,2.28);
+ }
+ for(const {p:[x,z],angle,label} of plan.signs){
+  const y=world.groundY(x,z);
+  pots.push([x,y+1.78,z,.069,3.56,.069,'#666e70']);
+  box(x,y+3.39,z,3.48,1.02,.105,angle,'#e1dfce');
+  const mat=lettering(label+'  ↑','#faf6dd','#215989');
+  if(mat){
+   const face=new T.Mesh(new T.PlaneGeometry(3.38,.92),mat);
+   face.rotation.y=angle;face.position.set(x+.06*Math.sin(angle),y+3.39,z+.06*Math.cos(angle));scene.add(face);
+  }
+  pointSolid(x,z,.1);
+ }
+ for(const [items,geometry] of [[shrubs,()=>new T.IcosahedronGeometry(1,1)],[pots,()=>new T.CylinderGeometry(1,1,1,32)]]){
+  if(!items.length)continue;
+  const batch=new T.InstancedMesh(geometry(),new T.MeshStandardMaterial({roughness:.91}),items.length);
+  const o=new T.Object3D();
+  items.forEach(([x,y,z,w,h,d,color],i)=>{
+   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.y=i*2.39;o.updateMatrix();
+   batch.setMatrixAt(i,o.matrix);batch.setColorAt(i,new T.Color(color));
+  });
+  batch.receiveShadow=true;scene.add(batch);
+ }
+}
+
 export function avenueLayout(world,areas,origin){
  const plan={walks:[],parking:[],palms:[],trees:[],fences:[],lamps:[],paved:[],lawn:[],courts:courtsFor(areas)};
  const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
@@ -211,11 +360,12 @@ export function avenueLayout(world,areas,origin){
    }
   }
  }
+ extendAvenue(plan,world,areas,origin,safe,free,occupied);
  return plan;
 }
 
 export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture){
- if(!world.roadSegments.some(r=>avenue.has(r.id)))return;
+ if(!world.roadSegments.some(r=>avenue.has(r.id)||streets.has(r.id)))return;
  const plan=avenueLayout(world,areas,origin),solids=[],parts=[];
  const box=(x,y,z,w,h,d,angle,color)=>parts.push({x,y,z,w,h,d,angle,color});
  const surface=(faces,offset,color,map=null,scale=3)=>{
@@ -275,12 +425,14 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
   }
   solids.push({a,b,r:.15});
  }
- for(const {p:[x,z],angle,side} of plan.lamps){
+ addSquares(scene,world,plan,solids,box);
+ for(const {p:[x,z],angle,side,twin} of plan.lamps){
   const y=world.groundY(x,z);
   box(x,y+3.9,z,.105,7.8,.105,angle,steel);
   box(x,y+.43,z,.24,.86,.24,angle,'#8c8981');
   for(const [d,w,h,color] of [[1.05,2.1,7.75,steel],[2.16,.85,7.71,'#a4a59e'],[2.16,.72,7.63,'#e1ddc2']])
-   box(x-side*d*Math.sin(angle),y+h,z-side*d*Math.cos(angle),d===1.05?.09:.32,.095,w,angle,color);
+   for(const dir of twin?[1,-1]:[side])
+    box(x-dir*d*Math.sin(angle),y+h,z-dir*d*Math.cos(angle),d===1.05?.09:.32,.095,w,angle,color);
   solids.push({a:[x,z],b:[x+.01,z],r:.13});
  }
  if(parts.length){
@@ -297,8 +449,8 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  for(const [x,z] of [...plan.trees,...plan.palms.map(p=>[p.x,p.z])])solids.push({a:[x,z],b:[x+.01,z],r:.23});
  const grid=new Map();
  for(const s of solids){
-  for(let i=Math.floor((Math.min(s.a[0],s.b[0])-.3)/16);i<=Math.floor((Math.max(s.a[0],s.b[0])+.3)/16);i++)
-   for(let j=Math.floor((Math.min(s.a[1],s.b[1])-.3)/16);j<=Math.floor((Math.max(s.a[1],s.b[1])+.3)/16);j++){
+  for(let i=Math.floor((Math.min(s.a[0],s.b[0])-s.r)/16);i<=Math.floor((Math.max(s.a[0],s.b[0])+s.r)/16);i++)
+   for(let j=Math.floor((Math.min(s.a[1],s.b[1])-s.r)/16);j<=Math.floor((Math.max(s.a[1],s.b[1])+s.r)/16);j++){
     const key=i+','+j;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(s);
    }
  }

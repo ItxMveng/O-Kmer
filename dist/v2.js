@@ -156,7 +156,12 @@ const avenueFrames=new Map([
  ['tennis',{x:32,z:-181,eye:3.6,targetX:68,targetZ:-225,rise:3,fov:60,minAspect:1.28}],
  ['radio',{x:84,z:-358,eye:2.4,targetX:25,targetZ:-373,rise:10,fov:54,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const nlongkakFrames=new Map([
+ ['nlongkak',{x:242,z:-219,eye:2.6,targetX:266,targetZ:-274,rise:3,fov:57,minAspect:1.28}],
+ ['djoungolo',{x:-52,z:171,eye:2.5,targetX:-40,targetZ:90,rise:3,fov:53,minAspect:1.28}],
+ ['ateba',{x:145,z:-147,eye:2.3,targetX:199,targetZ:-203,rise:4,fov:66,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;

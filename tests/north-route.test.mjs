@@ -211,3 +211,29 @@ test('Adenauer background contains only distant footprints from the next sector'
  assert.ok(rows.length>200);
  for(const [id,h,ring] of rows)assert.ok(far.has(id)&&!near.has(id)&&h>0&&ring.every(([,z])=>z< -650));
 });
+
+test('Djoungolo and Nlongkak keep tunnel approaches and garden paths open',async()=>{
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {world,data}=local('axe-nord-03');
+ const plan=avenueLayout(world,read('sectors/axe-nord-03/landscape').areas,data.origin);
+ assert.deepEqual(plan.signs.map(v=>v.label),['Nlongkak','Centre-ville']);
+ const left=plan.walks.filter(([[x,z]])=>z>135&&z<240&&x< -65);
+ const right=plan.walks.filter(([[x,z]])=>z>135&&z<240&&x> -55);
+ assert.ok(left.length&&right.length);
+ const old=world.blocked;
+ const obstacles=[...plan.trees,...plan.palms.map(v=>[v.x,v.z]),...plan.lamps.map(v=>v.p),...plan.signs.map(v=>v.p)];
+ world.blocked=(x,z,r=.35)=>old(x,z)||obstacles.some(([u,v])=>Math.hypot(u-x,v-z)<r+.23)||
+  plan.fences.some(f=>segmentDistance(x,z,f.a,f.b)<r+.15);
+ assert.equal(plan.islands.length,2);
+ assert.equal(plan.islands.filter(v=>v.ring).length,1);
+ assert.ok(plan.beds.length>64);
+ assert.ok(plan.walks.length>4&&plan.parking.length>2);
+ for(const p of [...plan.palms.map(v=>[v.x,v.z]),...plan.trees,...plan.lamps.map(v=>v.p),...plan.beds.map(v=>v.p),...plan.signs.map(v=>v.p)]){
+  assert.ok(!world.roadSurfaceAt(...p)&&!old(...p));
+ }
+ for(const [x,z] of [[-41,106],[-11,4]]){
+  const portal=tunnelAt('axe-nord-03',data.origin,{x,z});
+  assert.ok(portal);
+  for(const car of [false,true])assert.ok(tunnelExit(portal,car,world,()=>false));
+ }
+});
