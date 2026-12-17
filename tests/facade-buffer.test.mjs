@@ -15,6 +15,12 @@ test('buffered facade quads match Three positions, normals, UVs and vertex order
   g.rotateY(angle);g.translate(x,y,z);reference.push(g.toNonIndexed());
  }
  const out=batch.geometry();
+ const joined=batch.indexedGeometry(),expanded=joined.toNonIndexed();
+ assert.equal(joined.index.count,out.attributes.position.count);
+ assert.equal(joined.attributes.position.count,out.attributes.position.count*2/3);
+ for(const key of ['position','normal','uv'])
+  assert.deepEqual(expanded.attributes[key].array,out.attributes[key].array);
+
  for(const key of ['position','normal','uv']){
   const expected=reference.flatMap(g=>Array.from(g.attributes[key].array));
   const values=Array.from(out.attributes[key].array);
@@ -34,6 +40,12 @@ test('buffered facade trims keep exact Three transforms and six-face UVs beside 
   reference.push(new T.PlaneGeometry(w,h).rotateY(angle).translate(x,y,z).toNonIndexed());
  }
  const out=batch.geometry();
+ const joined=batch.indexedGeometry(),expanded=joined.toNonIndexed();
+ assert.equal(joined.index.count,out.attributes.position.count);
+ assert.equal(joined.attributes.position.count,out.attributes.position.count*2/3);
+ for(const key of ['position','normal','uv'])
+  assert.deepEqual(expanded.attributes[key].array,out.attributes[key].array);
+
  for(const key of ['position','normal','uv']){
   const expected=reference.flatMap(g=>Array.from(g.attributes[key].array));
   const values=Array.from(out.attributes[key].array);

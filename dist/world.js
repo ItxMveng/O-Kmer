@@ -751,8 +751,24 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  for(const chunk of chunks.values()){
   yield;
   for(const [material,parts]of chunk.buckets){
-   const geos=parts.map(part=>part instanceof FacadeBuffer?part.geometry():part);
+   const indexFacades=parts.every(part=>part instanceof FacadeBuffer);
+   const geos=parts.map(part=>part instanceof FacadeBuffer?(indexFacades?part.indexedGeometry():part.geometry()):part);
    const merged=mergeGeometries(geos);geos.forEach(g=>g.dispose());
+   if(merged&&indexFacades){
+    // Put the three tightly related static attributes in a single GPU buffer.
+    const {position,normal,uv}=merged.attributes,n=position.count,packed=new Float32Array(n*8);
+    const p=position.array,v=normal.array,t=uv.array;
+    for(let i=0;i<n;i++){
+     const a=i*3,b=i*8,c=i*2;
+     packed[b]=p[a];packed[b+1]=p[a+1];packed[b+2]=p[a+2];
+     packed[b+3]=v[a];packed[b+4]=v[a+1];packed[b+5]=v[a+2];
+     packed[b+6]=t[c];packed[b+7]=t[c+1];
+    }
+    const buf=new T.InterleavedBuffer(packed,8);
+    merged.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0));
+    merged.setAttribute('normal',new T.InterleavedBufferAttribute(buf,3,3));
+    merged.setAttribute('uv',new T.InterleavedBufferAttribute(buf,2,6));
+   }
    if(merged){const mesh=new T.Mesh(merged,material);mesh.castShadow=!material.userData.noFacadeShadow&&material!==materials.asphalt&&material!==materials.dirt&&material!==materials.shoulder&&material!==materials.unpaved&&material!==materials.sidewalk&&material!==materials.roadMark&&material!==materials.posteTile?.steps&&material!==materials.posteTile?.nosing;mesh.receiveShadow=material!==materials.sniFin&&!material.userData.noFacadeShadow;chunk.group.add(mesh);}
   }
   chunk.buckets.clear();
