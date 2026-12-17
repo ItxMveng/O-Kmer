@@ -28,6 +28,44 @@ export function outingObjective(step){
  default:return '';
  }
 }
+// Each caller knows something different about the errand or the meet-up.
+export function outingPhoneHint(radio,name,rides=[]){
+ if(radio?.format!=='outing'||!Object.hasOwn(outingPoints,radio.step))return null;
+ const choices=radio.choices||{},taxi=rides.find(r=>r.mode==='taxi');
+ const replies={
+  Junior:{
+   shift:'Passe chez tante Flo d’abord. Moi je croyais qu’on allait juste regarder le match… Patrick est déjà en train de négocier nos places.',
+   delivery:'Jo est près de la montée. Les 1 200 de ta tante, c’est pour le gaz. Ta sortie, c’est un autre calcul.',
+   'gas-return':'Ramène la bouteille avant de penser au stade. Si tu as marché, les 300 sont à toi après le retour.',
+   eat:'Mange si tu as faim. Si tu gardes la monnaie, moi j’ai des arachides. Enfin… il en reste.',
+   ticket:'Armand a mis le match au kiosque. Prends une carte si ça t’amuse, mais ne dépense pas le trajet sans y penser.',
+   match:choices.meal==='yes'?'Hé, tu as mangé sans moi ? Viens quand même, Patrick nous garde deux places.':'J’ai gardé les arachides. Viens vite, parce que je me connais.'
+  },
+  Patrick:{
+   shift:'On se retrouve à Omnisports, pas au kiosque. Fais ton tour à la Poste, je t’attends près du repère vert.',
+   delivery:'Règle d’abord l’histoire du gaz. Je te garde une place, pas besoin de courir encore.',
+   'gas-return':'Quand la bouteille est chez tante Flo, dis-moi comment tu comptes venir. On est toujours à Omnisports.',
+   eat:'Regarde ce qu’il te reste après le repas. À pied, tu ne paies rien, mais il faut partir plus tôt.',
+   ticket:'Le ticket n’est pas obligatoire. Avec ou sans carte, je te retrouve à Omnisports, au point vert.',
+   match:taxi?(taxi.affordable?'Tu as de quoi prendre le taxi. Passe par Transport si tu veux gagner du temps ; sinon suis l’itinéraire à pied.':'Le taxi est à '+taxi.price+' FCFA et tu n’as pas assez. Suis l’itinéraire à pied, je te garde une place.'):'On est à Omnisports. Cherche le repère vert et viens me parler.'
+  },
+  'Ma Flo':{
+   shift:'Je suis derrière le comptoir. Entre dans la boutique au point vert, je t’explique.',
+   delivery:choices.gasTransport==='taxi'?'Le trajet est pris sur mon enveloppe, pas sur tes dos. Jo t’attend au dépôt.':'Jo t’attend au dépôt. Garde mon enveloppe séparée de tes dos.',
+   'gas-return':'Ramène-moi la bouteille à la boutique, je suis près du réchaud.',
+   eat:'Les beignets-haricots sont prêts. Entends-toi avec ton ventre et ton porte-monnaie.',
+   ticket:'Si tu passes chez Armand, regarde bien ce qu’il te reste pour le trajet.',
+   match:'Va retrouver tes amis. On reparlera du micro après le match.'
+  },
+  'Tonton Jo':{
+   'gas-return':'On t’a remis la bouteille. Centre-la bien quand tu la portes et ramène-la chez ta tante.',
+   eat:'Je suis encore à la montée. Si tu veux garder la monnaie, la marche ne coûte rien.',
+   ticket:'Ne compte pas sur un taxi si tu dépenses toute ta monnaie au kiosque.',
+   match:'Les taxis pour Omnisports se trouvent dans Transport. Compare avec ton solde avant de monter.'
+  }
+ };
+ return Object.hasOwn(replies,name)?replies[name][radio.step]??null:null;
+}
 export function outingItem(radio){
  if(radio?.step==='delivery')return 'Enveloppe du gaz : 1 200 FCFA';
  if(radio?.step==='gas-return')return 'Bouteille de gaz';

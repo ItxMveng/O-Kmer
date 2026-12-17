@@ -3,7 +3,7 @@ import {episode,siteFor,reaction} from './radio-story.js';
 import {radioDirector} from './radio-director.js';
 import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborhood-comedy.js';
 import {WEDDING_TITLE,weddingObjective,weddingItem,weddingHint} from './wedding-story.js';
-import {OUTING_TITLE,outingObjective,outingItem} from './combi-outing.js';
+import {OUTING_TITLE,outingObjective,outingItem,outingPhoneHint} from './combi-outing.js';
 import {stories,destination,activeStory,resolveErrand,trailFor} from './city-stories.js';
 import {AUTO_QUALITY,createAutoQuality,renderPixelRatio} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
@@ -451,11 +451,15 @@ function phoneMenu(returnTarget=null){
  if(!playing||passengerTrip||photoActive())return;
  const list=combis(state.radio);
  const next=episode(state);
- const rides=next&&passengerAvailable()?rideOffers(sectorId,siteFor(next),state.money):[];
+ const routeRides=next?rideOffers(sectorId,siteFor(next),state.money):[];
+ const rides=passengerAvailable()?routeRides:[];
  dialog('TÉLÉPHONE','Les combis',list.length?'Un coup de fil, un indice. Le reste, c’est à toi de le jouer.':'Va d’abord parler à Ma Flo à la Poste centrale.',[
   ...list.slice().reverse().map(name=>['Appeler '+name,()=>{
-   const hint=state.radio?.format==='outing'?(outingObjective(state.radio.step)||weddingHint({...state.radio,format:'wedding'},name)):state.radio?.format==='wedding'?weddingHint(state.radio,name):combiHint(state.radio,name);
-   if(hint)dialog(name+' · au téléphone','Appel en cours',hint,[['Revenir au téléphone',()=>phoneMenu(returnTarget)],['Raccrocher']],returnTarget);
+   const hint=state.radio?.format==='outing'?(outingPhoneHint(state.radio,name,routeRides)||weddingHint({...state.radio,format:'wedding'},name)):state.radio?.format==='wedding'?weddingHint(state.radio,name):combiHint(state.radio,name);
+   if(hint)dialog(name+' · au téléphone','Appel en cours',hint,[
+    ...(state.radio?.format==='outing'&&state.radio.step==='match'&&rides.length?[['Voir les transports',()=>rideMenu(returnTarget)]]:[]),
+    ['Revenir au téléphone',()=>phoneMenu(returnTarget)],['Raccrocher']
+   ],returnTarget);
   }]),
   ...(rides.length?[['Trouver un taxi ou une moto',()=>rideMenu(returnTarget)]]:[]),
   ['Fermer']

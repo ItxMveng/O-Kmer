@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {begin,episode,siteFor,decide,sceneFor,motif,epilogue,reaction,tap} from '../dist/radio-story.js';
 import {radioDirector} from '../dist/radio-director.js';
+import {outingPhoneHint,outingPoints} from '../dist/combi-outing.js';
+import {combis,rideOffers} from '../dist/neighborhood-comedy.js';
 import {loadSectorState,storeSectorState} from '../dist/city-sectors.js';
 const ids=new Set(JSON.parse(readFileSync(new URL('../dist/data/sectors/index.json',import.meta.url))).sectors.map(s=>s.id));
 const fresh=()=>({money:2000,respect:0,completed:0,visited:[],sectorId:'poste-centrale'});
@@ -67,4 +69,20 @@ test('Les boutons mènent du prologue au final, même sans audio',()=>{
  assert.equal(episode(s).step,'patrick');
  finish(1);finish();finish();assert.equal(page.title,'Toutes les voix');
  director.journal();press();assert.equal(s.completed,1);
+});
+
+test('les appels de la sortie répondent à la mission, au repas et au vrai tarif du trajet',()=>{
+ for(const step of Object.keys(outingPoints)){
+  const r={format:'outing',step,choices:{}};
+  const hints=combis(r).map(name=>outingPhoneHint(r,name));
+  assert.ok(hints.every(Boolean));
+  assert.equal(new Set(hints).size,hints.length);
+ }
+ const r={format:'outing',step:'match',choices:{meal:'yes'}};
+ const offer=money=>rideOffers('poste-centrale','axe-ne-06',money);
+ assert.match(outingPhoneHint(r,'Patrick',offer(200)),/300 FCFA.*à pied/);
+ assert.match(outingPhoneHint(r,'Patrick',offer(300)),/de quoi prendre le taxi/);
+ assert.match(outingPhoneHint(r,'Patrick'),/repère vert/);
+ assert.notEqual(outingPhoneHint(r,'Junior'),outingPhoneHint({...r,choices:{meal:'no'}},'Junior'));
+ assert.equal(outingPhoneHint({...r,step:'counter'},'Junior'),null);
 });
