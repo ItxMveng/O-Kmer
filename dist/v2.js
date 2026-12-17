@@ -166,7 +166,13 @@ const bataFrames=new Map([
  ['vitrines',{x:-23,z:57,eye:2.4,targetX:9,targetZ:8,rise:3.3,fov:69,minAspect:1.28}],
  ['bouba',{x:125,z:-324,eye:2.25,targetX:135,targetZ:-426,rise:4.2,fov:61,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const jamotFrames=new Map([
+ ['vallee',{x:-8,z:237,eye:2.1,targetX:-15,targetZ:170,rise:3,fov:66,minAspect:1.28}],
+ ['regie',{x:7,z:-42,eye:2.35,targetX:25,targetZ:-133,rise:3.4,fov:62,minAspect:1.28}],
+ ['masque',{x:63,z:-273,eye:2.4,targetX:112,targetZ:-304,rise:5,fov:61,minAspect:1.28}],
+ ['jamot',{x:107,z:-420,eye:2.25,targetX:137,targetZ:-492,rise:3,fov:66,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;

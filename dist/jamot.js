@@ -1,0 +1,55 @@
+// A lightly sagging parasol with stitched panels and a scalloped skirt.
+// Build the geometry once per sector and tint each instance.
+import * as T from 'three';
+function canopy(){
+ const positions=[],colors=[];
+ const vertex=([x,y,z],c)=>{positions.push(x,y,z);colors.push(c,c,c);};
+ const step=Math.PI/24;
+ const point=(k,r,y)=>[Math.cos(k*step)*r,y,Math.sin(k*step)*r];
+ for(let k=0;k<48;k++){
+  const t=k+1,shade=k%4===0?.73:.97;
+  const edge=j=>point(j,1.52,2.14-.045*Math.sin(j%4*Math.PI/4));
+  const hem=j=>point(j,1.51,2.04-.105*Math.sin(j%4*Math.PI/4));
+  const inner=j=>point(j,.63,2.49);
+  const a=edge(k),b=edge(t),c=inner(k),d=inner(t);
+  for(const p of [[0,2.73,0],d,c,c,d,b,c,b,a,a,b,hem(k),hem(k),b,hem(t)])
+   vertex(p,p[1]<2.1?shade*.78:shade);
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+ return g;
+}
+export function addStalls(scene,world,stalls,solids,box){
+ if(!stalls.length)return;
+ const fabric=new T.MeshStandardMaterial({roughness:.94,side:T.DoubleSide,vertexColors:true});
+ const roofs=new T.InstancedMesh(canopy(),fabric,stalls.length);
+ const stock=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.78}),stalls.length*30);
+ const poles=new T.InstancedMesh(new T.CylinderGeometry(.026,.036,2.79,8),new T.MeshStandardMaterial({color:'#70645b'}),stalls.length);
+ const o=new T.Object3D();
+ stalls.forEach(({p:[x,z],angle,seed},i)=>{
+  const y=world.groundY(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
+  const at=(u,v)=>[x+cos*u+sin*v,z-sin*u+cos*v];
+  const part=(u,h,v,w,b,d,color)=>{
+   const [px,pz]=at(u,v);box(px,y+h,pz,w,b,d,angle,color);
+  };
+  o.position.set(x,y,z);o.scale.setScalar(1);o.rotation.set(0,angle,0);o.updateMatrix();
+  roofs.setMatrixAt(i,o.matrix);roofs.setColorAt(i,new T.Color(['#f2b52b','#bc4530','#216195','#e6d6ad','#398767'][seed%5]));
+  o.position.y+=1.36;o.updateMatrix();poles.setMatrixAt(i,o.matrix);
+  part(0,.82,0,1.94,.085,.88,'#84552f');
+  for(const s of [-1,1]){
+   for(const v of [-.32,.32])part(s*.79,.39,v,.082,.85,.073,'#63432c');
+   part(0,.53,s*.32,1.73,.085,.054,'#94623c');
+   part(0,.915,s*.42,1.94,.13,.04,'#b68453');
+   part(s*.94,.915,0,.045,.13,.81,'#b68453');
+  }
+  for(let j=0;j<30;j++){
+   const [px,pz]=at((j%10-4.5)*.177,(Math.floor(j/10)-1)*.223);
+   o.position.set(px,y+.949+.014*Math.sin(j),pz);o.scale.set(.088,.09,.102);o.rotation.y=j;o.updateMatrix();
+   stock.setMatrixAt(i*30+j,o.matrix);
+   stock.setColorAt(i*30+j,new T.Color(['#c44721','#dba231','#87a334','#dfa121'][(seed+Math.floor(j%10/4))%4]));
+  }
+  solids.push({a:at(-.68,0),b:at(.68,0),r:.45});
+ });
+ roofs.castShadow=true;stock.receiveShadow=true;scene.add(roofs,poles,stock);
+}

@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {bataWays,bataZ} from './bata.js';
+import {addStalls} from './jamot.js';
+import {bataWays,bataZ,jamotZ} from './bata.js';
 import {reproject} from './sector-stream.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 import {addPalms} from './poste-residence-court.js';
@@ -164,7 +165,7 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  const portals=[project(-44,105),project(-8,6)];
  const open=(p,d)=>safe(p,d)&&free(p,d+2.6)&&portals.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>15);
  const inside=p=>Math.max(...p.map(Math.abs))<638;
- plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
+ plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
  for(const r of world.roadSegments){
   // The slip road takes over the west pavement where the tunnel lanes split.
   if(r.id==='35811016'&&r.a[1]<tz+212)continue;
@@ -177,7 +178,11 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    const at=(s,d)=>[r.a[0]+(dx*s-side*dz*(r.width/2+d))/len,r.a[1]+(dz*s+side*dx*(r.width/2+d))/len];
    if(!inside(at(len/2,1)))continue;
    const bata=bataWays.has(r.id),localZ=bataZ(at(len/2,0)[1],origin);
-   if(bata&&localZ< -525)continue;
+   const north=jamotZ(at(len/2,0)[1],origin);
+   if(bata&&north< -517)continue;
+   const jamot=bata&&north<301;
+   const junction=jamot&&[185,-106,-462].some(z=>Math.abs(north-z)<58);
+   const leafy=jamot&&!junction&&(r.id==='35897068'||north>0&&north<124||north< -335);
    const grove=bata&&r.id==='1339509592'&&(localZ> -65&&localZ<135||localZ< -305&&localZ> -457);
    const trade=!grove&&at(len/2,0)[1]<tz-110;
    for(let s=0;s<len;s+=3){
@@ -187,7 +192,7 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
      if(world.roadSurfaceAt(...p)||world.blocked(...p,.12))return;
      faces.push([at(s,a),at(t,a),at(t,b)],[at(s,a),at(t,b),at(s,b)]);
     };
-    if(bata&&(localZ>245||Math.abs(localZ+210)<68)){
+    if(junction||bata&&(localZ>245||Math.abs(localZ+210)<68)){
      for(let k=s;k<t-.1;k+=1){
       const end=Math.min(t,k+1);
       const a=at(k,.18),b=at(end,.18);
@@ -197,6 +202,12 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
     }
     strip(0,3,plan.paved);
     strip(3,trade?10:8,trade?plan.paved:plan.lawn);
+    if(jamot){
+     strip(10,15,leafy?plan.lawn:plan.paved);
+     if(leafy&&t-s>2&&open(at((s+t)/2,11),.8)){
+      plan.beds.push({p:at((s+t)/2,11),a:Math.atan2(-dx,dz),i:plan.beds.length});
+     }
+    }
     if(!trade&&!circle&&t-s>1.8&&[s,(s+t)/2,t].every(k=>open(at(k,7.9),.48))){
      plan.fences.push({a:at(s,7.9),b:at(t,7.9),style:'school'});
     }
@@ -204,6 +215,22 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    for(let s=1;s<len-6;s+=26){
     const end=Math.min(len-1,s+23);
     if([s,(s+end)/2,end].every(k=>safe(at(k,1.8),.42)))plan.walks.push([at(s,1.8),at(end,1.8)]);
+   }
+   if(jamot){
+    // Keep an unobstructed strip along the kerb, check corners of each stall.
+    for(let s=6;s<len-3;s+=junction?22:38){
+     const d=junction?5.4:7.1,p=at(s,d);
+     if(!junction&&Math.abs(north)>92)continue;
+     if(!open(p,1.9)||!free(p,9))continue;
+     if(plan.stalls.some(({p:q})=>Math.hypot(p[0]-q[0],p[1]-q[1])<18))continue;
+     if(![-1.6,0,1.6].every(u=>[-1.5,1.5].every(v=>safe(at(s+u,d+v),.42))))continue;
+     plan.stalls.push({p,angle:-Math.atan2(dz,dx),seed:Math.abs(Math.round(jamotZ(p[1],origin)))});
+     occupied.push(p);
+    }
+    for(let s=4;s<len-2;s+=leafy?9.3:19.5){
+     const p=at(s,13+2*Math.cos(north+s));
+     if(open(p,2)&&free(p,6)){plan.trees.push(p);occupied.push(p);}
+    }
    }
    for(let s=3;s<len;s+=24){
     const p=at(s,3.25);
@@ -444,6 +471,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
   solids.push({a,b,r:.15});
  }
  addSquares(scene,world,plan,solids,box);
+ addStalls(scene,world,plan.stalls,solids,box);
  for(const {p:[x,z],angle,side,twin} of plan.lamps){
   const y=world.groundY(x,z);
   box(x,y+3.9,z,.105,7.8,.105,angle,steel);
@@ -463,7 +491,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
   mesh.receiveShadow=true;scene.add(mesh);
  }
  if(plan.palms.length)addPalms(scene,world,plan.palms);
- if(plan.trees.length)woodland(scene,world,plan.trees,leafSpray());
+ if(plan.trees.length)woodland(scene,world,plan.trees,leafSpray(),origin);
  for(const [x,z] of [...plan.trees,...plan.palms.map(p=>[p.x,p.z])])solids.push({a:[x,z],b:[x+.01,z],r:.23});
  const grid=new Map();
  for(const s of solids){

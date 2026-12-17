@@ -277,13 +277,13 @@ export function wardaSkyline(rows,world){
  batch.name='Warda · second plan';return batch;
 }
 
-export function woodland(scene,world,trees,spray){
+export function woodland(scene,world,trees,spray,origin){
  // Share two draw calls across the whole stand, including the branch forks.
  // The leaf cards cross at different angles. Bake diffuse shading into their
  // vertex colours so the back of a card never appears as a dark stripe.
  const leaves=new T.MeshBasicMaterial({map:spray,alphaTest:.39,side:T.DoubleSide});
  const foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaves,trees.length*15);
- const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8),new T.MeshStandardMaterial({roughness:1}),trees.length*7);
+ const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8),new T.MeshStandardMaterial({roughness:1}),trees.length*12);
  const o=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
  let stem=0,leaf=0;
  function fork(a,b,r,color){
@@ -291,9 +291,11 @@ export function woodland(scene,world,trees,spray){
   o.quaternion.setFromUnitVectors(up,dir.normalize());o.updateMatrix();
   trunks.setMatrixAt(stem,o.matrix);trunks.setColorAt(stem++,color);
  }
- trees.forEach(([x,z],i)=>{
-  const y=world.groundY(x,z),phase=i*2.39996,slim=i%4===1;
-  const h=(slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:2.16+.44*Math.cos(phase);
+ trees.forEach(([x,z],index)=>{
+  // Tie the silhouette to the location rather than the tile's insertion order.
+  const i=origin?Math.abs(Math.round((origin[1]-z/111320)*22000)+Math.round((origin[0]+x/111065)*22000)*31)%1009:index;
+  const y=world.groundY(x,z),phase=i*2.39996,slim=i%5===1,umbrella=i%5===3;
+  const h=(slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:umbrella?3.15:2.16+.44*Math.cos(phase);
   const bark=new T.Color('#655041').multiplyScalar(.86+.24*Math.cos(i));
   const root=new T.Vector3(x,y-.22,z);
   const top=new T.Vector3(x+.28*Math.sin(i),y+h,z+.26*Math.cos(i));
@@ -302,19 +304,24 @@ export function woodland(scene,world,trees,spray){
   for(let j=0;j<5;j++){
    const a=j*2.4+phase,r=spread*(.82+.22*Math.sin(i+j));
    const b=new T.Vector3(top.x+r*Math.cos(a),y+h*(slim?.4+.154*j:.87+.046*j),top.z+r*Math.sin(a));
-   fork(root.clone().lerp(top,slim?.24+.13*j:.48+.065*j),b,slim?.055:.107,bark);
+   const base=root.clone().lerp(top,slim?.24+.13*j:.48+.065*j);
+   if(umbrella)b.y=y+h+.28*Math.sin(a);
+   fork(base,b,slim?.055:.107,bark);
+   const tip=b.clone().add(new T.Vector3(-Math.sin(a),.78,Math.cos(a)).multiplyScalar(slim?.47:1.04));
+   fork(base.clone().lerp(b,.62),tip,slim?.029:.056,bark);
    for(let k=0;k<3;k++){
     const t=a+1.05*k,q=slim?2.45:4.7+.46*Math.sin(t);
     o.position.set(b.x+.32*Math.cos(t),b.y+.62+.36*Math.sin(t),b.z+.32*Math.sin(t));
     o.rotation.set(.44*Math.cos(t),t,.39*Math.sin(t),'YXZ');
-    o.scale.set(q,slim?4.7:4.22+.52*Math.cos(t),1);o.updateMatrix();
+    o.scale.set(umbrella?q*1.22:q,slim?4.7:umbrella?3.15:4.22+.52*Math.cos(t),1);o.updateMatrix();
     foliage.setMatrixAt(leaf,o.matrix);
     foliage.setColorAt(leaf++,tint.clone().multiplyScalar(.88+j*.18+.14*Math.sin(t)));
    }
   }
   fork(root.clone().lerp(top,.58),top.clone().add(new T.Vector3(.13,.74,.15)),.092,bark);
  });
- foliage.receiveShadow=true;trunks.castShadow=true;scene.add(foliage,trunks);
+ foliage.receiveShadow=true;trunks.castShadow=true;
+ foliage.castShadow=trees.length<125;scene.add(foliage,trunks);
 }
 
 // Coordinates relative to the northern hotel corner. These small blocks are

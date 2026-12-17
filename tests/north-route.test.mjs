@@ -254,7 +254,9 @@ test('Bata street fronts face the carriageways and retain their entrances',async
   assert.ok(!insidePolygon(p.x+p.nx*.1,p.z+p.nz*.1,b.points));
   sides[Number(p.nx>0)]++;
  }
- assert.equal(names.length,8);
+ // Four early Vallée storefronts also fall within the Bata tile.
+ assert.equal(names.length,12);
+ for(const title of ['Pharmacie La Concorde','Oscar Matelas','Les Fleurettes','Quincaillerie Générale de la Paix'])assert.ok(names.includes(title));
  assert.ok(sides.every(n=>n>10));
  assert.ok(names.includes('1st Trust')&&names.includes('Kia Motors')&&names.includes('MRS'));
 });
@@ -270,4 +272,37 @@ test('Bata verges leave mapped roads clear and trees use two shared batches',asy
  woodland({add:(...meshes)=>batches.push(...meshes)},{groundY:()=>0},plan.trees,null);
  assert.equal(batches.length,2);
  for(const mesh of batches)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+});
+
+test('Jamot has two-sided frontage, mapped signs and safe market stands',async()=>{
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {bataFronts}=await import('../dist/bata.js');
+ const {addStalls}=await import('../dist/jamot.js');
+ const {world,data}=local('axe-nord-05');
+ const plan=avenueLayout(world,read('sectors/axe-nord-05/landscape').areas,data.origin);
+ const front=bataFronts(world.roadSegments,data.origin);
+ const fronts=data.buildings.map(front).filter(f=>f?.jamot);
+ const names=fronts.map(f=>f.title).filter(Boolean);
+ assert.ok(fronts.length>=85&&names.length===11);
+ assert.ok(plan.stalls.length>=10&&plan.stalls.length<35);
+ const overlap=local('axe-nord-04');
+ const prev=bataFronts(overlap.world.roadSegments,overlap.data.origin);
+ const overlapNames=overlap.data.buildings.map(prev).map(f=>f?.title).filter(Boolean);
+ assert.ok(overlapNames.filter(title=>names.includes(title)).length>=4);
+ for(const name of ['Masque Hôtel','CAMTEL Jamot','Pharmacie La Concorde'])assert.ok(names.includes(name),name);
+ for(const dir of [-1,1]){
+  assert.ok(plan.stalls.some(v=>Math.sin(v.angle)*dir>0));
+  assert.ok(plan.parking.some(v=>v.dz*dir>0));
+ }
+ for(const {p:[x,z],angle} of plan.stalls){
+  for(const u of [-1,0,1])for(const v of [-.5,.5]){
+   const a=x+Math.cos(angle)*u+Math.sin(angle)*v,b=z-Math.sin(angle)*u+Math.cos(angle)*v;
+   assert.ok(!world.blocked(a,b)&&!world.roadSurfaceAt(a,b));
+  }
+ }
+ const meshes=[],solids=[];
+ addStalls({add:(...m)=>meshes.push(...m)},{groundY:()=>0},plan.stalls,solids,()=>{});
+ assert.equal(solids.length,plan.stalls.length);
+ assert.equal(meshes.length,3);
+ for(const mesh of meshes)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
 });

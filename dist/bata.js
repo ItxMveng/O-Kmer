@@ -2,10 +2,22 @@ import * as T from 'three';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
 // OSM carriageways are digitised in opposite directions, each outer kerb is on the right.
-export const bataWays=new Set(['678590687','35897066','1339509592']);
+export const bataWays=new Set(['678590687','35897066','1339509592','35897068']);
 const origin4=[11.521732,3.887163];
 export const bataZ=(z,origin)=>z+(origin4[1]-origin[1])*111320;
+export const jamotZ=(z,origin)=>z+(3.894565-origin[1])*111320;
 const shops=new Map([
+ ['218797809',['Pharmacie La Concorde','#147255']],
+ ['762838750',['Quincaillerie Générale de la Paix','#8e3523']],
+ ['762834735',['Les Fleurettes','#385e91']],
+ ['762834608',['Oscar Matelas','#1c5386']],
+ ['762193079',['Bill Beauty','#843853']],
+ ['192688672',['Oumbe','#bf5d23']],
+ ['192694969',['Centre de santé Tehak Helen','#2a755e']],
+ ['192696124',['Masque Hôtel','#874932']],
+ ['219466493',['Salle du Royaume','#76674e']],
+ ['192695673',['Printemps','#934224']],
+ ['192694066',['CAMTEL Jamot','#14629b']],
  ['410521891',['NIKI Nlongkak','#b63223']],
  ['583726272',['Kia Motors','#343739']],
  ['410521890',['1st Trust','#244973']],
@@ -78,7 +90,7 @@ export function bataFronts(roads,origin){
   for(let i=0;i<p.length-1;i++){
    const [ax,az]=p[i],[bx,bz]=p[i+1],x=(ax+bx)/2,z=(az+bz)/2;
    const nearby=grid.get(Math.floor(x/64)+','+Math.floor(z/64));
-   if(!nearby||bataZ(z,origin)>332||bataZ(z,origin)< -530)continue;
+   if(!nearby||bataZ(z,origin)>332||jamotZ(z,origin)< -517)continue;
    const len=Math.hypot(ax-bx,az-bz);if(len<3.6||len>65)continue;
    let nx=(az-bz)/len,nz=(bx-ax)/len;
    if(insidePolygon(x+nx*.12,z+nz*.12,p)){nx=-nx;nz=-nz;}
@@ -94,7 +106,8 @@ export function bataFronts(roads,origin){
   if(face<0)return null;
   const seed=Number(id)||0;
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
-  return {face,seed,glass,accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  const jamot=jamotZ(p[face][1],origin)<320;
+  return {face,seed,glass,jamot,hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
@@ -111,6 +124,16 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
  const [ex,ez]=at(w*(door+.5),0);
  b.entry={x:ex,z:ez,nx:nx*out,nz:nz*out};
  const top=Math.min(2.62,b.h-.47);
+ if(front.jamot){
+  // Rainwater downpipe and collars on the sheltered end of the shop.
+  const u=seed%2?.13:len-.13;
+  box(u,b.h/2,.085,b.h,.23,.095,m.concrete);
+  for(let y=.4;y<b.h;y+=2.6)box(u,y,.122,.075,.23,.135,m.window);
+  if(!sign&&seed%3===0)for(let k=0;k<Math.floor(len/.42);k++){
+   const t=(k+.5)*.42;
+   box(t,top+.15,.42,.29,1.35,.055,k%2?front.plaster:accent);
+  }
+ }
  box(len/2,.095,len,.19,.2,.53,m.concrete);
  for(let i=0;i<n;i++){
   const u=w*(i+.5),closed=!sign&&i!==door&&(seed+i)%3===0;
@@ -127,11 +150,24 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
   }
   for(let level=1;level*3+2.55<b.h;level++){
    const y=level*3+1.66;
+   if(front.hotel||front.jamot&&seed%5===1){
+    const cladding=i%2?front.plaster:accent;
+    pane(u,y-.13,w-.025,3,.026,cladding);
+    box(i*w+.05,y-.12,.1,3,.085,.14,cladding);
+   }
    pane(u,y,w*.72,1.65,.045,m.frame);
    pane(u,y,w*.68,1.48,.065,front.glass[(i+seed+level)%2]);
    for(const s of [-1,1])pane(u+s*w*.117,y,.061,1.5,.09,m.frame);
    box(u,y+.91,w*.81,.095,.34,.77,m.concrete);
-   if(seed%2===0){
+   if(front.jamot&&(front.hotel||(i+seed)%3===1)){
+    // Wall mounted condenser below the sill.
+    const v=y-1.10;
+    box(u,v,.85,.51,.245,.44,front.plaster);
+    pane(u-.09,v,.47,.397,.47,m.window);
+    for(let k=-2;k<=2;k++)pane(u-.09,v+k*.069,.47,.019,.485,m.concrete);
+    pane(u+.255,v+.08,.13,.06,.47,accent);
+   }
+   if(seed%2===0&&!front.hotel){
     box(u,y-1.22,w,.15,.46,1,m.concrete);
     box(u,y-.29,w,.06,.93,.06,accent);
     for(let k=0;k<9;k++)box(u+w*(k/9-.5),y-.74,.033,.91,.93,.038,m.window);
@@ -143,8 +179,10 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
  box(len/2,top+.16,len+.18,.27,1.27,.12,accent);
  if(sign){
   const sw=Math.min(len-.18,Math.max(4,front.title.length*.46));
-  box(len/2,top+.32,sw+.1,height+.06,1.29,.17,accent);
-  pane(len/2,top+.32,sw,height,1.39,sign);
+  const sy=front.hotel?b.h-.39:top+.32;
+  const depth=front.hotel?.21:1.29;
+  box(len/2,sy,sw+.1,height+.06,depth,.17,accent);
+  pane(len/2,sy,sw,height,depth+.1,sign);
  }
  box(len/2,b.h+.12,len+.12,.26,.08,.28,m.concrete);
 }
