@@ -282,8 +282,28 @@ export function woodland(scene,world,trees,spray,origin){
  // The leaf cards cross at different angles. Bake diffuse shading into their
  // vertex colours so the back of a card never appears as a dark stripe.
  const leaves=new T.MeshBasicMaterial({map:spray,alphaTest:.39,side:T.DoubleSide});
- const foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaves,trees.length*15);
- const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8),new T.MeshStandardMaterial({roughness:1}),trees.length*12);
+ // A curved leaf cluster softens the edge when seen obliquely.
+ const cluster=new T.PlaneGeometry(1,1,3,3),pos=cluster.attributes.position;
+ const colors=[];
+ for(let j=0;j<pos.count;j++){
+  const x=pos.getX(j),y=pos.getY(j);
+  pos.setZ(j,.24-1.3*x*x-.54*y*y);
+  const k=.78+.44*y-.18*x*x;
+  colors.push(k,k,k*.98);
+ }
+ cluster.setAttribute('color',new T.Float32BufferAttribute(colors,3));leaves.vertexColors=true;
+ const foliage=new T.InstancedMesh(cluster,leaves,trees.length*15);
+ const timber=new T.CylinderGeometry(.54,1,1,9,3),wood=timber.attributes.position;
+ const grain=[];
+ for(let j=0;j<wood.count;j++){
+  const a=Math.atan2(wood.getZ(j),wood.getX(j)),y=wood.getY(j);
+  const k=.93+.13*Math.cos(a*4)+.07*Math.sin(a*7+y);
+  const flare=(y<-.49?1.31:1)*(1+.064*Math.sin(a*5+y));
+  wood.setX(j,wood.getX(j)*flare);wood.setZ(j,wood.getZ(j)*flare);
+  grain.push(k,k,k);
+ }
+ timber.setAttribute('color',new T.Float32BufferAttribute(grain,3));timber.computeVertexNormals();
+ const trunks=new T.InstancedMesh(timber,new T.MeshStandardMaterial({roughness:1,vertexColors:true}),trees.length*12);
  const o=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
  let stem=0,leaf=0;
  function fork(a,b,r,color){
@@ -298,7 +318,7 @@ export function woodland(scene,world,trees,spray,origin){
   const h=(slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:umbrella?3.15:2.16+.44*Math.cos(phase);
   const bark=new T.Color('#655041').multiplyScalar(.86+.24*Math.cos(i));
   const root=new T.Vector3(x,y-.22,z);
-  const top=new T.Vector3(x+.28*Math.sin(i),y+h,z+.26*Math.cos(i));
+  const top=new T.Vector3(x+.48*Math.sin(i),y+h,z+.43*Math.cos(i));
   fork(root,top,slim?.144:.235,bark);
   const tint=new T.Color(['#57733a','#355934','#698347','#4c713a','#738541'][i%5]);
   for(let j=0;j<5;j++){

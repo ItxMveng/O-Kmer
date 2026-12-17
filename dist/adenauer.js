@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
 import {addStalls} from './jamot.js';
 import {bataWays,bataZ,jamotZ} from './bata.js';
 import {reproject} from './sector-stream.js';
@@ -149,7 +150,7 @@ export function courtsFor(areas){
 }
 // Both carriageways are mapped separately. Follow their outer edges only.
 const streets=new Map([
- ...Array.from(bataWays,id=>[id,[1]]),
+ ...Array.from(bataWays,id=>[id,twoWay.has(id)?[-1,1]:[1]]),
  ['1061207467',[-1,1]],['35811016',[1]],['715619294',[1]],['205632259',[1]],['713190325',[1]],
  ['191151536',[1]],['35985701',[1]],['205630917',[1]],['1334307330',[1]],['35897075',[1]]
 ]);
@@ -165,6 +166,8 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  const portals=[project(-44,105),project(-8,6)];
  const open=(p,d)=>safe(p,d)&&free(p,d+2.6)&&portals.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>15);
  const inside=p=>Math.max(...p.map(Math.abs))<638;
+ plan.coach=coachBay(world,origin);
+ if(plan.coach)for(let k=-6;k<=6;k+=2)occupied.push(plan.coach.at(0,k));
  plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
  for(const r of world.roadSegments){
   // The slip road takes over the west pavement where the tunnel lanes split.
@@ -179,10 +182,14 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    if(!inside(at(len/2,1)))continue;
    const bata=bataWays.has(r.id),localZ=bataZ(at(len/2,0)[1],origin);
    const north=jamotZ(at(len/2,0)[1],origin);
-   if(bata&&north< -517)continue;
+   const z6=tongoloZ(at(len/2,0)[1],origin);
+   if(bata&&(z6< -595||r.id==='35897068'&&z6<15))continue;
+   const tongolo=bata&&z6<287;
+   const wooded=tongolo&&(z6> -190&&z6< -65||z6< -352&&z6> -520&&side===1);
    const jamot=bata&&north<301;
-   const junction=jamot&&[185,-106,-462].some(z=>Math.abs(north-z)<58);
-   const leafy=jamot&&!junction&&(r.id==='35897068'||north>0&&north<124||north< -335);
+   const junction=tongolo?[180,25,-264,-560].some(z=>Math.abs(z6-z)<46):
+    jamot&&[185,-106,-462].some(z=>Math.abs(north-z)<58);
+   const leafy=tongolo?wooded:jamot&&!junction&&(r.id==='35897068'||north>0&&north<124||north< -335);
    const grove=bata&&r.id==='1339509592'&&(localZ> -65&&localZ<135||localZ< -305&&localZ> -457);
    const trade=!grove&&at(len/2,0)[1]<tz-110;
    for(let s=0;s<len;s+=3){
@@ -201,14 +208,17 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
      }
     }
     strip(0,3,plan.paved);
-    strip(3,trade?10:8,trade?plan.paved:plan.lawn);
+    if(tongolo){
+     strip(3,6.6,wooded?plan.lawn:plan.paved);
+     strip(6.6,10,leafy?plan.lawn:plan.paved);
+    }else strip(3,trade?10:8,trade?plan.paved:plan.lawn);
     if(jamot){
      strip(10,15,leafy?plan.lawn:plan.paved);
      if(leafy&&t-s>2&&open(at((s+t)/2,11),.8)){
       plan.beds.push({p:at((s+t)/2,11),a:Math.atan2(-dx,dz),i:plan.beds.length});
      }
     }
-    if(!trade&&!circle&&t-s>1.8&&[s,(s+t)/2,t].every(k=>open(at(k,7.9),.48))){
+    if((!trade&&!circle||wooded&&Math.floor(s/12)%3!==1)&&t-s>1.8&&[s,(s+t)/2,t].every(k=>open(at(k,7.9),.48))){
      plan.fences.push({a:at(s,7.9),b:at(t,7.9),style:'school'});
     }
    }
@@ -227,6 +237,10 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
      plan.stalls.push({p,angle:-Math.atan2(dz,dx),seed:Math.abs(Math.round(jamotZ(p[1],origin)))});
      occupied.push(p);
     }
+    if(wooded)for(let s=1;s<len;s+=6.7){
+     const p=at(s,20+3*Math.sin(z6+s));
+     if(open(p,2.1)&&free(p,5.7)){plan.trees.push(p);occupied.push(p);}
+    }
     for(let s=4;s<len-2;s+=leafy?9.3:19.5){
      const p=at(s,13+2*Math.cos(north+s));
      if(open(p,2)&&free(p,6)){plan.trees.push(p);occupied.push(p);}
@@ -244,10 +258,10 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    }
    for(let s=5;s<len;s+=9){
     const p=at(s,5.8);
-    if(trade&&!circle&&open(p,2.5)&&(bata?Math.floor(s/9)%2===1:Math.floor(s/9)%3!==1)){
+    if(trade&&!wooded&&!circle&&open(p,2.5)&&(bata?Math.floor(s/9)%2===1:Math.floor(s/9)%3!==1)){
      plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:plan.parking.length%3===0});occupied.push(p);
     }else if(open(p,.85)&&free(p,6)){
-     if(circle||trade&&(!bata||Math.floor(s/9)%3===1))plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.7+Math.sin(p[0]),crown:2,full:true});
+     if(circle||trade&&(!bata||Math.floor(s/9)%3===1||tongolo&&!wooded&&Math.floor(z6)%3===0))plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.7+Math.sin(p[0]),crown:2,full:true});
      else plan.trees.push(p);
      occupied.push(p);
     }
@@ -472,6 +486,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  }
  addSquares(scene,world,plan,solids,box);
  addStalls(scene,world,plan.stalls,solids,box);
+ addCoach(scene,world,plan.coach,solids);
  for(const {p:[x,z],angle,side,twin} of plan.lamps){
   const y=world.groundY(x,z);
   box(x,y+3.9,z,.105,7.8,.105,angle,steel);

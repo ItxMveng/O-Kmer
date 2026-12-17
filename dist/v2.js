@@ -12,6 +12,7 @@ import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
+import {joinTongolo} from './tongolo.js';
 import {clearJamotRoad} from './jamot.js';
 import {addAdenauer} from './adenauer.js';
 import {addWarda,wardaSkyline,fochBlocks,vergeFinish} from './warda.js';
@@ -173,7 +174,13 @@ const jamotFrames=new Map([
  ['masque',{x:84,z:-295,eye:3.1,targetX:112,targetZ:-304,rise:6,fov:57,minAspect:1.28}],
  ['jamot',{x:113,z:-435,eye:2.45,targetX:132,targetZ:-489,rise:3,fov:66,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const tongoloFrames=new Map([
+ ['mballa',{x:-79,z:228,eye:2.25,targetX:-48,targetZ:137,rise:3,fov:64,minAspect:1.28}],
+ ['rolis',{x:-31,z:78,eye:2.6,targetX:-43,targetZ:25,rise:3,fov:65,minAspect:1.28}],
+ ['agence',{x:81,z:-248,eye:2.2,targetX:98,targetZ:-273,rise:2.9,fov:63,minAspect:1.28}],
+ ['tongolo',{x:16,z:-505,eye:2.1,targetX:-8,targetZ:-573,rise:3,fov:64,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;
@@ -968,7 +975,7 @@ function preparePlaces(){
    background?realAssets():loadRealAssets({sector:sectorId,highResolutionHero:!startup.light&&requestedModel==='original',light:startup.light}),
    background||!startup.environment?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
-  const [geometry,landscapeSource,rawAltitude]=files;data=clearJamotRoad(geometry);landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
+  const [geometry,landscapeSource,rawAltitude]=files;data=joinTongolo(clearJamotRoad(geometry));landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
   if(/^axe-(ouest|so|ne|no|se)-/.test(sectorId)){
    westShops(data);
    neighborhoods.push(...localWestNames(data.places));

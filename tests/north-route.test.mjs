@@ -283,7 +283,7 @@ test('Jamot has two-sided frontage, mapped signs and safe market stands',async()
  data.buildings=clearJamotRoad(data).buildings;
  const plan=avenueLayout(world,read('sectors/axe-nord-05/landscape').areas,data.origin);
  const front=bataFronts(world.roadSegments,data.origin);
- const fronts=data.buildings.map(front).filter(f=>f?.jamot);
+ const fronts=data.buildings.map(front).filter(f=>f?.jamot&&!f.tongolo);
  const names=fronts.map(f=>f.title).filter(Boolean);
  assert.ok(fronts.length>=85&&names.length===11);
  assert.ok(plan.stalls.length>=10&&plan.stalls.length<35);
@@ -333,4 +333,41 @@ test('Jamot road and return lanes clear of building walls, including adjoining t
    }
   }
  }
+});
+
+test('Tongolo continuous route, coach and streetscape on both verges',async()=>{
+ const {joinTongolo,coachBay,addCoach,twoWay}=await import('../dist/tongolo.js');
+ const {bataFronts}=await import('../dist/bata.js');
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {data,world}=local('axe-nord-06');
+ const joined=joinTongolo(data);
+ assert.equal(joined.roads.length,data.roads.length+1);
+ assert.equal(joinTongolo(joined),joined);
+ const link=joined.roads.at(-1),[a,b]=link.points;
+ world.roadSegments.push({a,b,width:roadWidth(link.tags),id:link.id});
+ const front=bataFronts(world.roadSegments,data.origin);
+ const fronts=data.buildings.map(front).filter(f=>f?.tongolo);
+ const plan=avenueLayout(world,read('sectors/axe-nord-06/landscape').areas,data.origin);
+ const names=fronts.map(f=>f.title).filter(Boolean);
+ assert.ok(fronts.length>115);
+ assert.deepEqual(names.sort(),['General Express','Groupe scolaire bilingue Les Martinets','Le Rolis','Les Merveilles de Fololo','Pharmacie de Tongolo']);
+ for(const dir of [-1,1]){
+  assert.ok(plan.stalls.some(({p:[x,z]})=>z< -240&&dir*(x-(172+z*.3))>1));
+ }
+ const violations=new Set();
+ for(const r of world.roadSegments.filter(r=>twoWay.has(r.id))){
+  const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],l=Math.hypot(dx,dz);
+  const nearby=data.buildings.filter(b=>b.points.some(p=>segmentDistance(...p,r.a,r.b)<35));
+  for(let s=0;s<l;s+=.75)for(const d of [0,r.width/2-.2,.2-r.width/2]){
+   const x=r.a[0]+(s*dx-d*dz)/l,z=r.a[1]+(s*dz+d*dx)/l;
+   for(const b of nearby)if(insidePolygon(x,z,b.points))violations.add(b.id);
+  }
+ }
+ assert.deepEqual([...violations],[]);
+ assert.ok(plan.coach);
+ const objects=[],solids=[];
+ addCoach({add:o=>objects.push(o)},{groundY:()=>0},plan.coach,solids);
+ assert.ok(objects[0].children[0].geometry.attributes.position.array.every(Number.isFinite));
+ assert.equal(solids.length,1);
+ for(const p of [...plan.trees,...plan.stalls.map(s=>s.p)])assert.ok(!world.roadSurfaceAt(...p));
 });

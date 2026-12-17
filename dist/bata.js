@@ -1,12 +1,18 @@
 import * as T from 'three';
+import {tongoloWays,tongoloZ} from './tongolo.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
 // OSM carriageways are digitised in opposite directions, each outer kerb is on the right.
-export const bataWays=new Set(['678590687','35897066','1339509592','35897068']);
+export const bataWays=new Set([...tongoloWays,'678590687','35897066','1339509592','35897068']);
 const origin4=[11.521732,3.887163];
 export const bataZ=(z,origin)=>z+(origin4[1]-origin[1])*111320;
 export const jamotZ=(z,origin)=>z+(3.894565-origin[1])*111320;
 const shops=new Map([
+ ['192697038',['Groupe scolaire bilingue Les Martinets','#345077']],
+ ['763084837',['Le Rolis','#84473a']],
+ ['762197832',['General Express','#124185']],
+ ['762197855',['Les Merveilles de Fololo','#a04e2a']],
+ ['218797797',['Pharmacie de Tongolo','#137148']],
  ['218797809',['Pharmacie La Concorde','#147255']],
  ['762838750',['Quincaillerie Générale de la Paix','#8e3523']],
  ['762834735',['Les Fleurettes','#385e91']],
@@ -57,7 +63,8 @@ function glazing(variant){
  return new T.MeshBasicMaterial({map,side:T.DoubleSide});
 }
 export function bataFronts(roads,origin){
- const legs=roads.filter(r=>bataWays.has(r.id));
+ const legs=roads.filter(r=>bataWays.has(r.id)&&
+  (r.id!=='35897068'||tongoloZ((r.a[1]+r.b[1])/2,origin)>15));
  if(!legs.length)return ()=>null;
  // Spatial bins avoid testing every wall in the tile against the whole avenue.
  const grid=new Map();
@@ -86,11 +93,11 @@ export function bataFronts(roads,origin){
  return b=>{
   const id=String(b.id),shop=shops.get(id),p=b.points;
   if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
-  let best=Infinity,face=-1;
+  let best=Infinity,face=-1,setback=0;
   for(let i=0;i<p.length-1;i++){
    const [ax,az]=p[i],[bx,bz]=p[i+1],x=(ax+bx)/2,z=(az+bz)/2;
    const nearby=grid.get(Math.floor(x/64)+','+Math.floor(z/64));
-   if(!nearby||bataZ(z,origin)>332||jamotZ(z,origin)< -517)continue;
+   if(!nearby||bataZ(z,origin)>332||tongoloZ(z,origin)< -595)continue;
    const len=Math.hypot(ax-bx,az-bz);if(len<3.6||len>65)continue;
    let nx=(az-bz)/len,nz=(bx-ax)/len;
    if(insidePolygon(x+nx*.12,z+nz*.12,p)){nx=-nx;nz=-nz;}
@@ -100,14 +107,14 @@ export function bataFronts(roads,origin){
     const gain=d+r.width/2-segmentDistance(x+nx,z+nz,r.a,r.b);
     if(gain<.56)continue;
     const score=d-7*gain-.28*len;
-    if(score<best){best=score;face=i;}
+    if(score<best){best=score;face=i;setback=d;}
    }
   }
   if(face<0)return null;
   const seed=Number(id)||0;
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
   const jamot=jamotZ(p[face][1],origin)<320;
-  return {face,seed,glass,jamot,hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  return {face,seed,glass,jamot,setback,rose:paint('#d7a396'),tongolo:tongoloZ(p[face][1],origin)<288,pharmacy:id==='218797797',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
@@ -129,24 +136,45 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
   const u=seed%2?.13:len-.13;
   box(u,b.h/2,.085,b.h,.23,.095,m.concrete);
   for(let y=.4;y<b.h;y+=2.6)box(u,y,.122,.075,.23,.135,m.window);
-  if(!sign&&seed%3===0)for(let k=0;k<Math.floor(len/.42);k++){
+  if(!sign&&seed%3===0&&(!front.tongolo||seed%5>=2))for(let k=0;k<Math.floor(len/.42);k++){
    const t=(k+.5)*.42;
    box(t,top+.15,.42,.29,1.35,.055,k%2?front.plaster:accent);
   }
  }
  box(len/2,.095,len,.19,.2,.53,m.concrete);
  for(let i=0;i<n;i++){
-  const u=w*(i+.5),closed=!sign&&i!==door&&(seed+i)%3===0;
-  box(i*w+.09,top/2,.18,top,.11,.26,m.frame);
-  pane(u,top*.49,w-.28,top-.12,.04,m.frame);
-  pane(u,top*.49,w-.42,top-.26,.066,closed?m.shutter:front.glass[0]);
-  if(closed){
-   for(let j=1;j<12;j++)pane(u,top*j/12,w-.46,.024,.085,m.concrete);
+  const u=w*(i+.5);
+  const home=front.tongolo&&!sign&&seed%5<2;
+  if(home){
+   if(i===door){
+    box(u,1.14,1.42,2.28,.062,.1,m.frame);
+    pane(u,1.12,1.24,2.2,.122,accent);
+    for(const s of [-1,1])for(const y of [.57,1.57]){
+     pane(u+s*.28,y,.49,.79,.134,m.shutter);
+    }
+    box(u+.45,1.08,.06,.25,.165,.075,m.concrete);
+   }else{
+    const width=Math.min(1.95,w*.72);
+    pane(u,1.59,width+.22,1.5,.04,front.plaster);
+    pane(u,1.59,width,1.31,.064,front.glass[1]);
+    for(let k=-3;k<=3;k++)box(u+k*width/7,1.59,.034,1.4,.15,.035,m.window);
+    for(const y of [1.01,1.57,2.17])box(u,y,width+.07,.04,.16,.048,m.window);
+    box(u,.86,width+.26,.12,.17,.41,m.concrete);
+    for(const s of [-1,1])box(u+s*(width*.5+.2),1.6,.24,1.43,.092,.13,accent);
+   }
   }else{
-   for(const k of [-1,1])box(u+k*w*.17,top*.49,.052,top-.2,.096,.075,m.frame);
-   pane(u,top*.81,w-.36,.07,.131,m.frame);
-   if(i===door)box(u+.12,1.08,.04,.48,.16,.07,m.concrete);
-   else box(u,.29,w-.25,.43,.09,.22,accent);
+   const closed=!sign&&i!==door&&(seed+i)%3===0;
+   box(i*w+.09,top/2,.18,top,.11,.26,m.frame);
+   pane(u,top*.49,w-.28,top-.12,.04,m.frame);
+   pane(u,top*.49,w-.42,top-.26,.066,closed?m.shutter:front.glass[0]);
+   if(closed){
+    for(let j=1;j<12;j++)pane(u,top*j/12,w-.46,.024,.085,m.concrete);
+   }else{
+    for(const k of [-1,1])box(u+k*w*.17,top*.49,.052,top-.2,.096,.075,m.frame);
+    pane(u,top*.81,w-.36,.07,.131,m.frame);
+    if(i===door)box(u+.12,1.08,.04,.48,.16,.07,m.concrete);
+    else box(u,.29,w-.25,.43,.09,.22,accent);
+   }
   }
   for(let level=1;level*3+2.55<b.h;level++){
    const y=level*3+1.66;
@@ -173,6 +201,30 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
     for(let k=0;k<9;k++)box(u+w*(k/9-.5),y-.74,.033,.91,.93,.038,m.window);
    }else box(u,y-.84,w*.78,.125,.18,.41,m.frame);
   }
+ }
+ if(front.pharmacy){
+  const u=len-.57;
+  box(u,3.54,.085,1.73,.78,1.54,m.concrete);
+  for(const [w,h] of [[.36,1.24],[1.24,.36]])box(u,4.14,w,h,1.47,.16,accent);
+ }
+ if(front.tongolo&&!sign&&seed%5<2){
+  // Recessed residential porch. Leave the door and the pavement clear.
+  if(seed%2===0&&front.setback>5.5&&len>5&&len<18){
+   const paint=seed%4===0?front.rose:front.plaster;
+   box(len/2,.095,len,.19,.77,1.56,m.concrete);
+   box(len/2,2.77,len+.16,.17,.81,1.78,paint);
+   box(len/2,2.66,len+.16,.16,1.64,.1,m.frame);
+   for(let j=0;j<=n;j++){
+    const u=.13+(len-.26)*j/n;
+    box(u,1.42,.19,2.62,1.43,.2,paint);
+    box(u,.27,.25,.24,1.43,.26,m.frame);
+   }
+  }
+  // Projecting eaves, exposed rafters and a contrasting plinth.
+  box(len/2,.32,len,.32,.064,.14,accent);
+  box(len/2,b.h+.16,len+.36,.18,.36,1.17,m.shutter);
+  for(let u=.28;u<len;u+=1.36)box(u,b.h-.015,.108,.16,.42,.89,accent);
+  return;
  }
  const height=Math.min(.91,b.h-top+.13);
  box(len/2,top+.035,len+.18,.155,.64,1.35,m.concrete);
