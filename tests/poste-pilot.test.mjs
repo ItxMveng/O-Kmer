@@ -56,3 +56,16 @@ test('taxi encounter is unlocked by reaching the courtyard, never by skipping ah
  assert.equal(nextPilotStep('taxi','hail'),'done');
  assert.equal(nextPilotStep('done','hail'),'done');
 });
+
+test('the gas drop-off lies on a walkable path after entering Ma Flo’s shop',()=>{
+ const room=createPosteInterior(true),{x,z}=room.stations.find(s=>s.id==='gas-dropoff');
+ for(let i=0;i<=24;i++){
+  const t=i/24;
+  room.position.set(x*t,0,3.8+(z-3.8)*t);
+  assert.equal(room.blocked(room.position.x,room.position.z),false);
+ }
+ assert.equal(room.nearest()?.id,'gas-dropoff');
+ room.finishGasDropoff();
+ assert.equal(room.stations.some(s=>s.id==='gas-dropoff'),false);
+ room.dispose();
+});

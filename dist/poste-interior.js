@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // Fictional interior: boutique -> side passage -> open courtyard.
-export function createPosteInterior() {
+export function createPosteInterior(gasStage=false) {
   const scene = new T.Scene();
   scene.background = new T.Color('#b5c5ce');
   scene.add(new T.HemisphereLight('#fff1dc', '#84664f', 2));
@@ -49,15 +49,26 @@ export function createPosteInterior() {
     {id: 'counter', name: 'Parler au comptoir', x: -1.12, z: .65},
     {id: 'courtyard', name: 'Découvrir la cour', x: 1.7, z: -6.5}
   ];
+  if(gasStage){
+    box(3.57,.41,1.3,.55,.82,.87,'#75664f',true);
+    box(3.57,.85,1.3,.46,.075,.68,'#454648');
+    for(const z of [1.12,1.49])box(3.57,.899,z,.17,.025,.17,'#29292a');
+    stations.push({id:'gas-dropoff',name:'Déposer la bouteille',x:2.55,z:1.55});
+  }
   const halo = new T.TorusGeometry(.23, .028, 6, 24), green = new T.MeshBasicMaterial({color: '#5ac889'});
   for (const p of stations) {
     const mesh = new T.Mesh(halo, green);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(p.x, .035, p.z);
     scene.add(mesh);
+    p.marker=mesh;
   }
   const zones = [[-4,-2,4,5], [.55,-4.55,2.85,-1.85], [-3.2,-9.1,4,-4.3]];
   return {
+    finishGasDropoff(){
+      const i=stations.findIndex(s=>s.id==='gas-dropoff');
+      if(i>=0){scene.remove(stations[i].marker);stations.splice(i,1);}
+    },
     scene, kind: 'poste-shop', stations, position: new T.Vector3(0,0,3.8),
     blocked(x,z,r=.22) {
       return !zones.some(([left, top, right, bottom]) => x >= left && x <= right && z >= top && z <= bottom)

@@ -116,7 +116,7 @@ export function sceneFor(state){
 export function decide(state,sector,step,index,sequence=[]){
  const e=episode(state);
  if(!e||e.step!==step||siteFor(e)!==sector)return null;
- const scene=sceneFor(state),option=scene.options[index];
+ const scene=sceneFor(state),option=scene?.options[index];
  if(!option||!Number.isInteger(index))return null;
  if(step==='drums'&&(sequence.length!==motif.length||motif.some((n,i)=>n!==sequence[i])))return null;
  const [,next,key,value,pay=0]=option;

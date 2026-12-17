@@ -7,6 +7,7 @@ const stade={district:'Omnisports',tile:6,axis:'ne'};
 export const outingPoints={
  shift:[poste,'Tante Flo','shop',1,'Demander un coup de main'],
  delivery:[poste,'Jo','taxi',1,'Acheter la bouteille de gaz'],
+ 'gas-pickup':[poste,'Jo','taxi',1,'Récupérer la bouteille de gaz'],
  'gas-return':[poste,'Tante Flo','shop',1,'Rapporter le gaz à ta tante'],
  eat:[poste,'Tante Flo','shop',1,'Manger avant de partir'],
  ticket:[poste,'Armand',null,1,'Passer au kiosque de pronostics'],
@@ -21,7 +22,8 @@ export function outingObjective(step){
  switch(step){
  case 'shift':return 'Passe chez ta tante Flo à pied. Sa boutique est au repère vert, près de la Poste.';
  case 'delivery':return 'Achète le gaz à Jo près de la montée. L’argent du gaz est réservé à la bouteille.';
- case 'gas-return':return 'Rapporte la bouteille à ta tante. Si tu as marché, elle te laisse l’argent du taxi.';
+ case 'gas-pickup':return 'Approche-toi de la bouteille à côté de Jo et ramasse-la.';
+ case 'gas-return':return 'Rentre chez ta tante et dépose la bouteille au repère près du réchaud. Si tu as marché, elle te laisse les 300 FCFA.';
  case 'eat':return 'Mange chez ta tante ou garde ton argent pour le reste de la sortie.';
  case 'ticket':return 'Au repère vert, entre au kiosque et regarde le score en direct. Le pronostic est facultatif.';
  case 'match':return 'Rejoins Patrick à Omnisports pour regarder la fin du match.';
@@ -36,6 +38,7 @@ export function outingPhoneHint(radio,name,rides=[]){
   Junior:{
    shift:'Passe chez tante Flo d’abord. Moi je croyais qu’on allait juste regarder le match… Patrick est déjà en train de négocier nos places.',
    delivery:'Jo est près de la montée. Les 1 200 de ta tante, c’est pour le gaz. Ta sortie, c’est un autre calcul.',
+   'gas-pickup':'Jo t’a sorti la bouteille. Regarde près de lui, elle est au sol.',
    'gas-return':'Ramène la bouteille avant de penser au stade. Si tu as marché, les 300 sont à toi après le retour.',
    eat:'Mange si tu as faim. Si tu gardes la monnaie, moi j’ai des arachides. Enfin… il en reste.',
    ticket:'Armand a mis le match au kiosque. Prends une carte si ça t’amuse, mais ne dépense pas le trajet sans y penser.',
@@ -44,6 +47,7 @@ export function outingPhoneHint(radio,name,rides=[]){
   Patrick:{
    shift:'On se retrouve à Omnisports, pas au kiosque. Fais ton tour à la Poste, je t’attends près du repère vert.',
    delivery:'Règle d’abord l’histoire du gaz. Je te garde une place, pas besoin de courir encore.',
+   'gas-pickup':'Attrape la bouteille d’abord. Moi je garde ta place au stade.',
    'gas-return':'Quand la bouteille est chez tante Flo, dis-moi comment tu comptes venir. On est toujours à Omnisports.',
    eat:'Regarde ce qu’il te reste après le repas. À pied, tu ne paies rien, mais il faut partir plus tôt.',
    ticket:'Le ticket n’est pas obligatoire. Avec ou sans carte, je te retrouve à Omnisports, au point vert.',
@@ -52,12 +56,14 @@ export function outingPhoneHint(radio,name,rides=[]){
   'Ma Flo':{
    shift:'Je suis derrière le comptoir. Entre dans la boutique au point vert, je t’explique.',
    delivery:choices.gasTransport==='taxi'?'Le trajet est pris sur mon enveloppe, pas sur tes dos. Jo t’attend au dépôt.':'Jo t’attend au dépôt. Garde mon enveloppe séparée de tes dos.',
-   'gas-return':'Ramène-moi la bouteille à la boutique, je suis près du réchaud.',
+   'gas-pickup':'Prends la bouteille que Jo a posée dehors. Pas celle qui est encore dans son stock !',
+   'gas-return':'Dépose-la près du réchaud, à droite en entrant. Pas sur mon comptoir !',
    eat:'Les beignets-haricots sont prêts. Entends-toi avec ton ventre et ton porte-monnaie.',
    ticket:'Si tu passes chez Armand, regarde bien ce qu’il te reste pour le trajet.',
    match:'Va retrouver tes amis. On reparlera du micro après le match.'
   },
   'Tonton Jo':{
+   'gas-pickup':'Elle est au sol à côté de moi. Prends-la par la poignée, elle vient d’être remplie.',
    'gas-return':'On t’a remis la bouteille. Centre-la bien quand tu la portes et ramène-la chez ta tante.',
    eat:'Je suis encore à la montée. Si tu veux garder la monnaie, la marche ne coûte rien.',
    ticket:'Ne compte pas sur un taxi si tu dépenses toute ta monnaie au kiosque.',
@@ -80,12 +86,8 @@ export function outingScene(e,state){
   options:[['Marcher et économiser les 300 FCFA','delivery','gasTransport','walk'],['Prendre le taxi avec l’argent de la tante','delivery','gasTransport','taxi']]
  };
  case 'delivery':return {
-  lines:[['Jo','Une bouteille ? Oui, ta tante m’a appelé. Donne-moi les 1 200 de son enveloppe, garde le reste séparé. Prends-la par la poignée, elle vient d’être remplie.']],
-  options:[['Payer avec l’enveloppe et prendre la bouteille','gas-return','gas','bottle']]
- };
- case 'gas-return':return {
-  lines:[['Tante Flo',c.gasTransport==='walk'?'Tu as fait l’aller-retour à pied avec ça ? Pose-la là. Prends les 300 du taxi, c’est bien mérité.':'Merci. Pose-la près du réchaud. Les 300 ont payé le taxi, il ne reste rien dans l’enveloppe.']],
-  options:[['Déposer la bouteille','eat','gas','returned',c.gasTransport==='walk'?taxiEnvelope:0]]
+  lines:[['Jo','Ta tante m’a appelé, oui. Donne-moi les 1 200 de son enveloppe. Je t’ai posé la pleine à côté de moi.']],
+  options:[['Payer avec l’enveloppe','gas-pickup','gas','paid']]
  };
  case 'eat':return {
   lines:[['Tante Flo',money>=mealCost?'J’ai des beignets-haricots à 350. Tu veux manger ici avant de sortir ?':'J’ai des beignets-haricots à 350. Si tu veux garder tes dos, va retrouver les combis. Demande à Junior s’il a pris de quoi grignoter.']],
@@ -101,4 +103,25 @@ export function outingScene(e,state){
   options:[['Rentrer aider Ma Flo pour le mariage','counter','outing','wedding'],['Rester avec les combis et explorer librement','done','outing','free']]
  };
  }
+}
+
+// Physical pickup and drop-off are handled by world interactions, not dialogue choices.
+// The persisted step changes before the reward is saved, so neither action can replay.
+export function gasHandoff(state,sector,action){
+ const r=state.radio;
+ if(r?.format!=='outing'||r.paused||sector!=='poste-centrale')return null;
+ if(action==='pickup'&&r.step==='gas-pickup'&&r.choices.gas==='paid'){
+  r.choices.gas='bottle';
+  r.step='gas-return';
+  return {pay:0};
+ }
+ if(action==='dropoff'&&r.step==='gas-return'&&r.choices.gas==='bottle'){
+  const pay=r.choices.gasTransport==='walk'?taxiEnvelope:0;
+  r.choices.gas='returned';
+  r.step='eat';
+  state.money+=pay;
+  if(pay)state.respect++;
+  return {pay};
+ }
+ return null;
 }

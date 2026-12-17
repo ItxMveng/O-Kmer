@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {begin,episode,sceneFor,decide,siteFor,motif,epilogue} from '../dist/radio-story.js';
+import {gasHandoff} from '../dist/combi-outing.js';
 import {combis,combiHint,rideOffers,rideArrival} from '../dist/neighborhood-comedy.js';
 
 test('new comedy has two playable routes, a local opening, practical choices and a distinct ending',()=>{
@@ -79,16 +80,28 @@ test('wedding follows the same bag and microphone from start to finish on both r
 
 test('walking for Tante Flo keeps the gas envelope separate and pays only after delivery',()=>{
  for(const mode of [0,1]){
-  const state={money:200,respect:0,completed:0,life:{satiety:63}};
+  let state={money:200,respect:0,completed:0,life:{satiety:63}};
   assert.ok(begin(state,'outing'));
   assert.deepEqual(combis(state.radio).slice(0,2),['Junior','Patrick']);
   const answer=(i=0)=>{const e=episode(state);return decide(state,siteFor(e),e.step,i);};
   assert.ok(answer(mode));assert.equal(state.radio.step,'delivery');
   assert.equal(state.money,200);
   assert.ok(answer());assert.equal(state.money,200);
-  assert.equal(state.radio.step,'gas-return');
-  assert.ok(answer());assert.equal(state.money,mode===0?500:200);
-  assert.equal(decide(state,'poste-centrale','gas-return',0),null);
+  assert.equal(state.radio.step,'gas-pickup');
+  assert.equal(answer(),null);
+  assert.equal(gasHandoff(state,'poste-centrale','dropoff'),null);
+  assert.equal(gasHandoff(state,'axe-ne-06','pickup'),null);
+  state.radio.paused=true;assert.equal(gasHandoff(state,'poste-centrale','pickup'),null);state.radio.paused=false;
+  state=JSON.parse(JSON.stringify(state));
+  assert.ok(gasHandoff(state,'poste-centrale','pickup'));
+  assert.equal(state.radio.step,'gas-return');assert.equal(state.money,200);
+  assert.equal(gasHandoff(state,'poste-centrale','pickup'),null);
+  state=JSON.parse(JSON.stringify(state));
+  assert.equal(answer(),null);
+  assert.deepEqual(gasHandoff(state,'poste-centrale','dropoff'),{pay:mode===0?300:0});
+  assert.equal(state.money,mode===0?500:200);
+  state=JSON.parse(JSON.stringify(state));
+  assert.equal(gasHandoff(state,'poste-centrale','dropoff'),null);
   if(mode===0){
    assert.ok(answer());assert.equal(state.money,150);assert.equal(state.life.satiety,95);
    assert.ok(answer(1));assert.equal(state.money,0);assert.equal(state.radio.choices.card,'draw');
@@ -106,11 +119,19 @@ test('broke players can skip purchases, walk to friends and end in free explorat
  assert.ok(begin(state,'outing'));
  assert.ok(decide(state,'poste-centrale','shift',1));
  assert.ok(decide(state,'poste-centrale','delivery',0));
- assert.ok(decide(state,'poste-centrale','gas-return',0));
+ assert.ok(gasHandoff(state,'poste-centrale','pickup'));
+ assert.ok(gasHandoff(state,'poste-centrale','dropoff'));
  assert.ok(decide(state,'poste-centrale','eat',0));
  assert.ok(decide(state,'poste-centrale','ticket',0));
  assert.ok(decide(state,'axe-ne-06','match',1));
  assert.equal(state.money,0);
  assert.equal(state.radio.ending,'Au stade avec les combis');
  assert.match(epilogue(state.radio.choices,'outing'),/arachides/);
+});
+
+test('an existing save already holding the gas can still finish at the drop-off',()=>{
+ const state={money:200,respect:0,radio:{format:'outing',step:'gas-return',choices:{gas:'bottle',gasTransport:'walk'},paused:false}};
+ assert.deepEqual(gasHandoff(state,'poste-centrale','dropoff'),{pay:300});
+ assert.equal(state.money,500);
+ assert.equal(state.radio.step,'eat');
 });

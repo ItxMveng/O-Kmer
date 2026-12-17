@@ -3,7 +3,7 @@ import {episode,siteFor,reaction} from './radio-story.js';
 import {radioDirector} from './radio-director.js';
 import {COMEDY_TITLE,combis,combiHint,rideOffers,rideArrival} from './neighborhood-comedy.js';
 import {WEDDING_TITLE,weddingObjective,weddingItem,weddingHint} from './wedding-story.js';
-import {OUTING_TITLE,outingObjective,outingItem,outingPhoneHint} from './combi-outing.js';
+import {OUTING_TITLE,outingObjective,outingItem,outingPhoneHint,gasHandoff} from './combi-outing.js';
 import {stories,destination,activeStory,resolveErrand,trailFor} from './city-stories.js';
 import {AUTO_QUALITY,createAutoQuality,renderPixelRatio} from './auto-quality.js';
 import {addBoulevard,boulevardApron} from './boulevard-mai.js';
@@ -331,6 +331,32 @@ for(const [geo,y,mat] of [
 ]){
  const mesh=new T.Mesh(geo,mat);mesh.position.y=y;carriedBottle.add(mesh);
 }
+const depotBottle=carriedBottle.clone();
+depotBottle.name='Bouteille de gaz à récupérer';
+depotBottle.visible=false;
+scene.add(depotBottle);
+const outingAt=step=>state.radio?.format==='outing'&&!state.radio.paused&&state.radio.step===step;
+function depotPoint(lot){const a=lot.yaw||0;return {x:lot.x+Math.cos(a)*.9,z:lot.z-Math.sin(a)*.9};}
+function finishGasAction(action){
+ const result=gasHandoff(state,sectorId,action);
+ if(!result)return;
+ if(action==='dropoff'){
+  interior.finishGasDropoff();
+  setDeliveredBottle();
+ }
+ waypoint=null;
+ save();
+ toast(action==='pickup'?'Bouteille ramassée · rapporte-la près du réchaud chez Ma Flo.':
+  result.pay?'Ma Flo : « À pied avec tout ça ? Garde les 300 du taxi. » · +300 FCFA':
+  'Ma Flo : « Merci ! Pose-la près du réchaud. Les 300 ont payé le taxi. »');
+}
+function setDeliveredBottle(){
+ const bottle=carriedBottle.clone();
+ bottle.visible=true;
+ bottle.name='Bouteille de gaz déposée';
+ bottle.position.set(3.18,0,1.83);
+ interior.scene.add(bottle);
+}
 carriedBottle.position.set(.35,.03,.02);
 carriedBottle.visible=false;
 function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;avatarRoot.add(carriedBottle);scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
@@ -351,12 +377,15 @@ function leaveInterior(){
  interior.dispose();interior=null;
  if(interiorReturn){({yaw,pitch}=interiorReturn);interiorReturn=null;}
  document.body.classList.remove('insideLife');input.clear();
+ if(outingAt('gas-return'))hud();
 }
 function openInterior(kind){
  leaveInterior();
  if(kind==='poste-shop'){
   interiorReturn={yaw,pitch};
-  interior=createPosteInterior();
+  const gasAppliance=state.radio?.format==='outing'&&['gas-return','eat'].includes(episode(state)?.step);
+  interior=createPosteInterior(gasAppliance);
+  if(gasAppliance&&state.radio.choices.gas==='returned'){interior.finishGasDropoff();setDeliveredBottle();}
   if(realAssets()){
    const vendor=realPerson(12,{role:'woman',stationary:true},realAssets().person);
    const bounds=new T.Box3().setFromObject(vendor.g);
@@ -366,13 +395,16 @@ function openInterior(kind){
   }
  }else interior=createInterior(kind,career(state.life).furnished);
  document.body.classList.add('insideLife');yaw=0;pitch=0;input.clear();
+ if(outingAt('gas-return'))hud();
  toast('Déplace-toi vers les repères verts et appuie sur E.');
 }
 function moneyResult(r){if(r.ok){state.money=r.money;lifeCommit(r.reason||'Opération effectuée.');}else toast(r.reason||'Opération impossible.');}
 function housingMenu(){const l=state.life,c=career(l);dialog('LOGEMENT','Projet de vie',`Épargne logement : ${c.homeSavings} FCFA. Mobilier : ${c.furnished?'amélioré':'de base'}.`,[['Épargner 500 FCFA',()=>moneyResult(saveForHome(l,state.money))],['Retirer l’épargne',()=>moneyResult(withdrawHome(l,state.money))],['Acheter salon et tapis · 1 500 FCFA',()=>{const r=buyFurniture(l,state.money);moneyResult(r);if(r.ok&&interior){const pos=interior.position.clone();openInterior('home');interior.position.copy(pos);}}],['Continuer']]);}
 function interiorAction(station){if(!station)return;const l=state.life,id=station.id;if(id==='exit'){leaveInterior();toast('Retour dans le quartier.');return;}if(id==='record'){radio.talk();return;}if(interior.kind==='poste-shop'){
  if(episode(state)?.stop==='shop'){
-  if(id==='counter')radio.talk();else toast('Ma Flo t’attend au comptoir.');
+  if(episode(state).step==='gas-return'){
+   if(id==='gas-dropoff')finishGasAction('dropoff');else toast('Ma Flo : « Pose la bouteille au repère près du réchaud, à droite. »');
+  }else if(id==='counter')radio.talk();else toast('Ma Flo t’attend au comptoir.');
   return;
  }
  if(id==='courtyard'){advancePostePilot('courtyard');toast('Cour découverte. Ressors par la boutique.');}if(id==='counter')dialog('LA BOUTIQUIÈRE','Au comptoir','Bonjour ! Le taximan de la montée cherche quelqu’un pour un service. Tu peux aussi passer par la cour, au fond de la boutique.',[['Où est le chauffeur ?',()=>{advancePostePilot('courtyard');leaveInterior();toast('Suis le point vert vers le chauffeur.');}],['Je regarde seulement']]);return;}if(id==='housing'){housingMenu();return;}if(id==='lesson'){const q=schoolExercise(l);dialog('EN CLASSE','Exercice de calcul',q.question,[...q.choices.map(n=>[String(n),()=>{const r=finishLesson(l,n);if(r.ok)lifeCommit(r.reason);else toast(r.reason);}]),['Annuler']]);return;}dialog('MAISON FAMILIALE',station.name,'Effectuer cette activité ?', [['Confirmer',()=>{const before=l.day;if(homeAction(l,id)){if(l.day!==before)walkToday=0;if(id==='uniform'||id==='sleep')refreshAvatar();lifeCommit('Activité terminée.');}else toast('Activité indisponible : vérifie les objectifs et l’heure.');}],['Annuler']]);}
@@ -536,7 +568,7 @@ function finishCityStory(hub){
 }
 function talkPostePilot(){
  const e=episode(state);
- if(e?.stop){if(e.stop==='shop')openInterior('poste-shop');else radio.talk();return;}
+ if(e?.stop){if(e.stop==='shop')openInterior('poste-shop');else if(e.step==='gas-pickup')finishGasAction('pickup');else radio.talk();return;}
  if(postePilot.step==='shop'&&!activeStory(state)){openInterior('poste-shop');return;}
  offerCityStory();
 }
@@ -563,7 +595,7 @@ function hud(){
  const campaign=campaignTitle(state.radio?state.radio.format:'outing');
  $('radioJournal').textContent=state.radio?.ending?'Réécouter le final':(state.radio?'Carnet · ':'Commencer ')+campaign;
  const task=$('cityTask');
- task.textContent=state.active?.title||waypoint?.name||(story?(cityContact()?'Retrouve '+cityContact().person:cityTrail()?'→ '+story.district:'Retour à la Poste'):state.radio?.paused?'':PILOT_STEPS[postePilot?.step]?.name||'');
+ task.textContent=state.active?.title||waypoint?.name||(story?(cityContact()?(outingAt('gas-pickup')?'Ramasse la bouteille':outingAt('gas-return')?(interior?.kind==='poste-shop'?'Dépose-la près du réchaud':'Ramène la bouteille chez Ma Flo'):'Retrouve '+cityContact().person):cityTrail()?'→ '+story.district:'Retour à la Poste'):state.radio?.paused?'':PILOT_STEPS[postePilot?.step]?.name||'');
  task.hidden=!task.textContent;
  $('cancelErrand').hidden=!activeStory(state);
  const pilot=!story&&!state.radio?.paused&&!state.active&&!waypoint&&PILOT_STEPS[postePilot?.step];
@@ -1755,7 +1787,8 @@ function drawMap(canvas,full=false){
 }
 
 function updateNear(){
- const stop=pilotStop();posteNear=!!stop&&!driving&&Math.hypot(stop.x-position.x,stop.z-position.z)<3;
+ const stop=pilotStop(),pickup=stop&&outingAt('gas-pickup'),target=pickup?depotPoint(stop):stop;
+ posteNear=!!target&&!driving&&Math.hypot(target.x-position.x,target.z-position.z)<(pickup?1.8:3);
  near=null;
  for(const h of hubs){
   const d=Math.hypot(h.x-position.x,h.z-position.z);
@@ -1775,7 +1808,7 @@ function updateNear(){
  const contact=cityContact();
  if(contact&&!state.active&&!waypoint){
   $('distance').textContent=Math.round(Math.hypot(contact.x-position.x,contact.z-position.z))+' m';
-  if(!driving&&posteNear&&episode(state)&&!overlay)$('interaction').textContent=episode(state).stop==='shop'?'E / A · Entrer chez Ma Flo':episode(state).step==='delivery'?'E / A · Acheter le gaz':'E / A · Parler à Tonton Jo';
+  if(!driving&&posteNear&&episode(state)&&!overlay)$('interaction').textContent=episode(state).stop==='shop'?'E / A · Entrer chez Ma Flo':episode(state).step==='delivery'?'E / A · Acheter le gaz':episode(state).step==='gas-pickup'?'E / A · Ramasser la bouteille':'E / A · Parler à Tonton Jo';
   if(!driving&&near===contact&&!overlay)$('interaction').textContent='E / A · Parler à '+contact.person;
  }
  if(!overlay&&tunnelAt(sectorId,currentSector.origin,position)&&(!driving||Math.abs(driveSpeed)<.5)){
@@ -1873,6 +1906,11 @@ function frame(ms){
  if(!interior)ambience.animalSounds(residents?.fauna.animals,populationView,ambienceMode());
  sun.target.position.set(position.x,position.y,position.z);
  world.update(focus.x,focus.z,photoActive()?Math.max(range,520):range);streetLife?.update(focus.x,focus.z,range);
+ depotBottle.visible=!!(playing&&postePilot&&!interior&&outingAt('gas-pickup')&&!photoActive());
+ if(depotBottle.visible){
+  const {x,z}=depotPoint(postePilot.taxi);
+  depotBottle.position.set(x,world.surfaceY(x,z),z);
+ }
  if(postePilot){
   const stop=pilotStop();
   for(const key of ['shop','taxi'])postePilot[key].marker.visible=postePilot[key]===stop;
