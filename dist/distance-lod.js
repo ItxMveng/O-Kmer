@@ -58,12 +58,26 @@ export function bakeLodGeometry(source,matrix){
 }
 
 export function createDistanceLods(root){
- const entries=[];
+ const entries=[],glass=[],glassFallbacks=new Map();
  root.traverse(mesh=>{
   const variant=variants.get(mesh.geometry);
   if(variant)entries.push({mesh,high:mesh.geometry,...variant});
+  // A single visible transmissive window can make Three render all opaque
+  // objects a second time. At long range use simple tinted glass, preserving
+  // the exact original for nearby cars and every non-minimum/Photo frame.
+  const material=mesh.material;
+  if(!mesh.isMesh||!material?.transmission)return;
+  let vehicle=mesh;
+  while(vehicle&&vehicle!==root&&vehicle.userData.assetId!=='toyota_corolla_ke80')vehicle=vehicle.parent;
+  if(!vehicle||vehicle===root)return;
+  if(!glassFallbacks.has(material)){
+   const fallback=material.clone();
+   fallback.transmission=0;fallback.transparent=true;fallback.opacity=.38;fallback.depthWrite=false;
+   glassFallbacks.set(material,fallback);
+  }
+  glass.push({mesh,material,fallback:glassFallbacks.get(material)});
  });
- const center=new T.Vector3(),changed=[];
+ const center=new T.Vector3(),changed=[],changedGlass=[];
  function visible(mesh){
   for(let p=mesh;p;p=p.parent)if(!p.visible)return false;
   return true;
@@ -71,6 +85,10 @@ export function createDistanceLods(root){
  return {
   apply(camera,enabled){
    if(!enabled)return;
+   for(const e of glass){
+    if(!visible(e.mesh)||e.mesh.material!==e.material||e.mesh.getWorldPosition(center).distanceToSquared(camera.position)<=55*55)continue;
+    e.mesh.material=e.fallback;changedGlass.push(e);
+   }
    for(const e of entries){
     if(!visible(e.mesh))continue;
     e.mesh.updateWorldMatrix(true,false);
@@ -87,11 +105,15 @@ export function createDistanceLods(root){
   restore(){
    for(const {mesh,high} of changed)mesh.geometry=high;
    changed.length=0;
+   for(const {mesh,material} of changedGlass)mesh.material=material;
+   changedGlass.length=0;
   },
   dispose(){
    this.restore();
    for(const g of new Set(entries.filter(e=>e.owned).map(e=>e.low)))g.dispose();
    entries.length=0;
+   for(const material of glassFallbacks.values())material.dispose();
+   glassFallbacks.clear();glass.length=0;
   }
  };
 }

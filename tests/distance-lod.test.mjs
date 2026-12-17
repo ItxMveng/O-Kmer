@@ -64,3 +64,30 @@ test('vegetation index manifests are bounded and narrower than the source',()=>{
   }
  }
 });
+
+test('distant Corolla glass skips transmission only in the minimum render pass',()=>{
+ const root=new T.Group(),car=new T.Group(),other=new T.Group(),cam=new T.PerspectiveCamera();
+ car.userData.assetId='toyota_corolla_ke80';other.userData.assetId='another-model';
+ const material=new T.MeshPhysicalMaterial({transmission:1,transparent:true,opacity:.25,depthWrite:false});
+ const glass=new T.Mesh(sample(),material),unrelated=new T.Mesh(sample(),material),second=new T.Mesh(sample(),material);
+ car.add(glass,second);other.add(unrelated);root.add(car,other);
+ car.position.z=70;
+ const lod=createDistanceLods(root);
+ lod.apply(cam,false);assert.equal(glass.material,material);
+ cam.position.z=30;
+ lod.apply(cam,true);assert.equal(glass.material,material);
+ cam.position.z=0;
+ lod.apply(cam,true);
+ const fallback=glass.material;
+ assert.notEqual(fallback,material);
+ assert.equal(fallback.transmission,0);
+ assert.equal(fallback.transparent,true);
+ assert.equal(fallback.depthWrite,false);
+ assert.equal(second.material,fallback);
+ assert.equal(unrelated.material,material);
+ lod.restore();assert.equal(glass.material,material);
+ car.visible=false;lod.apply(cam,true);assert.equal(glass.material,material);
+ car.visible=true;lod.apply(cam,true);
+ let disposed=0;fallback.addEventListener('dispose',()=>disposed++);
+ lod.dispose();assert.equal(disposed,1);assert.equal(glass.material,material);
+});
