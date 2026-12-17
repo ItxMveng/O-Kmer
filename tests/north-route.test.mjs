@@ -279,6 +279,8 @@ test('Jamot has two-sided frontage, mapped signs and safe market stands',async()
  const {bataFronts}=await import('../dist/bata.js');
  const {addStalls}=await import('../dist/jamot.js');
  const {world,data}=local('axe-nord-05');
+ const {clearJamotRoad}=await import('../dist/jamot.js');
+ data.buildings=clearJamotRoad(data).buildings;
  const plan=avenueLayout(world,read('sectors/axe-nord-05/landscape').areas,data.origin);
  const front=bataFronts(world.roadSegments,data.origin);
  const fronts=data.buildings.map(front).filter(f=>f?.jamot);
@@ -305,4 +307,30 @@ test('Jamot has two-sided frontage, mapped signs and safe market stands',async()
  assert.equal(solids.length,plan.stalls.length);
  assert.equal(meshes.length,3);
  for(const mesh of meshes)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+});
+
+test('Jamot road and return lanes clear of building walls, including adjoining tiles',async()=>{
+ const {clearJamotRoad}=await import('../dist/jamot.js');
+ const {bataWays}=await import('../dist/bata.js');
+ for(const id of ['axe-nord-04','axe-nord-05','axe-nord-06']){
+  const {world,data}=local(id);
+  const original=JSON.stringify(data.buildings);
+  const fixed=clearJamotRoad(data);
+  assert.equal(JSON.stringify(data.buildings),original);
+  for(const b of fixed.buildings.filter(b=>['762834704','762838653','192690935'].includes(b.id))){
+   assert.deepEqual(b.points[0],b.points.at(-1));
+   for(const r of world.roadSegments.filter(r=>bataWays.has(r.id))){
+    for(const [x,z] of b.points)assert.ok(segmentDistance(x,z,r.a,r.b)>r.width/2+.5,id+' '+b.id);
+   }
+  }
+  if(id!=='axe-nord-05')continue;
+  for(const r of world.roadSegments.filter(r=>bataWays.has(r.id))){
+   const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],l=Math.hypot(dx,dz);
+   const nearby=fixed.buildings.filter(b=>b.points.some(p=>segmentDistance(...p,r.a,r.b)<35));
+   for(let s=0;s<l;s+=.75)for(const d of [0,r.width/2-.2,.2-r.width/2]){
+    const x=r.a[0]+(s*dx-d*dz)/l,z=r.a[1]+(s*dz+d*dx)/l;
+    assert.ok(!nearby.some(b=>insidePolygon(x,z,b.points)),r.id+' '+x+','+z);
+   }
+  }
+ }
 });

@@ -12,6 +12,7 @@ import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
+import {clearJamotRoad} from './jamot.js';
 import {addAdenauer} from './adenauer.js';
 import {addWarda,wardaSkyline,fochBlocks,vergeFinish} from './warda.js';
 import {playerPace,playerMotionTime,playerMotionSteps,stepWalkingPosition} from './player-motion.js';
@@ -169,8 +170,8 @@ const bataFrames=new Map([
 const jamotFrames=new Map([
  ['vallee',{x:-8,z:237,eye:2.1,targetX:-15,targetZ:170,rise:3,fov:66,minAspect:1.28}],
  ['regie',{x:7,z:-42,eye:2.35,targetX:25,targetZ:-133,rise:3.4,fov:62,minAspect:1.28}],
- ['masque',{x:63,z:-273,eye:2.4,targetX:112,targetZ:-304,rise:5,fov:61,minAspect:1.28}],
- ['jamot',{x:107,z:-420,eye:2.25,targetX:137,targetZ:-492,rise:3,fov:66,minAspect:1.28}]
+ ['masque',{x:84,z:-295,eye:3.1,targetX:112,targetZ:-304,rise:6,fov:57,minAspect:1.28}],
+ ['jamot',{x:113,z:-435,eye:2.45,targetX:132,targetZ:-489,rise:3,fov:66,minAspect:1.28}]
 ]);
 const towerView=(requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
@@ -967,7 +968,7 @@ function preparePlaces(){
    background?realAssets():loadRealAssets({sector:sectorId,highResolutionHero:!startup.light&&requestedModel==='original',light:startup.light}),
    background||!startup.environment?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
-  const [geometry,landscapeSource,rawAltitude]=files;data=geometry;landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
+  const [geometry,landscapeSource,rawAltitude]=files;data=clearJamotRoad(geometry);landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
   if(/^axe-(ouest|so|ne|no|se)-/.test(sectorId)){
    westShops(data);
    neighborhoods.push(...localWestNames(data.places));

@@ -1,6 +1,41 @@
 // A lightly sagging parasol with stitched panels and a scalloped skirt.
 // Build the geometry once per sector and tint each instance.
 import * as T from 'three';
+import {reproject} from './sector-stream.js';
+
+// Keep the surveyed data intact. Cut the three conflicting footprints at the
+// pavement line in sector 05 coordinates, identical in neighbouring sectors.
+const origin=[11.522929,3.894565];
+const setbacks=new Map([
+ ['192690935',[109.99,-426.43,121.23,-454.03,5.7]],
+ ['762834704',[-4.41,284.66,-8.49,243.74,5.7]],
+ ['762838653',[-13.31,344.47,-11.23,380.98,6.6]]
+]);
+export function clearJamotRoad(data){
+ if(!data.origin||!data.buildings.some(b=>setbacks.has(b.id)))return data;
+ const buildings=data.buildings.map(b=>{
+  if(!setbacks.has(b.id))return b;
+  const [x,z,u,v,d]=setbacks.get(b.id),len=Math.hypot(u-x,v-z);
+  const nx=(z-v)/len,nz=(u-x)/len;
+  const dist=p=>(p.x-x)*nx+(p.z-z)*nz-d;
+  const ring=b.points.slice(0,-1).map(([x,z])=>reproject({x,z},data.origin,origin));
+  const points=[];
+  function append(p){
+   const q=reproject(p,origin,data.origin);points.push([q.x,q.z]);
+  }
+  ring.forEach((p,i)=>{
+   const q=ring[(i+1)%ring.length],a=dist(p),c=dist(q);
+   if(a>=0)append(p);
+   if((a>=0)!==(c>=0)){
+    const t=a/(a-c);append({x:p.x+t*(q.x-p.x),z:p.z+t*(q.z-p.z)});
+   }
+  });
+  if(points.length<3)return b;
+  points.push(points[0]);return {...b,points};
+ });
+ return {...data,buildings};
+}
+
 function canopy(){
  const positions=[],colors=[];
  const vertex=([x,y,z],c)=>{positions.push(x,y,z);colors.push(c,c,c);};

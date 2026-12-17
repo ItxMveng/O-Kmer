@@ -189,3 +189,5 @@ Les vues Esri World Imagery consultées couvrent [Vallée Nlongkak](https://serv
 Les photos de [l’hôtel Clamantis](https://res.cloudinary.com/doyf6tnc2/image/upload/t_hotel_medium%2Cf_auto/hotel/WhatsApp_Image_2021-01-16_at_00.10.25_dv89dwa.jpg) et du [Yaahot](https://content.skyscnr.com/available/2126745933/2126745933_576x576.jpg) illustrent les équipements de façade, les contrastes d’enduit et les retraits des baies à Yaoundé. La hauteur du Masque Hôtel et ses couleurs sont estimées. Les emplacements des étals, la végétation et les associations entre points de commerce et façades voisines sont interprétés. Les images externes ne sont pas intégrées aux fichiers du jeu.
 
 Vues de contrôle avec `?sector=axe-nord-05&vue=vallee`, puis `regie`, `masque` ou `jamot` comme valeur du paramètre `vue`.
+
+Pour éviter les murs sur la chaussée, le jeu ajuste les contours 192690935, 762834704 et 762838653 à la limite du trottoir. Les données cartographiques sources sont conservées. Le même ajustement est appliqué aux secteurs voisins qui contiennent ces bâtiments.
