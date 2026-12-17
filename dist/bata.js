@@ -1,0 +1,121 @@
+import * as T from 'three';
+import {insidePolygon,segmentDistance} from './world-math.js';
+
+// OSM carriageways are digitised in opposite directions, each outer kerb is on the right.
+export const bataWays=new Set(['678590687','35897066','1339509592']);
+const origin4=[11.521732,3.887163];
+export const bataZ=(z,origin)=>z+(origin4[1]-origin[1])*111320;
+const shops=new Map([
+ ['410521891',['NIKI Nlongkak','#b63223']],
+ ['583726272',['Kia Motors','#343739']],
+ ['410521890',['1st Trust','#244973']],
+ ['193961644',['CPAC / CEMAC','#245857']],
+ ['193961319',['Parapharmacie des Nations','#28704e']],
+ ['410523813',['MRS','#1c5791']],
+ ['193961654',['Poste de police','#36577e']],
+ ['410525323',['Le BEST','#824234']]
+]);
+export function bataFronts(roads,origin){
+ const legs=roads.filter(r=>bataWays.has(r.id));
+ if(!legs.length)return ()=>null;
+ // Spatial bins avoid testing every wall in the tile against the whole avenue.
+ const grid=new Map();
+ for(const r of legs){
+  const [x,z]=r.a,[u,v]=r.b;
+  for(let i=Math.floor((Math.min(x,u)-65)/64);i<=Math.floor((Math.max(x,u)+65)/64);i++)
+   for(let j=Math.floor((Math.min(z,v)-65)/64);j<=Math.floor((Math.max(z,v)+65)/64);j++){
+    const key=i+','+j;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(r);
+   }
+ }
+ const paints=new Map();
+ function paint(color,title){
+  const key=title||color;
+  if(paints.has(key))return paints.get(key);
+  let map=null;
+  if(title&&typeof document!=='undefined'){
+   const c=document.createElement('canvas');c.width=1024;c.height=124;
+   const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1024,124);
+   ctx.font='bold 88px Arial';ctx.textAlign='center';ctx.fillStyle='#fffae9';
+   ctx.fillText(title,512,94,964);
+   map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+  }
+  const m=new T.MeshStandardMaterial({color:map?'white':color,map,roughness:.79});
+  paints.set(key,m);return m;
+ }
+ return b=>{
+  const id=String(b.id),shop=shops.get(id),p=b.points;
+  if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
+  let best=Infinity,face=-1;
+  for(let i=0;i<p.length-1;i++){
+   const [ax,az]=p[i],[bx,bz]=p[i+1],x=(ax+bx)/2,z=(az+bz)/2;
+   const nearby=grid.get(Math.floor(x/64)+','+Math.floor(z/64));
+   if(!nearby||bataZ(z,origin)>332||bataZ(z,origin)< -530)continue;
+   const len=Math.hypot(ax-bx,az-bz);if(len<3.6||len>65)continue;
+   let nx=(az-bz)/len,nz=(bx-ax)/len;
+   if(insidePolygon(x+nx*.12,z+nz*.12,p)){nx=-nx;nz=-nz;}
+   for(const r of nearby){
+    const d=segmentDistance(x,z,r.a,r.b)-r.width/2;
+    if(d<1.6||d>(shop?54:24))continue;
+    const gain=d+r.width/2-segmentDistance(x+nx,z+nz,r.a,r.b);
+    if(gain<.56)continue;
+    const score=d-7*gain-.28*len;
+    if(score<best){best=score;face=i;}
+   }
+  }
+  if(face<0)return null;
+  const seed=Number(id)||0;
+  const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
+  return {face,seed,accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+ };
+}
+
+export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
+ const {face,seed,accent,sign}=front,[x,z]=b.points[face],nx=Math.sin(angle),nz=Math.cos(angle);
+ const at=(u,d)=>[x+nz*u+nx*out*d,z-nx*u+nz*out*d];
+ const box=(u,y,w,h,d,depth,mat)=>{
+  const [a,c]=at(u,d);rect(w,h,depth,a,b.baseY+y,c,mat,angle);
+ };
+ const pane=(u,y,w,h,d,mat)=>{
+  const [a,c]=at(u,0);panel(w,h,a,b.baseY+y,c,mat,angle,nx,nz,out,d);
+ };
+ const n=Math.max(1,Math.round(len/3.65)),w=len/n,door=Math.floor(n/2);
+ const [ex,ez]=at(w*(door+.5),0);
+ b.entry={x:ex,z:ez,nx:nx*out,nz:nz*out};
+ const top=Math.min(2.62,b.h-.47);
+ box(len/2,.095,len,.19,.2,.53,m.concrete);
+ for(let i=0;i<n;i++){
+  const u=w*(i+.5),closed=!sign&&i!==door&&(seed+i)%3===0;
+  box(i*w+.09,top/2,.18,top,.11,.26,m.frame);
+  pane(u,top*.49,w-.28,top-.12,.04,m.frame);
+  pane(u,top*.49,w-.42,top-.26,.066,closed?m.shutter:m.window);
+  if(closed){
+   for(let j=1;j<12;j++)pane(u,top*j/12,w-.46,.024,.085,m.concrete);
+  }else{
+   for(const k of [-1,1])box(u+k*w*.17,top*.49,.052,top-.2,.096,.075,m.frame);
+   pane(u,top*.81,w-.36,.07,.131,m.frame);
+   if(i===door)box(u+.12,1.08,.04,.48,.16,.07,m.concrete);
+   else box(u,.29,w-.25,.43,.09,.22,accent);
+  }
+  for(let level=1;level*3+2.55<b.h;level++){
+   const y=level*3+1.66;
+   pane(u,y,w*.72,1.65,.045,m.frame);
+   pane(u,y,w*.68,1.48,.065,m.window);
+   for(const s of [-1,1])pane(u+s*w*.117,y,.061,1.5,.09,m.frame);
+   box(u,y+.91,w*.81,.095,.34,.77,m.concrete);
+   if(seed%2===0){
+    box(u,y-1.22,w,.15,.46,1,m.concrete);
+    box(u,y-.29,w,.06,.93,.06,accent);
+    for(let k=0;k<9;k++)box(u+w*(k/9-.5),y-.74,.033,.91,.93,.038,m.window);
+   }else box(u,y-.84,w*.78,.125,.18,.41,m.frame);
+  }
+ }
+ const height=Math.min(.91,b.h-top+.13);
+ box(len/2,top+.035,len+.18,.155,.64,1.35,m.concrete);
+ box(len/2,top+.16,len+.18,.27,1.27,.12,accent);
+ if(sign){
+  const sw=Math.min(len-.18,Math.max(4,front.title.length*.46));
+  box(len/2,top+.32,sw+.1,height+.06,1.29,.17,accent);
+  pane(len/2,top+.32,sw,height,1.39,sign);
+ }
+ box(len/2,b.h+.12,len+.12,.26,.08,.28,m.concrete);
+}

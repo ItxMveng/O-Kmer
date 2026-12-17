@@ -1,3 +1,4 @@
+import {bataFronts,bataFacade} from './bata.js';
 import {FacadeBuffer} from './facade-buffer.js';
 import {landmarkHeight,buildLandmark} from './diagonal-landmarks.js';
 import {melenCanopy,melenShop} from './west-road.js';
@@ -74,6 +75,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  const buildingRecords=[],buildingFootprints=[],stepEntries=[];
  const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id})));
  const roadNearEntrance=createRoadIndex(mappedRoads,80);
+ const streetFront=data.origin?bataFronts(mappedRoads,data.origin):()=>null;
  // A surface is clipped to the actual terrain triangles before applying height.
  function drapedGeometry(triangles,offset,scale=3){
   const positions=[],uv=[];
@@ -479,6 +481,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   const wallMat=office?materials.posteTile.wall:design?materials[design.wall]:landmark?materials.walls[landmark.wall%materials.walls.length]:(materials.weatheredWall&& !b.tags.shop&&!b.tags.amenity&&Math.abs(Number(b.id)||index)%9===0)?materials.weatheredWall:materials.walls[palette[Math.abs(Number(b.id)||index)%palette.length]%materials.walls.length];
   const roofMat=office?materials.posteTile.roof:design?materials[design.roof]:materials.roofs?.[(landmark?.roof??Math.abs(Number(b.id)||index))%materials.roofs.length]||materials.roof;
   const visual=options.posteCamtelPorch&&design?.kind==='camtel'?(camtelPorchPlan(building)?.core??p):p;
+  const bata=!tower&&!office&&!design?streetFront(b):null;
   for(let i=0;i<visual.length-1;i++){
    if(tower){
     building.visualStatus=tower.name;
@@ -489,6 +492,9 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    const len=Math.hypot(end[0]-a[0],end[1]-a[1]);if(len<2||len>90||(len<3.3&&i!==doorSide))continue;
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,visual)?-1:1;
+   if(bata?.face===i){
+    bataFacade(building,bata,{rect,panel,materials,angle,out,len});continue;
+   }
    if(design){
     for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){
      const t=m.along/len;
@@ -522,7 +528,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    for(let n=0;n<count;n++){
     const t=(n+.5)/count,x=a[0]+(end[0]-a[0])*t,z=a[1]+(end[1]-a[1])*t;
     for(let floor=0;floor<Math.max(1,Math.floor(h/3));floor++){
-     const door=floor===0&&i===doorSide&&n===Math.floor(count/2),wh=door?2.3:Math.min(h-.3,landmark?.windowHeight??[1.15,1.3,.85,1.05,1.4,1.15,.95][style]),ww=door?1.2:Math.min(len-.3,landmark?.windowWidth??[1.3,1.05,1.55,1.15,1.5,1.35,.9][style]),wy=baseY+(door?1.15:1.85+floor*3);
+     const door=!bata&&floor===0&&i===doorSide&&n===Math.floor(count/2),wh=door?2.3:Math.min(h-.3,landmark?.windowHeight??[1.15,1.3,.85,1.05,1.4,1.15,.95][style]),ww=door?1.2:Math.min(len-.3,landmark?.windowWidth??[1.3,1.05,1.55,1.15,1.5,1.35,.9][style]),wy=baseY+(door?1.15:1.85+floor*3);
      // The back faces of embedded window boxes were invisible but consumed most vertices.
      // Render outward-facing frame/glass panels and keep the physical sill.
      panel(ww+.18,wh+.18,x,wy,z,materials.frame,angle,nx0,nz0,out,.035);

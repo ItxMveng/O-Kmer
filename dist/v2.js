@@ -161,7 +161,12 @@ const nlongkakFrames=new Map([
  ['djoungolo',{x:-52,z:171,eye:2.5,targetX:-40,targetZ:90,rise:3,fov:53,minAspect:1.28}],
  ['ateba',{x:145,z:-147,eye:2.3,targetX:199,targetZ:-203,rise:4,fov:66,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const bataFrames=new Map([
+ ['bata',{x:59,z:-149,eye:2.2,targetX:86,targetZ:-227,rise:3,fov:64,minAspect:1.28}],
+ ['vitrines',{x:-23,z:57,eye:2.4,targetX:9,targetZ:8,rise:3.3,fov:69,minAspect:1.28}],
+ ['bouba',{x:125,z:-324,eye:2.25,targetX:135,targetZ:-426,rise:4.2,fov:61,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;

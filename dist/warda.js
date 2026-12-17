@@ -278,21 +278,41 @@ export function wardaSkyline(rows,world){
 }
 
 export function woodland(scene,world,trees,spray){
- const foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:spray,alphaTest:.26,emissive:0x192810,side:T.DoubleSide}),trees.length*10);
- const trunks=new T.InstancedMesh(new T.CylinderGeometry(.13,.28,1,7),new T.MeshStandardMaterial({color:'#695343'}),trees.length);
- const o=new T.Object3D();
+ // Share two draw calls across the whole stand, including the branch forks.
+ const leaves=new T.MeshLambertMaterial({map:spray,alphaTest:.42,emissive:0x101909,side:T.DoubleSide});
+ const foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaves,trees.length*15);
+ const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8),new T.MeshStandardMaterial({roughness:1}),trees.length*7);
+ const o=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
+ let stem=0,leaf=0;
+ function fork(a,b,r,color){
+  dir.subVectors(b,a);o.position.lerpVectors(a,b,.5);o.scale.set(r,dir.length(),r);
+  o.quaternion.setFromUnitVectors(up,dir.normalize());o.updateMatrix();
+  trunks.setMatrixAt(stem,o.matrix);trunks.setColorAt(stem++,color);
+ }
  trees.forEach(([x,z],i)=>{
-  const y=world.groundY(x,z),h=7.8+Math.sin(7*i)*2.1;
-  o.rotation.set(0,0,0);o.position.set(x,y+h*.5,z);o.scale.set(1,h,1);o.updateMatrix();trunks.setMatrixAt(i,o.matrix);
-  for(let j=0;j<10;j++){
-   const a=j*2.39+i,r=j===0?0:1.9;
-   o.position.set(x+r*Math.cos(a),y+h+(j===0?1.7:Math.sin(a)),z+r*Math.sin(a));
-   o.scale.set(5.85+.67*Math.sin(a),5.2+.67*Math.cos(a),1);o.rotation.set(.7*Math.sin(a),a,a*.11,"YXZ");o.updateMatrix();
-   foliage.setMatrixAt(i*10+j,o.matrix);
-   foliage.setColorAt(i*10+j,new T.Color(['#64864a','#719f54','#47673b','#8eaf53','#4c7f38'][(i*3+j)%5]));
+  const y=world.groundY(x,z),phase=i*2.39996,slim=i%4===1;
+  const h=(slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:2.16+.44*Math.cos(phase);
+  const bark=new T.Color('#655041').multiplyScalar(.86+.24*Math.cos(i));
+  const root=new T.Vector3(x,y-.22,z);
+  const top=new T.Vector3(x+.28*Math.sin(i),y+h,z+.26*Math.cos(i));
+  fork(root,top,slim?.144:.235,bark);
+  const tint=new T.Color(['#57733a','#355934','#698347','#4c713a','#738541'][i%5]);
+  for(let j=0;j<5;j++){
+   const a=j*2.4+phase,r=spread*(.82+.22*Math.sin(i+j));
+   const b=new T.Vector3(top.x+r*Math.cos(a),y+h*(slim?.4+.154*j:.87+.046*j),top.z+r*Math.sin(a));
+   fork(root.clone().lerp(top,slim?.24+.13*j:.48+.065*j),b,slim?.055:.107,bark);
+   for(let k=0;k<3;k++){
+    const t=a+1.05*k,q=slim?2.45:4.7+.46*Math.sin(t);
+    o.position.set(b.x+.32*Math.cos(t),b.y+.62+.36*Math.sin(t),b.z+.32*Math.sin(t));
+    o.rotation.set(.44*Math.cos(t),t,.39*Math.sin(t),'YXZ');
+    o.scale.set(q,slim?4.7:4.22+.52*Math.cos(t),1);o.updateMatrix();
+    foliage.setMatrixAt(leaf,o.matrix);
+    foliage.setColorAt(leaf++,tint.clone().multiplyScalar(.75+j*.12+.09*Math.sin(t)));
+   }
   }
+  fork(root.clone().lerp(top,.58),top.clone().add(new T.Vector3(.13,.74,.15)),.092,bark);
  });
- foliage.receiveShadow=true;scene.add(foliage,trunks);
+ foliage.receiveShadow=true;trunks.castShadow=true;scene.add(foliage,trunks);
 }
 
 // Coordinates relative to the northern hotel corner. These small blocks are
@@ -397,13 +417,21 @@ export function leafSpray(){
  const c=canvas.getContext('2d');
  let seed=187;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- for(let i=0;i<95;i++){
-  const a=rand()*6.283,r=96*Math.sqrt(rand()),x=128+r*Math.cos(a),y=128+r*Math.sin(a);
-  for(let j=0;j<90;j++){
-   const k=rand()*6.283,d=rand()*29;
-   const shade=Math.round(234-y*.28+rand()*46);
-   c.fillStyle='rgb('+shade+','+shade+','+shade+')';
-   c.beginPath();c.ellipse(x+d*Math.cos(k),y+d*Math.sin(k),2+rand()*4,1+rand()*2,k,0,6.283);c.fill();
+ // Irregular sprays of narrow leaflets, with gaps for light between the tips.
+ for(let i=0;i<70;i++){
+  const a=rand()*Math.PI*2,r=85*Math.sqrt(rand())*(.87+.13*Math.cos(a*5));
+  const x=128+r*Math.cos(a),y=128+r*Math.sin(a),tone=172+rand()*55-y*.19;
+  for(let j=0;j<8;j++){
+   const theta=a+rand()*4-2,len=12+rand()*21;
+   const ex=x+len*Math.cos(theta),ey=y+len*Math.sin(theta);
+   c.strokeStyle='#696966';c.lineWidth=1.35;
+   c.beginPath();c.moveTo(x,y);c.lineTo(ex,ey);c.stroke();
+   for(let k=0;k<12;k++){
+    const t=(k+rand())/12,d=theta+(k%2?1:-1)*(.46+rand()*.63);
+    const v=Math.floor(tone+rand()*49);
+    c.fillStyle='rgb('+v+','+v+','+v+')';
+    c.beginPath();c.ellipse(x+(ex-x)*t+4*Math.cos(d),y+(ey-y)*t+4*Math.sin(d),4+rand()*4,1.3+rand()*1.8,d,0,Math.PI*2);c.fill();
+   }
   }
  }
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;return map;

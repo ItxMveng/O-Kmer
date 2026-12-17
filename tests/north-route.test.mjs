@@ -237,3 +237,37 @@ test('Djoungolo and Nlongkak keep tunnel approaches and garden paths open',async
   for(const car of [false,true])assert.ok(tunnelExit(portal,car,world,()=>false));
  }
 });
+
+test('Bata street fronts face the carriageways and retain their entrances',async()=>{
+ const {bataFronts,bataFacade}=await import('../dist/bata.js');
+ const {world,data}=local('axe-nord-04');
+ const front=bataFronts(world.roadSegments,data.origin),names=[],sides=[0,0];
+ for(const b of data.buildings){
+  const f=front(b);if(!f)continue;
+  if(f.title)names.push(f.title);
+  const a=b.points[f.face],e=b.points[f.face+1],angle=-Math.atan2(e[1]-a[1],e[0]-a[0]);
+  const nx=Math.sin(angle),nz=Math.cos(angle);
+  const out=insidePolygon((a[0]+e[0])/2+nx*.12,(a[1]+e[1])/2+nz*.12,b.points)?-1:1;
+  const check=(...args)=>assert.ok(args.every(v=>v!=null&&(typeof v!=='number'||Number.isFinite(v))));
+  bataFacade(Object.assign(b,{baseY:0,h:6.3}),f,{rect:check,panel:check,angle,out,len:Math.hypot(e[0]-a[0],e[1]-a[1]),materials:{frame:{},concrete:{},window:{},shutter:{}}});
+  const p=b.entry;
+  assert.ok(!insidePolygon(p.x+p.nx*.1,p.z+p.nz*.1,b.points));
+  sides[Number(p.nx>0)]++;
+ }
+ assert.equal(names.length,8);
+ assert.ok(sides.every(n=>n>10));
+ assert.ok(names.includes('1st Trust')&&names.includes('Kia Motors')&&names.includes('MRS'));
+});
+test('Bata verges leave mapped roads clear and trees use two shared batches',async()=>{
+ const {world,data}=local('axe-nord-04');
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {woodland}=await import('../dist/warda.js');
+ const plan=avenueLayout(world,read('sectors/axe-nord-04/landscape').areas,data.origin);
+ assert.ok(plan.parking.some(v=>v.dz>0)&&plan.parking.some(v=>v.dz<0));
+ assert.ok(plan.curbs.length>30&&plan.trees.length>10&&plan.parking.length>3);
+ for(const p of [...plan.trees,...plan.parking.map(v=>[v.x,v.z]),...plan.curbs.flatMap(v=>[v.a,v.b])])assert.ok(!world.roadSurfaceAt(...p));
+ const batches=[];
+ woodland({add:(...meshes)=>batches.push(...meshes)},{groundY:()=>0},plan.trees,null);
+ assert.equal(batches.length,2);
+ for(const mesh of batches)assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+});

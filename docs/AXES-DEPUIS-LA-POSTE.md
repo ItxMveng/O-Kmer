@@ -169,3 +169,13 @@ Les images Esri World Imagery ont guidé la répartition des arbres et des espac
 La [photo de Yaoundé publiée par Le Point](https://cloudfront-eu-central-1.images.arcpublishing.com/lepoint/7FIFJMLHC5JXPAFTPYVXMYU3XE.jpg) sert de référence générale pour les lampadaires doubles. Les visuels indexés pour [Nlongkak sur Mindtrip](https://mindtrip.ai/attraction/yaounde-centre-region/rond-point-nlongkak/at-Fjcsewig) divergent. Le bassin à anneaux est une interprétation provisoire. Signalétique, stationnement et couleurs de l’auvent sont estimés.
 
 Vues de contrôle accessibles avec `?sector=axe-nord-03&vue=djoungolo`, `?sector=axe-nord-03&vue=ateba` ou `?sector=axe-nord-03&vue=nlongkak`.
+
+## Après le rond-point de Nlongkak, par le carrefour Bata
+
+Le décor suit les voies 678590687, 1339509592 et 35897066 du relevé OpenStreetMap, du point 2,98 km au point 3,95 km du parcours nord. Les deux chaussées sont traitées dans leur sens de circulation. Les façades donnant sur la rue sont sélectionnées selon leur orientation et leur distance à la route. Le relevé du secteur 04 donne 105 façades candidates, dont huit avec un nom repris des points d’intérêt ou des bâtiments. Pour les points isolés, l’association à la façade voisine reste une hypothèse.
+
+La [photo d’Ariel Nathan Ada Mbita](https://unsplash.com/photos/a-busy-street-with-cars-and-people-xppHOgQBNwU) a guidé le choix des bordures alternées, des silhouettes végétales et des taxis. La [vue de rue avec la pharmacie Moto Georges](https://3.bp.blogspot.com/_k1kL5Jdrqu8/TS4BJ0jWYBI/AAAAAAAABL0/CEH63gk7RUs/s1600/P1120032.jpg) sert de comparaison pour les devantures à Yaoundé. Elle ne localise pas cette pharmacie à Bata.
+
+Vues Esri World Imagery consultées pour les retraits et la densité végétale sur [la remontée depuis Nlongkak](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128240/139461), [le côté ouest](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128239/139461), [l’approche de Bata](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128238/139462), [le carrefour](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128237/139462) et [la courbe suivante](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128236/139462). Dates d’acquisition inconnues. L’aspect actuel de chaque enseigne, les matériaux et la disposition précise des arbres restent à confirmer.
+
+Vues de contrôle avec `?sector=axe-nord-04&vue=vitrines`, `?sector=axe-nord-04&vue=bata` et `?sector=axe-nord-04&vue=bouba`.

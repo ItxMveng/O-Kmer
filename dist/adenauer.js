@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {bataWays,bataZ} from './bata.js';
 import {reproject} from './sector-stream.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 import {addPalms} from './poste-residence-court.js';
@@ -147,6 +148,7 @@ export function courtsFor(areas){
 }
 // Both carriageways are mapped separately. Follow their outer edges only.
 const streets=new Map([
+ ...Array.from(bataWays,id=>[id,[1]]),
  ['1061207467',[-1,1]],['35811016',[1]],['715619294',[1]],['205632259',[1]],['713190325',[1]],
  ['191151536',[1]],['35985701',[1]],['205630917',[1]],['1334307330',[1]],['35897075',[1]]
 ]);
@@ -162,7 +164,7 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  const portals=[project(-44,105),project(-8,6)];
  const open=(p,d)=>safe(p,d)&&free(p,d+2.6)&&portals.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>15);
  const inside=p=>Math.max(...p.map(Math.abs))<638;
- plan.islands=[];plan.beds=[];plan.signs=[];
+ plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
  for(const r of world.roadSegments){
   // The slip road takes over the west pavement where the tunnel lanes split.
   if(r.id==='35811016'&&r.a[1]<tz+212)continue;
@@ -174,7 +176,10 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
   for(const side of sides){
    const at=(s,d)=>[r.a[0]+(dx*s-side*dz*(r.width/2+d))/len,r.a[1]+(dz*s+side*dx*(r.width/2+d))/len];
    if(!inside(at(len/2,1)))continue;
-   const trade=at(len/2,0)[1]<tz-110;
+   const bata=bataWays.has(r.id),localZ=bataZ(at(len/2,0)[1],origin);
+   if(bata&&localZ< -525)continue;
+   const grove=bata&&r.id==='1339509592'&&(localZ> -65&&localZ<135||localZ< -305&&localZ> -457);
+   const trade=!grove&&at(len/2,0)[1]<tz-110;
    for(let s=0;s<len;s+=3){
     const t=Math.min(len,s+3);
     const strip=(a,b,faces)=>{
@@ -182,6 +187,14 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
      if(world.roadSurfaceAt(...p)||world.blocked(...p,.12))return;
      faces.push([at(s,a),at(t,a),at(t,b)],[at(s,a),at(t,b),at(s,b)]);
     };
+    if(bata&&(localZ>245||Math.abs(localZ+210)<68)){
+     for(let k=s;k<t-.1;k+=1){
+      const end=Math.min(t,k+1);
+      const a=at(k,.18),b=at(end,.18);
+      if([a,b].every(p=>!world.roadSurfaceAt(...p)&&!world.blocked(...p,.1)))
+       plan.curbs.push({a,b,red:Math.round(k)%2===0});
+     }
+    }
     strip(0,3,plan.paved);
     strip(3,trade?10:8,trade?plan.paved:plan.lawn);
     if(!trade&&!circle&&t-s>1.8&&[s,(s+t)/2,t].every(k=>open(at(k,7.9),.48))){
@@ -198,12 +211,16 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
      plan.lamps.push({p,angle:-Math.atan2(dz,dx),side,twin:true});occupied.push(p);
     }
    }
+   if(grove)for(let s=3;s<len;s+=8.7){
+    const p=at(s,12+2.8*Math.sin(s));
+    if(open(p,2.4)){plan.trees.push(p);occupied.push(p);}
+   }
    for(let s=5;s<len;s+=9){
     const p=at(s,5.8);
-    if(trade&&!circle&&open(p,2.5)&&Math.floor(s/9)%3!==1){
+    if(trade&&!circle&&open(p,2.5)&&(bata?Math.floor(s/9)%2===1:Math.floor(s/9)%3!==1)){
      plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:plan.parking.length%3===0});occupied.push(p);
     }else if(open(p,.85)&&free(p,6)){
-     if(circle||trade)plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.7+Math.sin(p[0]),crown:2,full:true});
+     if(circle||trade&&(!bata||Math.floor(s/9)%3===1))plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.7+Math.sin(p[0]),crown:2,full:true});
      else plan.trees.push(p);
      occupied.push(p);
     }
@@ -382,6 +399,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
   const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
   box(x,world.groundY(x,z)+y,z,Math.hypot(b[0]-a[0],b[1]-a[1]),h,d,-Math.atan2(b[1]-a[1],b[0]-a[0]),color);
  };
+ for(const {a,b,red} of plan.curbs)along(a,b,.145,.27,.078,red?'#ac412f':'#e9dfc9');
  for(const {at} of plan.courts){
   const quad=(faces,u,v,w,h)=>{
    const a=at(u,v),b=at(w,v),c=at(w,h),d=at(u,h);
@@ -462,7 +480,9 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
     if(grid.get(i+','+j)?.some(s=>segmentDistance(x,z,s.a,s.b)<r+s.r))return true;
   return false;
  };
- world.avenueParking=plan.parking.filter(p=>!world.blocked(p.x,p.z,2.45)).slice(0,20);
+ const bays=plan.parking.filter(p=>!world.blocked(p.x,p.z,2.45));
+ // Sample the complete sequence so both one-way streets receive parked vehicles.
+ world.avenueParking=bays.length<=20?bays:Array.from({length:20},(_,i)=>bays[Math.floor((i+.5)*bays.length/20)]);
  world.avenueWalks=plan.walks;
  return plan;
 }
