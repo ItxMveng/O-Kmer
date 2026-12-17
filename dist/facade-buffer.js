@@ -62,26 +62,6 @@ export class FacadeBuffer{
   }
   this.count+=36;
  }
- // Plane and box faces share two vertices per pair of triangles.
- // Keep each original normal and UV seam, preserving the exact winding.
- indexedGeometry(){
-  const g=new T.BufferGeometry(),n=this.count/6*4,idx=new (n<=65536?Uint16Array:Uint32Array)(this.count);
-  const position=new Float32Array(n*3),normal=new Float32Array(n*3),uv=new Float32Array(n*2);
-  for(let i=0,k=0;i<this.count;i+=6,k+=4){
-   for(let j=0;j<4;j++){
-    const source=i+(j===3?4:j),target=k+j,a=source*3,b=target*3;
-    position[b]=this.pos[a];position[b+1]=this.pos[a+1];position[b+2]=this.pos[a+2];
-    normal[b]=this.norm[a];normal[b+1]=this.norm[a+1];normal[b+2]=this.norm[a+2];
-    uv[target*2]=this.uv[source*2];uv[target*2+1]=this.uv[source*2+1];
-   }
-   idx[i]=k;idx[i+1]=k+1;idx[i+2]=k+2;idx[i+3]=k+1;idx[i+4]=k+3;idx[i+5]=k+2;
-  }
-  g.setAttribute('position',new T.BufferAttribute(position,3));
-  g.setAttribute('normal',new T.BufferAttribute(normal,3));
-  g.setAttribute('uv',new T.BufferAttribute(uv,2));
-  g.setIndex(new T.BufferAttribute(idx,1));
-  return g;
- }
  geometry(){
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(this.pos.subarray(0,this.count*3),3));
@@ -89,4 +69,32 @@ export class FacadeBuffer{
   g.setAttribute('uv',new T.BufferAttribute(this.uv.subarray(0,this.count*2),2));
   return g;
  }
+}
+
+// Each pair of coplanar triangles shares two vertices. Keep the original
+// winding, normals and UV seams while filling the final draw buffers once.
+export function packFacadeBuffers(parts){
+ const total=parts.reduce((sum,p)=>sum+p.count,0),count=total/6*4;
+ const packed=new Float32Array(count*8);
+ // 65535 is the WebGL primitive restart sentinel, not a usable Uint16 index.
+ const index=new (count>65535?Uint32Array:Uint16Array)(total);
+ let k=0,offset=0;
+ for(const {count:vertices,pos,norm,uv} of parts){
+  for(let i=0;i<vertices;i+=6,k+=4,offset+=6){
+   for(let j=0;j<4;j++){
+    const source=i+(j===3?4:j),a=source*3,b=(k+j)*8,c=source*2;
+    packed[b]=pos[a];packed[b+1]=pos[a+1];packed[b+2]=pos[a+2];
+    packed[b+3]=norm[a];packed[b+4]=norm[a+1];packed[b+5]=norm[a+2];
+    packed[b+6]=uv[c];packed[b+7]=uv[c+1];
+   }
+   index[offset]=k;index[offset+1]=k+1;index[offset+2]=k+2;
+   index[offset+3]=k+1;index[offset+4]=k+3;index[offset+5]=k+2;
+  }
+ }
+ const g=new T.BufferGeometry(),buf=new T.InterleavedBuffer(packed,8);
+ g.setAttribute('position',new T.InterleavedBufferAttribute(buf,3,0));
+ g.setAttribute('normal',new T.InterleavedBufferAttribute(buf,3,3));
+ g.setAttribute('uv',new T.InterleavedBufferAttribute(buf,2,6));
+ g.setIndex(new T.BufferAttribute(index,1));
+ return g;
 }
