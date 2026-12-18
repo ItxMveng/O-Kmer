@@ -1083,3 +1083,5 @@ body.postePhoto.inGame #crosshair,
 body.postePhoto.inGame #interaction,
 body.postePhoto.inGame #toast,
 body.postePhoto.inGame #status{visibility:hidden}
+#openingPhone:not([hidden]){border-color:#69dca6;color:#e3ffef;background:#19543d}
+#openingPhone:focus-visible{outline:2px solid #aaffcc;outline-offset:2px}

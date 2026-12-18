@@ -1,4 +1,4 @@
-import {OUTING_TITLE,openingMessages,outingObjective} from './combi-outing.js';
+import {OUTING_TITLE,openingMessages,outingObjective,openingPending,advanceOpening,combiVoice} from './combi-outing.js';
 import {WEDDING_TITLE,weddingPrologue,weddingObjective,weddingRecap,weddingItem} from './wedding-story.js';
 import {COMEDY_TITLE} from './neighborhood-comedy.js';
 import {episode,begin,sceneFor,decide,epilogue,keys,motif,tap,siteFor} from './radio-story.js';
@@ -41,18 +41,40 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
  function start(){
   const s=stateOf();
   if(!begin(s,format))return;
+  if(format==='outing')s.radio.opening='notification';
   save();
   if(format==='outing'){
-   show('MESSAGES · LES COMBIS',OUTING_TITLE,openingMessages.map(([name,line])=>name+' : '+line).join('\n'),[
-    ['Aller chez ma tante',()=>toast('Tante Flo t’attend au repère vert. Solde : '+s.money+' FCFA.')],
-    ['Je ferai ça plus tard',()=>{s.radio.paused=true;save();toast('Tu peux rouvrir le carnet à tout moment.');}]
-   ],'Poste centrale · Début de journée');return;
+   ambience.phoneSignal?.();
+   return;
   }
   show('Ma Flo · boutique de la Poste',titleOf(format),
    format==='wedding'?weddingPrologue:format==='comedy'?'Asso, petit service. Mon enceinte est chez Jo. Il l’a testée ce matin. Depuis, elle annonce ses dettes à tout le carrefour.':'Psst, asso ! Tu peux me donner un coup de main ? La radio veut passer le son de ma sœur et mon vieux lecteur vient de manger la bande…',
    [[format==='wedding'?'Aller à la boutique':'J’arrive, Ma Flo !',()=>toast('Entre dans la boutique au point vert, puis va au comptoir.')],
     ['Je vais d’abord faire mon tour',()=>{s.radio.paused=true;save();toast('Reprends l’histoire depuis le menu.');}]],'Prologue · Yaoundé');
   if(format==='comedy'){silence();play([0,2,1],.17);}
+ }
+ function opening(){
+  const s=stateOf(),r=s.radio;
+  if(!openingPending(r))return;
+  function go(from,to){if(!advanceOpening(r,from,to))return;save();if(to==='home')toast('Chez ta tante · suis le repère vert à pied.');else opening();}
+  const stage=r.opening,chapter='Poste centrale · Début de journée';
+  if(stage==='notification')show('NOTIFICATION','WhatsApp · Les combis','Junior : « Asso, tu es déjà à la Poste ? »',[
+   ['Ouvrir le groupe',()=>go(stage,'group')],['Ranger le téléphone']
+  ],chapter);
+  if(stage==='group')show('WHATSAPP','Les combis',openingMessages.map(([name,line])=>name+' : '+line).join('\n'),[
+   ['▶ Écouter le vocal de Junior',()=>go(stage,'voice')],['Ranger le téléphone']
+  ],chapter);
+  if(stage==='voice'){
+   show('VOCAL · JUNIOR','Les combis',combiVoice,[
+    ['▶ Réécouter',opening],['Ranger le téléphone',()=>{if(advanceOpening(r,stage,'call')){save();ambience.phoneSignal?.(true);}}]
+   ],chapter);
+   ambience.speak(combiVoice);
+  }
+  if(stage==='call')show('APPEL ENTRANT','Tante Flo','Ta tante t’appelle.',[['Décrocher',()=>{
+   show('Tante Flo · au téléphone','Passe à la maison','Tu es à la Poste ? Passe d’abord à la maison, je suis juste à côté. J’ai quelque chose à te demander. Et ne traverse pas en regardant ton téléphone !',[
+    ['J’arrive, tata',()=>go(stage,'home')],['Raccrocher']
+   ],chapter);
+  }],['Laisser sonner']],chapter);
  }
  function finalPage(){
   const r=stateOf().radio;
@@ -82,6 +104,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
    const next=episode(s);
    const detail=(result.pay?(result.pay>0?'+':'')+result.pay+' FCFA · ':'')+(result.respect?'Respect +'+result.respect+' · ':'');
    if(next.step==='drums'){talk();return;}
+   if(next.step==='ticket-live'){toast('Le match est terminé : 2–1. Retourne au guichet.');return;}
    const hint=next.step==='driver'?'Retrouve Jo à la montée':next.person+' · '+next.district;
    if(e.step==='drums'){
     show('Junior','Ça donne !',(s.radio.format==='wedding'||s.radio.format==='outing')?'Il marche ! Il ne manque que le long câble de Patrick. Direction Omnisports.':s.radio.format==='comedy'?'Voilà ! Sans les paroles, c’est juste un bidon. Reste à expliquer ça au stade. Direction Omnisports.':'Voilà le beat ! Patrick a promis de nous brancher sur les haut-parleurs du stade. On le retrouve à Omnisports.',[['On bouge !',()=>toast(detail+hint)]],chapter);
@@ -112,6 +135,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
   const s=stateOf(),r=s.radio;
   if(!r)return;
   if(r.ending){finalPage();return;}
+  if(openingPending(r)){opening();return;}
   const e=episode({...s,radio:{...r,paused:false}});
   if(!e)return;
   const opening=r.format==='outing'&&outingObjective(e.step);
@@ -128,5 +152,5 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
    }],['Fermer']
   ],titleOf(r.format));
  }
- return {start,talk,journal,silence};
+ return {start,talk,journal,silence,opening};
 }

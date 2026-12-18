@@ -40,3 +40,15 @@ test('world + commercial activities + residents + greenery share the production 
  console.log('Integration réelle OSM (GLB simulés):',JSON.stringify({shops:life.sites.length,poles:life.electricNodes.length,links:life.electricEdges.length,cars:res.cars.length,bikes:res.motorcycles.length,people:res.people.length,groves:plants.count}));
  }finally{GLTFLoader.prototype.loadAsync=old;globalThis.document=oldDocument;}
 });
+
+test('surveyed Poste skips synthetic commerce and its assets but retains electrical lines',async()=>{
+ const initial=[{id:'test',width:7,a:[-90,0],b:[160,0]}];
+ const world={roadSegments:initial,buildings:[],blocked:()=>false,roadSurfaceAt:(_x,z)=>Math.abs(z)<3.5,surfaceY:()=>0};
+ const mat=new T.MeshStandardMaterial(),scene=new T.Scene();
+ const shouldNotLoad={get then(){throw new Error('unneeded decor should not be fetched');}};
+ const life=await addStreetLife(scene,world,{roof:mat},[],[],{genericCommerce:false,detailAssets:shouldNotLoad});
+ assert.equal(life.count,0);
+ assert.deepEqual(life.sites,[]);
+ assert.ok(life.poles>1);
+ assert.ok(life.electricEdges.length>0);
+});

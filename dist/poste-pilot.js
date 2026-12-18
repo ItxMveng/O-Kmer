@@ -11,7 +11,7 @@ export const POSTE_PILOT = Object.freeze({
 
 const distance = (x, z, [tx, tz]) => Math.hypot(x - tx, z - tz);
 
-export function pilotRoadside(world, target, {roadId, avoid = [], blocked = () => false, maxDistance = 35} = {}) {
+export function pilotRoadside(world, target, {roadId, avoid = [], blocked = () => false, maxDistance = 35, pavement = false} = {}) {
   let best = null;
   let bestDistance = maxDistance;
   for (const r of world.roadSegments) {
@@ -22,12 +22,13 @@ export function pilotRoadside(world, target, {roadId, avoid = [], blocked = () =
     const count = Math.ceil(length / 3);
     for (let i = 0; i <= count; i++) {
       const t = i / count;
-      for (const side of [-1, 1]) for (const verge of [1.4, 2.4, 3.4]) {
+      for (const side of [-1, 1]) for (const verge of (pavement ? [.65,.95,1.2] : [1.4,2.4,3.4])) {
         const offset = (r.width / 2 + verge) * side;
         const x = r.a[0] + dx * t - dz / length * offset;
         const z = r.a[1] + dz * t + dx / length * offset;
         const d = distance(x, z, target);
         if (d >= bestDistance || avoid.some(p => Math.hypot(p.x - x, p.z - z) < 12)) continue;
+        if (pavement && !world.surfaceAt?.(x,z)?.sidewalk) continue;
         if (world.roadSurfaceAt(x, z) || world.blocked(x, z, .65) || blocked(x, z)) continue;
         best = {x, z, roadId: String(r.id)};
         bestDistance = d;
@@ -37,19 +38,26 @@ export function pilotRoadside(world, target, {roadId, avoid = [], blocked = () =
   return best;
 }
 
-export function posteSpawn(world) {
+export function posteSpawn(world,blocked) {
   const office = world.buildings.find(b => String(b.id) === POSTE_PILOT.postOffice);
   if (!office) return null;
   const x = (office.minX + office.maxX) / 2, z = (office.minZ + office.maxZ) / 2;
-  const point = pilotRoadside(world, [x - 5, z - 51], {roadId: POSTE_PILOT.roundabout});
-  return point && {...point, yaw: Math.atan2(point.x - x, point.z - z)};
+  const options={roadId:POSTE_PILOT.roundabout,blocked,maxDistance:70};
+  const paved={...options,pavement:true,maxDistance:27};
+  const front=[x-6,z-22];
+  const point=world.surfaceAt?['35811035','688531012','740596758'].map(roadId=>pilotRoadside(world,front,{...paved,roadId})).filter(Boolean)
+    .sort((a,b)=>distance(a.x,a.z,front)-distance(b.x,b.z,front))[0]??pilotRoadside(world,[x-5,z-51],{...options,pavement:true})??pilotRoadside(world,[x-5,z-51],options):pilotRoadside(world,[x-5,z-51],options);
+  return point && {...point, yaw: Math.atan2(point.x - x, point.z - z)+(world.surfaceAt?.(point.x,point.z)?.sidewalk?-.42:0)};
 }
 
 export function posteStops(world, spawn, blocked) {
   const shop = pilotRoadside(world, [-47, -58], {roadId: POSTE_PILOT.roundabout, avoid: [spawn], blocked});
   if (!shop) return null;
   const taxi = pilotRoadside(world, [44, -202], {roadId: POSTE_PILOT.vogt, avoid: [shop, spawn], blocked, maxDistance: 55});
-  return taxi && {shop, taxi};
+  if(!taxi)return null;
+  const kiosk=pilotRoadside(world,[-64,-95],{roadId:POSTE_PILOT.roundabout,avoid:[shop,spawn,taxi],blocked,maxDistance:70});
+  const pickup=pilotRoadside(world,[-12,-120],{roadId:POSTE_PILOT.roundabout,avoid:[shop,spawn,taxi,...(kiosk?[kiosk]:[])],blocked,maxDistance:90});
+  return {shop,taxi,kiosk,pickup};
 }
 
 export const PILOT_STEPS = Object.freeze({

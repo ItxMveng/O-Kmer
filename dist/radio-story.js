@@ -1,4 +1,4 @@
-import {outingPoints,outingScene} from './combi-outing.js';
+import {outingPoints,outingScene,openingPending} from './combi-outing.js';
 import {weddingScene,weddingTitles,weddingEpilogue} from './wedding-story.js';
 import {comedyScene,comedyTitles,comedyEpilogue} from './neighborhood-comedy.js';
 // Le son de la Poste. Only the scene key and decisions are persisted.
@@ -24,7 +24,7 @@ const points={
 };
 export function episode(state){
  const r=state.radio;
- if(!r||r.paused)return null;
+ if(!r||r.paused||openingPending(r))return null;
  const outing=r.format==='outing'&&Object.hasOwn(outingPoints,r.step);
  const src=outing?outingPoints:points;
  if(!Object.hasOwn(src,r.step))return null;

@@ -19,9 +19,9 @@ export function loadStreetDetails(){
 }
 
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
-export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false,detailAssets=null}={}){
+export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false,detailAssets=null,genericCommerce=true}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
- const templates=(await (detailAssets??loadStreetDetails())).map((asset,i)=>{
+ const templates=(genericCommerce?await (detailAssets??loadStreetDetails()):[]).map((asset,i)=>{
   if(!asset)return null;
   const o=asset.scene,b=new T.Box3().setFromObject(o),size=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3()),scale=(i===0?.85:i===1?2.45:.66)/(i===2?Math.max(size.x,size.y,size.z):size.y);
   o.scale.setScalar(scale);o.position.set(-c.x*scale,-b.min.y*scale,-c.z*scale);
@@ -95,12 +95,16 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   cylinder(root,.22,.18,.45,1.8,.225,.5,i%2?blue:green);
  }
 
+ // Leave the surveyed central square to its authored storefronts. Other
+ // districts still have their existing street economy.
+ let total=0;
+ if(genericCommerce){
  const ekounou=world.westRoute?.axis==='se'&&mappedPlaces.find(p=>p.id==='way-192866062');
  const biyem=world.westRoute?.axis==='so';
  const ivory=mat('#f3e7d0'),coral=mat('#da5045');
  const markets=commercialAxis?mappedPlaces.filter(p=>p.tags.amenity==='marketplace'||biyem&&/^(grand march. de biyem-assi|march. acacia)$/i.test(p.tags.name)||/mvog.mbi/i.test(p.tags.name)&&/march/i.test(p.tags.name)):[];
  const nearMarket=(x,z)=>markets.some(p=>Math.hypot(x-p.point[0],z-p.point[1])<135);
- const candidates=[];let total=0;
+ const candidates=[];
  for(const r of world.roadSegments){
   const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);if(len<(world.westRoute?7:14)||r.width<3||len>180)continue;
   const nx=dz/len,nz=-dx/len;
@@ -198,6 +202,8 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
   for(let k=0;k<6;k++)box(root,.025,2.1,.19,-w*.27+k*w*.108,1.05,.15,metal);
   const tag=building.tags,shopTypes={supermarket:'ALIMENTATION',convenience:'BOUTIQUE',bakery:'BOULANGERIE',hardware:'QUINCAILLERIE',clothes:'PRÊT-À-PORTER',hairdresser:'COIFFURE',computer:'INFORMATIQUE',mobile_phone:'TÉLÉPHONIE',restaurant:'RESTAURANT',fast_food:'RESTAURATION',cafe:'CAFÉ',bar:'BAR',bank:'BANQUE',pharmacy:'PHARMACIE'};const category=shopTypes[tag.shop]||shopTypes[tag.amenity]||'COMMERCE';const desc=[tag.name||category,tag.name?category:'QUARTIER LIBRE',titles[style][2]];if(tag.name)sign(root,...desc,2.55,Math.min(w*.8,3.2));
   box(root,.45,.65,.25,w*.42,1.6,.18,concrete);rod(root,[w*.45,.2,.2],[w*.45,2.8,.2],.018,metal);
+ }
+
  }
 
  let poleCount=0;

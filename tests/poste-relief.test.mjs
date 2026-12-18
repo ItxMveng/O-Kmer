@@ -26,12 +26,13 @@ test('context uses the Blue slogan and gates the stylized right-hand building to
  assert.equal(posteFacade('192838372',true,true).kind,'right-block');
  assert.ok(facadeModules('right-block',25,20.8).filter(p=>p.material==='rightBand').length>=6);
 });
-test('kiosks avoid pavement, mapped obstructions and mission locations',()=>{
- const world={blocked:()=>false,roadSurfaceAt:(x,z)=>Math.abs(z+111)<1.6,surfaceAt:()=>null};
- const reserve={x:-62,z:-111},plan=planPosteContext(world,[reserve]);
- assert.ok(plan.kiosks.length>=2&&plan.trees.length>=3);
- for(const p of plan.kiosks){
+test('the square no longer invents cabins, and context vegetation leaves the pavement open',()=>{
+ const world={blocked:()=>false,roadSurfaceAt:(x,z)=>Math.abs(z+23)<1.6,surfaceAt:()=>null};
+ const reserve={x:-218,z:-23},plan=planPosteContext(world,[reserve]);
+ assert.deepEqual(plan.kiosks,[]);
+ assert.ok(plan.trees.length>=3);
+ for(const p of plan.trees){
   assert.ok(Math.hypot(p.x-reserve.x,p.z-reserve.z)>=4);
-  for(const z of [-p.d/2,0,p.d/2])assert.equal(world.roadSurfaceAt(p.x,p.z+z),false);
+  assert.equal(world.roadSurfaceAt(p.x,p.z),false);
  }
 });

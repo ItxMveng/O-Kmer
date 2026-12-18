@@ -86,3 +86,36 @@ test('les appels de la sortie répondent à la mission, au repas et au vrai tari
  assert.notEqual(outingPhoneHint(r,'Junior'),outingPhoneHint({...r,choices:{meal:'no'}},'Junior'));
  assert.equal(outingPhoneHint({...r,step:'counter'},'Junior'),null);
 });
+
+test('the new arrival unlocks the house only after the group, vocal and call, across a reload', async()=>{
+ const {openingPending,advanceOpening}=await import('../dist/combi-outing.js');
+ const fresh={money:200,respect:0,completed:0};
+ assert.ok(begin(fresh,'outing'));
+ fresh.radio.opening='notification';
+ assert.equal(episode(fresh),null);
+ assert.ok(openingPending(fresh.radio));
+ assert.equal(advanceOpening(fresh.radio,'notification','home'),false);
+ assert.ok(advanceOpening(fresh.radio,'notification','group'));
+ assert.ok(advanceOpening(fresh.radio,'group','voice'));
+ const reloaded=JSON.parse(JSON.stringify(fresh));
+ assert.equal(decide(reloaded,'poste-centrale','shift',0),null);
+ assert.ok(advanceOpening(reloaded.radio,'voice','call'));
+ assert.equal(episode(reloaded),null);
+ assert.ok(advanceOpening(reloaded.radio,'call','home'));
+ assert.equal(episode(reloaded).step,'shift');
+ assert.equal(advanceOpening(reloaded.radio,'call','home'),false);
+});
+
+test('croissants are free and the optional fictional ticket pays exactly once',()=>{
+ const s={money:500,respect:0,completed:0,life:{satiety:40},radio:{format:'outing',step:'eat',opening:'home',choices:{},paused:false}};
+ assert.ok(decide(s,'poste-centrale','eat',0));assert.equal(s.money,500);
+ assert.ok(decide(s,'poste-centrale','ticket',0));assert.equal(s.money,350);
+ assert.equal(episode(s).step,'ticket-live');
+ assert.equal(decide(s,'axe-ne-06','ticket-live',0),null);
+ assert.ok(decide(s,'poste-centrale','ticket-live',0));assert.equal(s.money,850);
+ assert.equal(decide(s,'poste-centrale','ticket-live',0),null);
+ assert.equal(siteFor(episode(s)),'axe-ne-06');
+ const noTicket={money:0,respect:0,completed:0,radio:{format:'outing',step:'ticket',opening:'home',choices:{},paused:false}};
+ assert.ok(decide(noTicket,'poste-centrale','ticket',0));assert.equal(noTicket.money,0);
+ assert.equal(episode(noTicket).step,'match');
+});

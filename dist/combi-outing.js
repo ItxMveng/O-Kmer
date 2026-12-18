@@ -5,26 +5,34 @@ export const mealCost=350,cardCost=150,taxiEnvelope=300;
 const poste={district:'Poste centrale',tile:0,axis:null};
 const stade={district:'Omnisports',tile:6,axis:'ne'};
 export const outingPoints={
- shift:[poste,'Tante Flo','shop',1,'Demander un coup de main'],
+ shift:[poste,'Tante Flo','shop',1,'Passer chez tante Flo'],
  delivery:[poste,'Jo','taxi',1,'Acheter la bouteille de gaz'],
  'gas-pickup':[poste,'Jo','taxi',1,'Récupérer la bouteille de gaz'],
  'gas-return':[poste,'Tante Flo','shop',1,'Rapporter le gaz à ta tante'],
- eat:[poste,'Tante Flo','shop',1,'Manger avant de partir'],
+ eat:[poste,'Tante Flo','shop',1,'Prendre les croissants'],
  ticket:[poste,'Armand',null,1,'Passer au kiosque de pronostics'],
+ 'ticket-live':[poste,'Armand',null,1,'Regarder la fin du match'],
  match:[stade,'Patrick',null,2,'Retrouver les combis']
 };
+export const combiVoice='Massa, on se cale à Omnisports, devant le stade. La deuxième mi-temps a déjà commencé. Si le chauffeur te dit « je t’amène », demande d’abord où il va !';
+export function advanceOpening(r,from,to){
+ const edges={notification:'group',group:'voice',voice:'call',call:'home'};
+ if(r?.format!=='outing'||r.paused||r.step!=='shift'||r.opening!==from||edges[from]!==to)return false;
+ r.opening=to;return true;
+}
+export function openingPending(r){return r?.format==='outing'&&r.step==='shift'&&!r.paused&&['notification','group','voice','call'].includes(r.opening);}
 export const openingMessages=[
  ['Junior','Tu es déjà à la Poste ? On se retrouve à Omnisports pour le match.'],
- ['Patrick','Je garde une place. Pars maintenant si tu viens à pied.'],
- ['Toi','Je vais d’abord voir ma tante. Je n’ai pas encore mangé.']
+ ['Patrick','Il a dit « je garde une place ». Pour l’instant il garde surtout mes arachides.']
 ];
 export function outingObjective(step){
  switch(step){
- case 'shift':return 'Passe chez ta tante Flo à pied. Sa boutique est au repère vert, près de la Poste.';
+ case 'shift':return 'Passe chez ta tante Flo à pied. Sa porte est au repère vert, près de la Poste.';
  case 'delivery':return 'Achète le gaz à Jo près de la montée. L’argent du gaz est réservé à la bouteille.';
  case 'gas-pickup':return 'Approche-toi de la bouteille à côté de Jo et ramasse-la.';
  case 'gas-return':return 'Rentre chez ta tante et dépose la bouteille au repère près du réchaud. Si tu as marché, elle te laisse les 300 FCFA.';
  case 'eat':return 'Mange chez ta tante ou garde ton argent pour le reste de la sortie.';
+ case 'ticket-live':return 'Le match s’est terminé. Récupère le résultat auprès d’Armand au guichet.';
  case 'ticket':return 'Au repère vert, entre au kiosque et regarde le score en direct. Le pronostic est facultatif.';
  case 'match':return 'Rejoins Patrick à Omnisports pour regarder la fin du match.';
  default:return '';
@@ -54,10 +62,10 @@ export function outingPhoneHint(radio,name,rides=[]){
    match:taxi?(taxi.affordable?'Tu as de quoi prendre le taxi. Passe par Transport si tu veux gagner du temps ; sinon suis l’itinéraire à pied.':'Le taxi est à '+taxi.price+' FCFA et tu n’as pas assez. Suis l’itinéraire à pied, je te garde une place.'):'On est à Omnisports. Cherche le repère vert et viens me parler.'
   },
   'Ma Flo':{
-   shift:'Je suis derrière le comptoir. Entre dans la boutique au point vert, je t’explique.',
+   shift:'Je suis à la maison. Entre par la porte au point vert, je t’explique.',
    delivery:choices.gasTransport==='taxi'?'Le trajet est pris sur mon enveloppe, pas sur tes dos. Jo t’attend au dépôt.':'Jo t’attend au dépôt. Garde mon enveloppe séparée de tes dos.',
    'gas-pickup':'Prends la bouteille que Jo a posée dehors. Pas celle qui est encore dans son stock !',
-   'gas-return':'Dépose-la près du réchaud, à droite en entrant. Pas sur mon comptoir !',
+   'gas-return':'Dépose-la près du réchaud, à droite en entrant. Pas sur la table !',
    eat:'Les beignets-haricots sont prêts. Entends-toi avec ton ventre et ton porte-monnaie.',
    ticket:'Si tu passes chez Armand, regarde bien ce qu’il te reste pour le trajet.',
    match:'Va retrouver tes amis. On reparlera du micro après le match.'
@@ -89,16 +97,26 @@ export function outingScene(e,state){
   lines:[['Jo','Ta tante m’a appelé, oui. Donne-moi les 1 200 de son enveloppe. Je t’ai posé la pleine à côté de moi.']],
   options:[['Payer avec l’enveloppe','gas-pickup','gas','paid']]
  };
- case 'eat':return {
+ case 'eat':if(state.radio.opening==='home')return {
+  lines:[['Tante Flo','Attends ! Prends ces croissants avant de partir. Les combis vont dire que je t’ai laissé sortir le ventre vide.']],
+  options:[['Prendre les croissants','ticket','meal','yes'],['Non merci, tata','ticket','meal','no']]
+ };return {
   lines:[['Tante Flo',money>=mealCost?'J’ai des beignets-haricots à 350. Tu veux manger ici avant de sortir ?':'J’ai des beignets-haricots à 350. Si tu veux garder tes dos, va retrouver les combis. Demande à Junior s’il a pris de quoi grignoter.']],
   options:[...(money>=mealCost?[['Manger · 350 FCFA','ticket','meal','yes',-mealCost]]:[]),['Garder les dos pour la suite','ticket','meal','no']]
  };
- case 'ticket':return {
+ case 'ticket-live':return {
+  lines:[['Armand','But à la dernière minute ! Deux à un. Ta petite carte était juste. Tiens, voilà tes 500 FCFA du jeu.']],
+  options:[['Récupérer 500 FCFA du jeu','match','liveResult','claimed',500]]
+ };
+ case 'ticket':if(state.radio.opening==='home')return {
+  lines:[['Armand','Un partout. Junior dit que c’est fini, mais il dit ça chaque fois avant le but. Tu peux prendre le ticket de cette scène ou filer au stade.']],
+  options:[...(money>=cardCost?[['Ticket fictif : encore un but · 150 FCFA du jeu','ticket-live','card','goal',-cardCost]]:[]),['Rejoindre les combis sans ticket','match','card','no']]
+ };return {
   lines:[['Armand','Regarde l’écran : 1–1, 75e minute. Les combis prennent une petite carte pour noter leur pronostic. Tu peux choisir un dernier but, un nul, ou garder l’argent pour la route.']],
   options:[...(money>=cardCost?[['Ticket : encore un but · 150 FCFA du jeu','match','card','goal',-cardCost],['Ticket : le score reste à 1–1 · 150 FCFA du jeu','match','card','draw',-cardCost]]:[]),['Rejoindre les combis sans ticket','match','card','no']]
  };
  case 'match':return {
-  lines:[['Patrick',(c.card==='draw'?'On est encore à 1–1. Tu as mis nul ? Ne dis rien à Junior, il vient déjà de fêter un but hors-jeu. ':c.card==='goal'?'Tu as mis encore un but ? Regarde : ils ont déjà sorti le panneau du temps additionnel. ':'On te gardait une place, viens. ')+(c.meal==='yes'?'Ta tante a envoyé un message : maintenant que tu connais le dépôt, tu vas souvent y retourner.':'J’ai des arachides, prends avant que Junior finisse.')],
+  lines:[['Patrick',(c.card==='draw'?'On est encore à 1–1. Tu as mis nul ? Ne dis rien à Junior, il vient déjà de fêter un but hors-jeu. ':c.card==='goal'?(c.liveResult==='claimed'?'On a entendu le but depuis le stade. Junior a sauté et a renversé toutes les arachides. ':'Tu as mis encore un but ? Regarde : ils ont déjà sorti le panneau du temps additionnel. '):'On te gardait une place, viens. ')+(c.meal==='yes'?'Ta tante a envoyé un message : maintenant que tu connais le dépôt, tu vas souvent y retourner.':'J’ai des arachides, prends avant que Junior finisse.')],
    ['Junior','Après le match, ta tante cherche aussi un micro pour le mariage à la Poste. Tu peux rentrer l’aider ou rester avec nous.']],
   options:[['Rentrer aider Ma Flo pour le mariage','counter','outing','wedding'],['Rester avec les combis et explorer librement','done','outing','free']]
  };
