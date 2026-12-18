@@ -211,11 +211,11 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
     }
     strip(0,3,plan.paved);
     if(tongolo){
-     strip(3,6.6,wooded?plan.lawn:plan.paved);
-     strip(6.6,10,leafy?plan.lawn:plan.paved);
+     if(!market)strip(3,6.6,wooded?plan.lawn:plan.paved);
+     if(!market)strip(6.6,10,leafy?plan.lawn:plan.paved);
     }else strip(3,trade?10:8,trade?plan.paved:plan.lawn);
     if(jamot){
-     strip(10,15,leafy?plan.lawn:plan.paved);
+     if(!market)strip(10,15,leafy?plan.lawn:plan.paved);
      if(leafy&&t-s>2&&open(at((s+t)/2,11),.8)){
       plan.beds.push({p:at((s+t)/2,11),a:Math.atan2(-dx,dz),i:plan.beds.length});
      }
@@ -237,7 +237,8 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
      if(!open(p,1.9)||!free(p,market?4.7:9))continue;
      if(plan.stalls.some(({p:q})=>Math.hypot(p[0]-q[0],p[1]-q[1])<(market?5:18)))continue;
      if(![-1.6,0,1.6].every(u=>[-1.5,1.5].every(v=>safe(at(s+u,d+v),.42))))continue;
-     plan.stalls.push({p,market,angle:-Math.atan2(dz,dx),seed:Math.abs(Math.round(jamotZ(p[1],origin)))});
+     const seed=Math.abs(Math.round(jamotZ(p[1],origin)));
+     plan.stalls.push({p,market,angle:-Math.atan2(dz,dx),seed:market?(seed*7919)%1009:seed});
      occupied.push(p);
     }
     if(wooded)for(let s=1;s<len;s+=6.7){

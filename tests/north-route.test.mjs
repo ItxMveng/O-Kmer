@@ -395,7 +395,7 @@ test('Etoudi streetscape and coach',async()=>{
   assert.ok(plan.trees.some(([x,z])=>z< -196&&z> -380&&(x+27)*dir>8));
  }
  for(const {p} of plan.stalls)assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
- for(const [x,z] of [[0,-5],[-31,-294],[-15,-584]])assert.ok(!world.blocked(x,z));
+ for(const [x,z] of [[0,-5],[-31,-294],[-9,-537]])assert.ok(!world.blocked(x,z));
  const tile=sectorRoute(axis,'axe-nord-07',data.origin);
  const route=tile.points.filter(([x,z,m])=>m>=5725&&m<6650);
  assert.ok(route.length>10);

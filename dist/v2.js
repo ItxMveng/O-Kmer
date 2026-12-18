@@ -183,7 +183,7 @@ const tongoloFrames=new Map([
 const etoudiFrames=new Map([
  ['mezam',{x:0,z:-5,eye:2.3,targetX:10,targetZ:-25,rise:3,fov:66,minAspect:1.28}],
  ['virage',{x:-31,z:-294,eye:2.25,targetX:-29,targetZ:-372,rise:4,fov:60,minAspect:1.28}],
- ['etoudi',{x:-15,z:-584,eye:2.45,targetX:24,targetZ:-615,rise:3.4,fov:65,minAspect:1.28}]
+ ['etoudi',{x:-9,z:-537,eye:2.15,targetX:-32,targetZ:-584,rise:3.4,fov:65,minAspect:1.28}]
 ]);
 const towerView=(requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){

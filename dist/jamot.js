@@ -62,6 +62,7 @@ export function addStalls(scene,world,stalls,solids,box){
  const stock=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.78}),stalls.length*30);
  const poles=new T.InstancedMesh(new T.CylinderGeometry(.026,.036,2.79,8),new T.MeshStandardMaterial({color:'#70645b'}),stalls.length);
  const o=new T.Object3D();
+ let parasols=0;
  stalls.forEach(({p:[x,z],angle,seed,market},i)=>{
   const y=world.groundY(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
   const at=(u,v)=>[x+cos*u+sin*v,z-sin*u+cos*v];
@@ -74,8 +75,22 @@ export function addStalls(scene,world,stalls,solids,box){
    o.scale.set(radius,.94+.06*Math.cos(seed),radius);
    o.rotation.y+=seed*.36;
   }o.updateMatrix();
-  roofs.setMatrixAt(i,o.matrix);roofs.setColorAt(i,new T.Color(['#f2b52b','#bc4530','#216195','#e6d6ad','#398767'][seed%5]));
-  o.position.y+=1.36*o.scale.y;o.updateMatrix();poles.setMatrixAt(i,o.matrix);
+  // Some vendors shelter their stock under ribbed sheets on timber frames.
+  const kiosk=market&&seed%5<2;
+  if(kiosk){
+   const h=2.32+.08*(seed%4),tin=seed%2?'#84503a':'#777977';
+   for(const side of [-1,1]){
+    for(const v of [-.78,.78])part(1.13*side,h/2,v,.085,h,.085,'#69503a');
+    part(0,h-.08,side*.78,2.52,.13,.087,'#624331');
+    part(1.13*side,h-.18,0,.08,.114,1.96,'#805633');
+    for(let k=0;k<3;k++)part(side*.58,.15+k*.166,0,.79,.146,.66,k%2?'#bf7528':'#537051');
+   }
+   part(0,h,0,2.91,.055,2.18,tin);
+   for(let j=-7;j<=7;j++)part(.19*j,h+.04,0,.042,.044,2.18,tin);
+  }else{
+   roofs.setMatrixAt(parasols,o.matrix);roofs.setColorAt(parasols,new T.Color(['#f2b52b','#bc4530','#216195','#e6d6ad','#398767'][seed%5]));
+   o.position.y+=1.36*o.scale.y;o.updateMatrix();poles.setMatrixAt(parasols++,o.matrix);
+  }
   part(0,.82,0,1.94,.085,.88,'#84552f');
   for(const s of [-1,1]){
    for(const v of [-.32,.32])part(s*.79,.39,v,.082,.85,.073,'#63432c');
@@ -97,5 +112,6 @@ export function addStalls(scene,world,stalls,solids,box){
   }
   solids.push({a:at(-.68,0),b:at(.68,0),r:.45});
  });
+ roofs.count=poles.count=parasols;
  roofs.castShadow=true;stock.receiveShadow=true;scene.add(roofs,poles,stock);
 }
