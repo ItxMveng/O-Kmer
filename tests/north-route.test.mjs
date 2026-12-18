@@ -381,3 +381,25 @@ test('Tongolo street views are outside walls and the skyline uses the next secto
  for(const [id,h,ring] of rows)assert.ok(next.has(id)&&!current.has(id)&&h>0&&ring.every(([,z])=>z< -650));
  for(const [x,z] of [[-79,228],[-31,78],[90,-259],[5,-542]])assert.ok(!world.blocked(x,z),x+','+z);
 });
+test('Etoudi streetscape and coach',async()=>{
+ const {bataFronts}=await import('../dist/bata.js');
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {data,world}=local('axe-nord-07');
+ const fronts=data.buildings.map(bataFronts(world.roadSegments,data.origin)).filter(f=>f?.etoudi);
+ const plan=avenueLayout(world,read('sectors/axe-nord-07/landscape').areas,data.origin);
+ assert.ok(fronts.length>=130&&fronts.filter(f=>f.market).length>=25);
+ assert.equal(fronts.filter(f=>f.title).length,8);
+ assert.ok(plan.mezam?.mezam);
+ for(const dir of [-1,1]){
+  assert.ok(plan.stalls.filter(({p:[x,z],market})=>market&&x*dir>5).length>=5);
+  assert.ok(plan.trees.some(([x,z])=>z< -196&&z> -380&&(x+27)*dir>8));
+ }
+ for(const {p} of plan.stalls)assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
+ for(const [x,z] of [[0,-5],[-31,-294],[-15,-584]])assert.ok(!world.blocked(x,z));
+ const tile=sectorRoute(axis,'axe-nord-07',data.origin);
+ const route=tile.points.filter(([x,z,m])=>m>=5725&&m<6650);
+ assert.ok(route.length>10);
+ for(const [x,z] of route)assert.ok(!world.blocked(x,z));
+ const {default:rows}=await import('../dist/etoudi-background.js');
+ assert.ok(rows.length>500);
+});

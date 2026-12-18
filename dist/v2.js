@@ -180,7 +180,12 @@ const tongoloFrames=new Map([
  ['agence',{x:90,z:-259,eye:2.2,targetX:99,targetZ:-272,rise:2.4,fov:63,minAspect:1.28}],
  ['tongolo',{x:5,z:-542,eye:2.2,targetX:-17,targetZ:-574,rise:2.9,fov:68,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const etoudiFrames=new Map([
+ ['mezam',{x:0,z:-5,eye:2.3,targetX:10,targetZ:-25,rise:3,fov:66,minAspect:1.28}],
+ ['virage',{x:-31,z:-294,eye:2.25,targetX:-29,targetZ:-372,rise:4,fov:60,minAspect:1.28}],
+ ['etoudi',{x:-15,z:-584,eye:2.45,targetX:24,targetZ:-615,rise:3.4,fov:65,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;
@@ -1181,6 +1186,9 @@ function preparePlaces(){
   }
   if(sectorId==='axe-nord-01'||sectorId==='axe-nord-02'){
    const rows=(await (sectorId==='axe-nord-01'?import('./warda-background.js'):import('./adenauer-background.js'))).default;
+   scene.add(wardaSkyline(rows,world));
+  }else if(sectorId==='axe-nord-07'){
+   const {default:rows}=await import('./etoudi-background.js');
    scene.add(wardaSkyline(rows,world));
   }else if(sectorId==='axe-nord-06'){
    const {default:rows}=await import('./tongolo-background.js');

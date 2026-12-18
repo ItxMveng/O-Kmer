@@ -315,7 +315,9 @@ export function woodland(scene,world,trees,spray,origin){
   // Tie the silhouette to the location rather than the tile's insertion order.
   const i=origin?Math.abs(Math.round((origin[1]-z/111320)*22000)+Math.round((origin[0]+x/111065)*22000)*31)%1009:index;
   const y=world.groundY(x,z),phase=i*2.39996,slim=i%5===1,umbrella=i%5===3;
-  const h=(slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:umbrella?3.15:2.16+.44*Math.cos(phase);
+  // Some broadleaf trees carry drooping lower limbs and a higher, sunlit crown.
+  const layered=!slim&&!umbrella&&i%3===0;
+  const h=(layered?8.2:slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:umbrella?3.15:2.16+.44*Math.cos(phase);
   const bark=new T.Color('#655041').multiplyScalar(.86+.24*Math.cos(i));
   const root=new T.Vector3(x,y-.22,z);
   const top=new T.Vector3(x+.48*Math.sin(i),y+h,z+.43*Math.cos(i));
@@ -326,16 +328,22 @@ export function woodland(scene,world,trees,spray,origin){
    const b=new T.Vector3(top.x+r*Math.cos(a),y+h*(slim?.4+.154*j:.87+.046*j),top.z+r*Math.sin(a));
    const base=root.clone().lerp(top,slim?.24+.13*j:.48+.065*j);
    if(umbrella)b.y=y+h+.28*Math.sin(a);
+   if(layered)b.y+=j*.68-1.6;
    fork(base,b,slim?.055:.107,bark);
    const tip=b.clone().add(new T.Vector3(-Math.sin(a),.78,Math.cos(a)).multiplyScalar(slim?.47:1.04));
    fork(base.clone().lerp(b,.62),tip,slim?.029:.056,bark);
    for(let k=0;k<3;k++){
     const t=a+1.05*k,q=slim?2.45:4.7+.46*Math.sin(t);
     o.position.set(b.x+.32*Math.cos(t),b.y+.62+.36*Math.sin(t),b.z+.32*Math.sin(t));
+    if(layered){
+     o.position.y+=k*.52-.76;
+     o.position.x+=.6*Math.cos(t);
+     o.position.z+=.6*Math.sin(t);
+    }
     o.rotation.set(.44*Math.cos(t),t,.39*Math.sin(t),'YXZ');
     o.scale.set(umbrella?q*1.22:q,slim?4.7:umbrella?3.15:4.22+.52*Math.cos(t),1);o.updateMatrix();
     foliage.setMatrixAt(leaf,o.matrix);
-    foliage.setColorAt(leaf++,tint.clone().multiplyScalar(.88+j*.18+.14*Math.sin(t)));
+    foliage.setColorAt(leaf++,tint.clone().multiplyScalar((layered?.66+.15*k:.88)+j*.18+.14*Math.sin(t)));
    }
   }
   fork(root.clone().lerp(top,.58),top.clone().add(new T.Vector3(.13,.74,.15)),.092,bark);

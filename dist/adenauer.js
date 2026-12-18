@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
+import {etoudiZ,inEtoudiRange,tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
 import {addStalls} from './jamot.js';
 import {bataWays,bataZ,jamotZ} from './bata.js';
 import {reproject} from './sector-stream.js';
@@ -167,7 +167,8 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  const open=(p,d)=>safe(p,d)&&free(p,d+2.6)&&portals.every(([x,z])=>Math.hypot(x-p[0],z-p[1])>15);
  const inside=p=>Math.max(...p.map(Math.abs))<638;
  plan.coach=coachBay(world,origin);
- if(plan.coach)for(let k=-6;k<=6;k+=2)occupied.push(plan.coach.at(0,k));
+ plan.mezam=coachBay(world,origin,true);
+ for(const bay of [plan.coach,plan.mezam])if(bay)for(let k=-6;k<=6;k+=2)occupied.push(bay.at(0,k));
  plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
  for(const r of world.roadSegments){
   // The slip road takes over the west pavement where the tunnel lanes split.
@@ -183,11 +184,12 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    const bata=bataWays.has(r.id),localZ=bataZ(at(len/2,0)[1],origin);
    const north=jamotZ(at(len/2,0)[1],origin);
    const z6=tongoloZ(at(len/2,0)[1],origin);
-   if(bata&&(z6< -595||r.id==='35897068'&&z6<15))continue;
+   const z7=etoudiZ(at(len/2,0)[1],origin),etoudi=bata&&z7<218,market=etoudi&&z7< -510;
+   if(bata&&(!inEtoudiRange(r.id,z7)||r.id==='35897068'&&z6<15))continue;
    const tongolo=bata&&z6<287;
-   const wooded=tongolo&&(z6> -190&&z6< -65||z6< -352&&z6> -520&&side===1);
+   const wooded=etoudi?(r.id==='678668647'&&side===1&&z7< -196&&z7> -380):tongolo&&(z6> -190&&z6< -65||z6< -352&&z6> -520&&side===1);
    const jamot=bata&&north<301;
-   const junction=tongolo?[180,25,-264,-560].some(z=>Math.abs(z6-z)<46):
+   const junction=etoudi?(market||Math.abs(z7+30)<60||Math.abs(z7-150)<35):tongolo?[180,25,-264,-560].some(z=>Math.abs(z6-z)<46):
     jamot&&[185,-106,-462].some(z=>Math.abs(north-z)<58);
    const leafy=tongolo?wooded:jamot&&!junction&&(r.id==='35897068'||north>0&&north<124||north< -335);
    const grove=bata&&r.id==='1339509592'&&(localZ> -65&&localZ<135||localZ< -305&&localZ> -457);
@@ -228,13 +230,14 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    }
    if(jamot){
     // Keep an unobstructed strip along the kerb, check corners of each stall.
-    for(let s=6;s<len-3;s+=junction?22:38){
+    for(let s=market?3:6;s<len-3;s+=market?6.7:junction?22:38){
      const d=junction?5.4:7.1,p=at(s,d);
      if(!junction&&Math.abs(north)>92)continue;
-     if(!open(p,1.9)||!free(p,9))continue;
-     if(plan.stalls.some(({p:q})=>Math.hypot(p[0]-q[0],p[1]-q[1])<18))continue;
+     if(r.id==='189923352'&&z7> -575)continue;
+     if(!open(p,1.9)||!free(p,market?4.7:9))continue;
+     if(plan.stalls.some(({p:q})=>Math.hypot(p[0]-q[0],p[1]-q[1])<(market?5:18)))continue;
      if(![-1.6,0,1.6].every(u=>[-1.5,1.5].every(v=>safe(at(s+u,d+v),.42))))continue;
-     plan.stalls.push({p,angle:-Math.atan2(dz,dx),seed:Math.abs(Math.round(jamotZ(p[1],origin)))});
+     plan.stalls.push({p,market,angle:-Math.atan2(dz,dx),seed:Math.abs(Math.round(jamotZ(p[1],origin)))});
      occupied.push(p);
     }
     if(wooded)for(let s=1;s<len;s+=6.7){
@@ -487,6 +490,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  addSquares(scene,world,plan,solids,box);
  addStalls(scene,world,plan.stalls,solids,box);
  addCoach(scene,world,plan.coach,solids);
+ addCoach(scene,world,plan.mezam,solids);
  for(const {p:[x,z],angle,side,twin} of plan.lamps){
   const y=world.groundY(x,z);
   box(x,y+3.9,z,.105,7.8,.105,angle,steel);

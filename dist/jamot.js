@@ -62,15 +62,20 @@ export function addStalls(scene,world,stalls,solids,box){
  const stock=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.78}),stalls.length*30);
  const poles=new T.InstancedMesh(new T.CylinderGeometry(.026,.036,2.79,8),new T.MeshStandardMaterial({color:'#70645b'}),stalls.length);
  const o=new T.Object3D();
- stalls.forEach(({p:[x,z],angle,seed},i)=>{
+ stalls.forEach(({p:[x,z],angle,seed,market},i)=>{
   const y=world.groundY(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
   const at=(u,v)=>[x+cos*u+sin*v,z-sin*u+cos*v];
   const part=(u,h,v,w,b,d,color)=>{
    const [px,pz]=at(u,v);box(px,y+h,pz,w,b,d,angle,color);
   };
-  o.position.set(x,y,z);o.scale.setScalar(1);o.rotation.set(0,angle,0);o.updateMatrix();
+  o.position.set(x,y,z);o.scale.setScalar(1);o.rotation.set(0,angle,0);
+  if(market){
+   const radius=.84+.14*Math.sin(seed);
+   o.scale.set(radius,.94+.06*Math.cos(seed),radius);
+   o.rotation.y+=seed*.36;
+  }o.updateMatrix();
   roofs.setMatrixAt(i,o.matrix);roofs.setColorAt(i,new T.Color(['#f2b52b','#bc4530','#216195','#e6d6ad','#398767'][seed%5]));
-  o.position.y+=1.36;o.updateMatrix();poles.setMatrixAt(i,o.matrix);
+  o.position.y+=1.36*o.scale.y;o.updateMatrix();poles.setMatrixAt(i,o.matrix);
   part(0,.82,0,1.94,.085,.88,'#84552f');
   for(const s of [-1,1]){
    for(const v of [-.32,.32])part(s*.79,.39,v,.082,.85,.073,'#63432c');
@@ -81,8 +86,14 @@ export function addStalls(scene,world,stalls,solids,box){
   for(let j=0;j<30;j++){
    const [px,pz]=at((j%10-4.5)*.177,(Math.floor(j/10)-1)*.223);
    o.position.set(px,y+.949+.014*Math.sin(j),pz);o.scale.set(.088,.09,.102);o.rotation.y=j;o.updateMatrix();
+   if(market&&seed%3===0){
+    o.scale.set(.074,.073,.135);
+    o.rotation.y=.35*Math.sin(j+seed);
+    o.position.y-=.016;
+    o.updateMatrix();
+   }
    stock.setMatrixAt(i*30+j,o.matrix);
-   stock.setColorAt(i*30+j,new T.Color(['#c44721','#dba231','#87a334','#dfa121'][(seed+Math.floor(j%10/4))%4]));
+   stock.setColorAt(i*30+j,new T.Color(market&&seed%3===0?['#789038','#a4a343','#cda840'][j%3]:['#c44721','#dba231','#87a334','#dfa121'][(seed+Math.floor(j%10/4))%4]));
   }
   solids.push({a:at(-.68,0),b:at(.68,0),r:.45});
  });

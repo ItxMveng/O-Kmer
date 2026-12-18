@@ -4,7 +4,11 @@ import {reproject} from './sector-stream.js';
 
 const origin6=[11.5252501,3.90177];
 export const tongoloZ=(z,origin)=>z+(origin6[1]-origin[1])*111320;
-export const twoWay=new Set(['184345511','271427344','tongolo-link']);
+const origin7=[11.5250155,3.9090727];
+export const etoudiZ=(z,origin)=>z+(origin7[1]-origin[1])*111320;
+// Only the three approaches to the market triangle, not the entire cross street.
+export const inEtoudiRange=(id,z)=>z>=-645&&(id!=='677627663'||z< -572)&&(id!=='678668647'||z> -596);
+export const twoWay=new Set(['678668647','189923352','677627663','184345511','271427344','tongolo-link']);
 export const tongoloWays=new Set([...twoWay,'184345510','715293079','613048986']);
 
 export function joinTongolo(data){
@@ -18,23 +22,23 @@ export function joinTongolo(data){
 }
 
 // Lay-by east of the bend. The vehicle stays parallel to the street.
-export function coachBay(world,origin){
+export function coachBay(world,origin,mezam=false){
  if(!world.roadSegments.some(r=>r.id==='271427344'))return null;
- const {x,z}=reproject({x:98.74,z:-271.7},origin6,origin);
+ const {x,z}=mezam?reproject({x:7.2,z:-23},origin7,origin):reproject({x:98.74,z:-271.7},origin6,origin);
  if(Math.max(Math.abs(x),Math.abs(z))>620)return null;
- const angle=Math.atan2(4.53,21.57),s=Math.sin(angle),c=Math.cos(angle);
+ const angle=mezam?Math.atan(.11):Math.atan2(4.53,21.57),s=Math.sin(angle),c=Math.cos(angle);
  const at=(u,v)=>[x+c*u+s*v,z-s*u+c*v];
  for(let k=-6;k<=6;k++)for(const u of [-1.34,0,1.34]){
   const p=at(u,k);
   if(world.roadSurfaceAt(...p)||world.blocked(...p,.12))return null;
  }
- return {at,x,z,angle};
+ return {at,x,z,angle,mezam};
 }
 
 export function addCoach(scene,world,bay,solids){
  if(!bay)return;
  const {x,z,angle,at}=bay,parts=[];
- const blue='#1e509c',white='#e1e4dc',rubber='#242327',glass='#263a4d';
+ const blue=bay.mezam?'#166b9c':'#1e509c',white='#e1e4dc',rubber='#242327',glass='#263a4d';
  function add(g,color,px,py,pz){
   g.translate(px,py,pz);
   const c=new T.Color(color),colors=new Float32Array(g.attributes.position.count*3);
@@ -53,7 +57,7 @@ export function addCoach(scene,world,bay,solids){
   const g=new T.ExtrudeGeometry(shape,{depth:top-bottom-.08,bevelSize:.038,bevelThickness:.04,bevelSegments:2,curveSegments:5});
   add(g.rotateX(-Math.PI/2),color,0,bottom+.04,0);
  }
- shell(.33,1.85,1.17,5.63,.43,white);
+ shell(.33,1.85,1.17,5.63,.43,bay.mezam?'#309ad1':white);
  shell(.32,.54,1.18,5.65,.43,blue);
  shell(1.85,3.22,1.165,5.61,.46,glass);
  shell(3.21,3.44,1.14,5.58,.46,blue);
@@ -64,7 +68,9 @@ export function addCoach(scene,world,bay,solids){
   const edge=side*1.216;
   for(let k=0;k<8;k++)box(edge,2.54,-4.88+k*1.32,.052,1.36,.063,'#132438');
   box(edge,3.1,0,.026,.069,10.22,'#647b8a');
-  box(edge,1.05,0,.026,.095,10.52,blue);
+  if(bay.mezam){
+   ['#16885a','#cc382a','#f6bd39'].forEach((col,i)=>box(edge,1.14-i*.085,0,.03,.08,10.36,col));
+  }else box(edge,1.05,0,.026,.095,10.52,blue);
   for(let k=0;k<4;k++)box(edge,.804,-1.92+k*1.12,.02,.51,.025,'#717679');
   box(side*.84,.72,5.635,.45,.16,.095,'#fbedd1');
   box(side*.91,1.02,-5.61,.22,.59,.12,'#b83428');
@@ -82,7 +88,7 @@ export function addCoach(scene,world,bay,solids){
  parts.forEach(g=>g.dispose());body.castShadow=true;body.receiveShadow=true;coach.add(body);
  if(typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=768;c.height=100;
-  const ctx=c.getContext('2d');ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillStyle=blue;ctx.fillText('GENERAL EXPRESS',384,78,748);
+  const ctx=c.getContext('2d');ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillStyle=bay.mezam?'white':blue;ctx.fillText(bay.mezam?'AMOUR MEZAM':'GENERAL EXPRESS',384,78,748);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshStandardMaterial({map,alphaTest:.42});
   for(const side of [-1,1]){

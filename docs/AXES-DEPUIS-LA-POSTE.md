@@ -203,3 +203,13 @@ Le modèle d’autocar reprend la livrée et les vitrages visibles sur [la photo
 Les vues de comparaison utilisent `?sector=axe-nord-06&vue=mballa`, puis `rolis`, `agence` ou `tongolo` comme valeur de `vue`.
 
 Au-delà de la pharmacie, 516 volumes de fond prolongent la vue à partir des contours OpenStreetMap du secteur suivant. La commande `node tools/warda-background.mjs --tongolo` régénère ce fichier. Ces volumes lointains ne créent pas de collisions.
+
+## De Tongolo au marché d’Étoudi
+
+Entre les repères 5,72 et 6,64 km du parcours nord, les deux rives suivent les voies du secteur 07. Les vues de contrôle sont [l’agence](https://o-kmer.vercel.app/?sector=axe-nord-07&vue=mezam), [le virage](https://o-kmer.vercel.app/?sector=axe-nord-07&vue=virage) et [l’entrée du marché](https://o-kmer.vercel.app/?sector=axe-nord-07&vue=etoudi). Le jeu démarre toujours à la Poste centrale.
+
+Les vues Esri World Imagery de [Tongolo](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128224/139464), de [l’agence](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128223/139464), du [couvert boisé à l’ouest](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128221/139463), des [toitures près de la route](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128221/139464) et du [marché](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128219/139464) ont guidé la répartition des arbres et des étals. La date de prise de vue reste inconnue.
+
+La [photo de l’enseigne](https://ayilaa.s3.eu-west-1.amazonaws.com/attraction/14544/media/67b88fa68cbb3_1740148646_2024-02-15.jpg) et celle de [l’autocar](https://ayilaa.s3.eu-west-1.amazonaws.com/attraction/14541/media/67b88e2445026_1740148260_original_a582b5a9-5907-45fe-b16a-5b545ddb9fb0_IMG_20210714_115239_4.jpg) servent de références pour les couleurs et les matériaux d’Amour Mezam. Le lieu précis de ces photos reste à confirmer. Les devantures, les enseignes associées à des points proches et les étals sont des reconstitutions. Aucune photo ni tuile satellite n’est embarquée.
+
+La commande `node tools/warda-background.mjs --etoudi` génère 710 volumes lointains à partir des empreintes OpenStreetMap du secteur suivant.

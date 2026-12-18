@@ -2,8 +2,8 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {reproject} from '../dist/sector-stream.js';
 const read=n=>JSON.parse(readFileSync(new URL('../dist/data/sectors/axe-nord-0'+n+'/yaounde-world.json',import.meta.url)));
-const route=process.argv.includes('--tongolo')?'tongolo':process.argv.includes('--adenauer')?'adenauer':'warda';
-const n={tongolo:6,adenauer:2,warda:1}[route];
+const route=process.argv.includes('--etoudi')?'etoudi':process.argv.includes('--tongolo')?'tongolo':process.argv.includes('--adenauer')?'adenauer':'warda';
+const n={etoudi:7,tongolo:6,adenauer:2,warda:1}[route];
 const near=read(n),far=read(n+1),seen=new Set(near.buildings.map(b=>b.id));
 const rows=[];
 for(const b of far.buildings){
