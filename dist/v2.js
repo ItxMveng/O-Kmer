@@ -104,7 +104,8 @@ import {createElevationSampler,streetElevation} from './elevation.js';
 let refDebug=null;
 
 const $=id=>document.getElementById(id),coarse=matchMedia('(pointer:coarse)').matches;
-const SAVE_KEY='quartier-libre-v2';
+const openingPreview=new URLSearchParams(location.search).get('essai')==='depart';
+const SAVE_KEY=openingPreview?'quartier-libre-v2-essai-depart':'quartier-libre-v2';
 const requestedSector=new URLSearchParams(location.search).get('sector');
 let sectorId=validSectorId(requestedSector)?requestedSector:'poste-centrale';
 const placeName=spec=>spec.id.startsWith('axe-')?spec.name.split(' · ').at(-1):spec.name;
@@ -213,7 +214,7 @@ function progress(text,n){$('loadText').textContent=text;$('loadProgress').value
 function save(){
  try{
   const savedPosition=driving?{x:spawn.x,z:spawn.z}:{x:position.x,z:position.z};state.lifeProfiles[state.profileId]=state.life;localStorage.setItem(SAVE_KEY,JSON.stringify(storeSectorState(state,sectorId,savedPosition,yaw)));
-  $('saveStatus').textContent='Progression enregistrée sur cet appareil.';
+  $('saveStatus').textContent=openingPreview?'Progression d’essai enregistrée séparément.':'Progression enregistrée sur cet appareil.';
  }catch{
   $('saveStatus').textContent='Stockage indisponible : la progression ne sera pas conservée.';
  }
@@ -2101,7 +2102,7 @@ $('sharpImage').onchange=e=>{
  qualityFrame='';applyQuality();
 };
 $('unstuck').onclick=()=>{leaveInterior();driving=null;driveSpeed=0;position.copy(spawn);save();setOverlay(null);toast('Retour au point de départ.');};
-$('newGameButton').onclick=()=>dialog('QUARTIER LIBRE','Nouvelle partie ?','Cette action réinitialise uniquement ta sauvegarde Quartier Libre sur cet appareil (FCFA, respect, services et repères découverts).',[['Confirmer la nouvelle partie',()=>resetGameProgress()],['Annuler']],'pausePanel');
+$('newGameButton').onclick=()=>dialog('QUARTIER LIBRE','Nouvelle partie ?',openingPreview?'Cette action réinitialise uniquement la partie d’essai, sans toucher à ta partie normale.':'Cette action réinitialise uniquement ta sauvegarde Quartier Libre sur cet appareil (FCFA, respect, services et repères découverts).',[['Confirmer la nouvelle partie',()=>resetGameProgress()],['Annuler']],'pausePanel');
 
 addEventListener('keydown',e=>{
  if(e.target?.closest?.('input,textarea,select'))return;

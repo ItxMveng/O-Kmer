@@ -49,3 +49,53 @@ test('stance does not slide more than 15mm on the five playable rigs',async()=>{
   assert.ok(samples.every(n=>n>10));
  }
 });
+
+test('moving stock sedan and motorcycle retain every original face and roll only their wheels',async()=>{
+ const {attachTrafficWheels,orientTrafficBike,setWheelDistance}=await import('../dist/traffic-visuals.js');
+ for(const [file,bike,count] of [['taxi-sedan.glb',false,4],['motorcycle.glb',true,2]]){
+  const a=await load(file),vehicle=realVehicle(0,bike,a);
+  if(bike)orientTrafficBike(vehicle);
+  let shell;vehicle.traverse(o=>{if(o.isMesh)shell=o;});
+  const all=shell.geometry.index.count,attribute=shell.geometry.attributes.position;
+  const wheels=attachTrafficWheels(vehicle,bike,true);
+  assert.equal(wheels.length,count);
+  let actual=0;vehicle.traverse(o=>{
+   if(o.isMesh&&o.name!=='Jante mobile'){actual+=o.geometry.index.count;assert.equal(o.geometry.attributes.position,attribute);}
+  });
+  assert.equal(actual,all);
+  const original=vehicle.children[0].quaternion.clone(),initial=wheels[0].pivot.quaternion.clone();
+  setWheelDistance(wheels,.18);
+  const rolling=wheels[0].pivot.quaternion.clone();
+  assert.ok(rolling.angleTo(initial)>.16);
+  setWheelDistance(wheels,.18);
+  assert.ok(rolling.angleTo(wheels[0].pivot.quaternion)<1e-6);
+  assert.ok(original.angleTo(vehicle.children[0].quaternion)<1e-6);
+  const worldAxis=wheels[0].axis.clone().applyQuaternion(wheels[0].pivot.getWorldQuaternion(new T.Quaternion()));
+  assert.ok(worldAxis.distanceTo(new T.Vector3(0,0,1))<.00001);
+ }
+});
+
+test('the rider straddles the saddle, bends both knees and grips the bars',async()=>{
+ const {seatMotorcyclist}=await import('../dist/traffic-visuals.js');
+ const asset=await load('person-animated.glb');
+ const rig=realPerson(5,{baseOnly:true,height:1.55},asset).g;
+ const bones=seatMotorcyclist(rig,5),loc=name=>bones[name].getWorldPosition(new T.Vector3());
+ assert.ok(loc('hips').distanceTo(new T.Vector3(-.20,.96,0))<.001);
+ for(const side of ['L','R']){
+  const z=side==='L'?-1:1;
+  assert.ok(loc('hand'+side).distanceTo(new T.Vector3(.35,1.20,.34*z))<.10);
+  assert.ok(loc('foot'+side).distanceTo(new T.Vector3(-.24,.46,.207*z))<.009);
+  assert.ok(loc('shin'+side).x>loc('foot'+side).x+.12);
+ }
+});
+
+test('taxi driver is visible close by, and a back seat is occupied only after actual boarding',async()=>{
+ const {addCarOccupants}=await import('../dist/traffic-visuals.js');
+ const cab=realVehicle(0,false,await load('taxi-sedan.glb'));cab.userData.taxi=true;
+ const visuals=addCarOccupants(cab,0,true),root=cab.getObjectByName('Occupants assis');
+ const rear=root.children.filter(c=>c.isGroup).at(-1);
+ assert.equal(root.visible,false);
+ visuals.update(4,false);assert.equal(root.visible,true);assert.equal(rear.visible,false);
+ visuals.update(4,true);assert.equal(rear.visible,true);
+ visuals.update(46*46,true);assert.equal(root.visible,false);
+});
