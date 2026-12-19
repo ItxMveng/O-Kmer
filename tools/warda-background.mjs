@@ -2,8 +2,8 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {reproject} from '../dist/sector-stream.js';
 const read=n=>JSON.parse(readFileSync(new URL('../dist/data/sectors/axe-nord-0'+n+'/yaounde-world.json',import.meta.url)));
-const route=process.argv.includes('--etoudi')?'etoudi':process.argv.includes('--tongolo')?'tongolo':process.argv.includes('--adenauer')?'adenauer':'warda';
-const n={etoudi:7,tongolo:6,adenauer:2,warda:1}[route];
+const route=process.argv.includes('--emana')?'emana':process.argv.includes('--etoudi')?'etoudi':process.argv.includes('--tongolo')?'tongolo':process.argv.includes('--adenauer')?'adenauer':'warda';
+const n={emana:8,etoudi:7,tongolo:6,adenauer:2,warda:1}[route];
 const near=read(n),far=read(n+1),seen=new Set(near.buildings.map(b=>b.id));
 const rows=[];
 for(const b of far.buildings){
@@ -12,7 +12,10 @@ for(const b of far.buildings){
   const p=reproject({x,z},far.origin,near.origin);
   return [Math.round(p.x),Math.round(p.z)];
  });
- if(ring.length<3||ring.some(([x,z])=>z>-651||z< -1160||Math.abs(x)>600))continue;
+ const outside=([x,z])=>route==='emana'?
+  (z> -651&&x> -651)||z< -1160||x< -1060||x>100||z>50:
+  z> -651||z< -1160||Math.abs(x)>600;
+ if(ring.length<3||ring.some(outside))continue;
  let area=0;
  ring.forEach(([x,z],i)=>{const [u,v]=ring[(i+1)%ring.length];area+=x*v-u*z;});
  if(Math.abs(area)<170)continue;

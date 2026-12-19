@@ -320,11 +320,12 @@ export function woodland(scene,world,trees,spray,origin){
   const h=(layered?8.2:slim?9.6:6.7)+1.4*Math.sin(i*9.4+1),spread=slim?.71:umbrella?3.15:2.16+.44*Math.cos(phase);
   const bark=new T.Color('#655041').multiplyScalar(.86+.24*Math.cos(i));
   const root=new T.Vector3(x,y-.22,z);
-  const top=new T.Vector3(x+.48*Math.sin(i),y+h,z+.43*Math.cos(i));
+  const lean=layered?.95:.48;
+  const top=new T.Vector3(x+lean*Math.sin(i),y+h,z+lean*Math.cos(i));
   fork(root,top,slim?.144:.235,bark);
   const tint=new T.Color(['#57733a','#355934','#698347','#4c713a','#738541'][i%5]);
   for(let j=0;j<5;j++){
-   const a=j*2.4+phase,r=spread*(.82+.22*Math.sin(i+j));
+   const a=j*2.4+phase+.21*Math.sin(i+j*7),r=spread*(layered?1.17:1)*(.82+.22*Math.sin(i+j));
    const b=new T.Vector3(top.x+r*Math.cos(a),y+h*(slim?.4+.154*j:.87+.046*j),top.z+r*Math.sin(a));
    const base=root.clone().lerp(top,slim?.24+.13*j:.48+.065*j);
    if(umbrella)b.y=y+h+.28*Math.sin(a);
@@ -341,7 +342,8 @@ export function woodland(scene,world,trees,spray,origin){
      o.position.z+=.6*Math.sin(t);
     }
     o.rotation.set(.44*Math.cos(t),t,.39*Math.sin(t),'YXZ');
-    o.scale.set(umbrella?q*1.22:q,slim?4.7:umbrella?3.15:4.22+.52*Math.cos(t),1);o.updateMatrix();
+    const width=layered?q*(.85+.22*Math.sin(t+i)):q;
+    o.scale.set(umbrella?q*1.22:width,slim?4.7:umbrella?3.15:4.22+.52*Math.cos(t),1);o.updateMatrix();
     foliage.setMatrixAt(leaf,o.matrix);
     foliage.setColorAt(leaf++,tint.clone().multiplyScalar((layered?.66+.15*k:.88)+j*.18+.14*Math.sin(t)));
    }

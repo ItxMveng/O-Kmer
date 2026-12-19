@@ -403,3 +403,35 @@ test('Etoudi streetscape and coach',async()=>{
  const {default:rows}=await import('../dist/etoudi-background.js');
  assert.ok(rows.length>500);
 });
+test('Emana corridor follows both carriageways beyond Etoudi',async()=>{
+ const {bataFronts}=await import('../dist/bata.js');
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {data,world}=local('axe-nord-08');
+ const fronts=data.buildings.map(bataFronts(world.roadSegments,data.origin)).filter(f=>f?.emana);
+ const plan=avenueLayout(world,read('sectors/axe-nord-08/landscape').areas,data.origin);
+ const route=sectorRoute(axis,'axe-nord-08',data.origin).points.filter(([x,z,m])=>m>=6642&&m<7700);
+ const obstructions=new Set();
+ for(let i=1;i<route.length;i++){
+  const [x,z]=route[i-1],[u,v]=route[i],len=Math.hypot(u-x,v-z);
+  for(const b of data.buildings.filter(b=>b.points.some(p=>segmentDistance(...p,[x,z],[u,v])<30))){
+   for(let j=0;j<len;j+=.65)if(insidePolygon(x+(u-x)*j/len,z+(v-z)*j/len,b.points))obstructions.add(b.id);
+  }
+ }
+ assert.ok(route.length>30);
+ assert.deepEqual([...obstructions],[]);
+ assert.ok(fronts.length>=120);
+ assert.deepEqual(fronts.map(f=>f.title).filter(Boolean).sort(),['Boulangerie du Palais','CCA-Bank','Pharmacie d’Étoudi']);
+ for(const [x,z] of [[16,0],[-330,-127],[-481,-342]])assert.ok(!world.blocked(x,z));
+ for(const side of [-1,1]){
+  const verge=([x,z])=>z< -230&&z> -580&&side*(x+457-.23*(z+210))>5;
+  assert.ok(plan.trees.filter(verge).length>=5);
+  assert.ok(plan.stalls.some(({p})=>verge(p)));
+  assert.ok(plan.parking.some(({x,z})=>verge([x,z])));
+ }
+ for(const p of [...plan.stalls.map(a=>a.p),...plan.trees,...plan.parking.map(a=>[a.x,a.z])]){
+  if(p[1]<0)assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
+ }
+ const {default:rows}=await import('../dist/emana-background.js');
+ const existing=new Set(data.buildings.map(b=>Number(b.id)));
+ assert.ok(rows.length>800&&rows.every(([id])=>!existing.has(id)));
+});

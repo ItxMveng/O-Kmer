@@ -213,3 +213,13 @@ Les vues Esri World Imagery de [Tongolo](https://server.arcgisonline.com/ArcGIS/
 La [photo de l’enseigne](https://ayilaa.s3.eu-west-1.amazonaws.com/attraction/14544/media/67b88fa68cbb3_1740148646_2024-02-15.jpg) et celle de [l’autocar](https://ayilaa.s3.eu-west-1.amazonaws.com/attraction/14541/media/67b88e2445026_1740148260_original_a582b5a9-5907-45fe-b16a-5b545ddb9fb0_IMG_20210714_115239_4.jpg) servent de références pour les couleurs et les matériaux d’Amour Mezam. Le lieu précis de ces photos reste à confirmer. Les devantures, les enseignes associées à des points proches et les étals sont des reconstitutions. Aucune photo ni tuile satellite n’est embarquée.
 
 La commande `node tools/warda-background.mjs --etoudi` génère 710 volumes lointains à partir des empreintes OpenStreetMap du secteur suivant.
+
+## Du marché d’Étoudi vers Émana
+
+Le parcours suit les rues 5.777, 5.769, 5.760 et 5.767 entre les repères 6,64 et 7,70 km. La dernière portion est divisée en deux chaussées. Les étals, arbres et stationnements sont placés sur leurs bords extérieurs. Vues de contrôle du [carrefour Étoudi](https://o-kmer.vercel.app/?sector=axe-nord-08&vue=carrefour), du [virage vers Émana](https://o-kmer.vercel.app/?sector=axe-nord-08&vue=emana) et de la [Boulangerie du Palais](https://o-kmer.vercel.app/?sector=axe-nord-08&vue=palais).
+
+Les vues Esri World Imagery du [carrefour](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128218/139463), de la [rue commerçante](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128217/139462), du [virage](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128217/139461) et des [chaussées séparées](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/18/128216/139460) ont guidé la répartition des arbres et des commerces. Date de prise de vue inconnue.
+
+La [photographie de Financial House Étoudi](https://www.financialhouse.cm/images/gallery/etoudi/DSC_0213.JPG) inspire les tons pêche et crème, les garde-corps et les vitrages verts de certains étages. L’adresse de la [Pharmacie d’Étoudi](https://maligah.com/entreprises/details/pharmacie-d-etoudi?id=97942) confirme la rue 5.769. Les empreintes et les trois commerces proviennent des données OpenStreetMap du jeu. L’aspect des enseignes, les hauteurs et les étals sont interprétés.
+
+La commande `node tools/warda-background.mjs --emana` génère 970 volumes de fond au nord et à l’ouest depuis les empreintes du secteur suivant.

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {etoudiZ,inEtoudiRange,tongoloWays,tongoloZ} from './tongolo.js';
+import {etoudiZ,emanaZ,onNorthRoute,tongoloWays,tongoloZ} from './tongolo.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
 
 // OSM carriageways are digitised in opposite directions, each outer kerb is on the right.
@@ -8,6 +8,9 @@ const origin4=[11.521732,3.887163];
 export const bataZ=(z,origin)=>z+(origin4[1]-origin[1])*111320;
 export const jamotZ=(z,origin)=>z+(3.894565-origin[1])*111320;
 const shops=new Map([
+ ['191994184',['CCA-Bank','#9b2833']],
+ ['218797796',['Pharmacie d’Étoudi','#127148']],
+ ['410579800',['Boulangerie du Palais','#8c3925']],
  ['192007568',['Amour Mezam Express','#135599']],
  ['192008055',['Camerounaise des eaux','#14699e']],
  ['192007408',['Delta Petroleum','#af3829']],
@@ -71,7 +74,7 @@ function glazing(variant){
  return new T.MeshBasicMaterial({map,side:T.DoubleSide});
 }
 export function bataFronts(roads,origin){
- const legs=roads.filter(r=>bataWays.has(r.id)&&inEtoudiRange(r.id,etoudiZ((r.a[1]+r.b[1])/2,origin))&&
+ const legs=roads.filter(r=>bataWays.has(r.id)&&onNorthRoute(r,origin)&&
   (r.id!=='35897068'||tongoloZ((r.a[1]+r.b[1])/2,origin)>15));
  if(!legs.length)return ()=>null;
  // Spatial bins avoid testing every wall in the tile against the whole avenue.
@@ -109,7 +112,7 @@ export function bataFronts(roads,origin){
   for(let i=0;i<p.length-1;i++){
    const [ax,az]=p[i],[bx,bz]=p[i+1],x=(ax+bx)/2,z=(az+bz)/2;
    const nearby=grid.get(Math.floor(x/64)+','+Math.floor(z/64));
-   if(!nearby||bataZ(z,origin)>332||etoudiZ(z,origin)< -645)continue;
+   if(!nearby||bataZ(z,origin)>332||emanaZ(z,origin)< -600)continue;
    const len=Math.hypot(ax-bx,az-bz);if(len<3.6||len>65)continue;
    let nx=(az-bz)/len,nz=(bx-ax)/len;
    if(insidePolygon(x+nx*.12,z+nz*.12,p)){nx=-nx;nz=-nz;}
@@ -126,7 +129,8 @@ export function bataFronts(roads,origin){
   const seed=Number(id)||0;
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
   const jamot=jamotZ(p[face][1],origin)<320;
-  return {face,seed,glass,jamot,setback,rose:paint('#d7a396'),tongolo:tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:etoudiZ(p[face][1],origin)< -508,timber:paint('#704629'),pharmacy:id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  const z8=emanaZ(p[face][1],origin),emana=etoudiZ(p[face][1],origin)< -645;
+  return {face,seed,glass,jamot,setback,emana,peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
@@ -190,6 +194,22 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
   }
   for(let level=1;level*3+2.55<b.h;level++){
    const y=level*3+1.66;
+   if(front.emana&&len>6&&front.setback>3.5&&(seed%3===0||sign)){
+    // Alternating recessed bays, tinted French doors and projecting balconies.
+    const trim=(i+seed)%3===1?front.plaster:front.peach;
+    pane(u,y-.16,w-.01,3,.035,trim);
+    box(i*w+.065,y-.16,.13,3,.18,.28,front.plaster);
+    const span=w*.58;
+    pane(u,y-.19,span+.16,2.38,.074,m.frame);
+    pane(u,y-.19,span,2.24,.09,front.jade);
+    box(u,y-.19,.05,2.26,.126,.056,m.frame);
+    const reach=(i+seed)%3===1?.44:1.04;
+    box(u,y-1.42,w,.18,reach/2,reach,front.plaster);
+    box(u,y-.42,w,.05,reach,.055,m.window);
+    for(let k=0;k<12;k++)box(u+w*(k/12-.5),y-.88,.026,.92,reach,.027,m.window);
+    for(const s of [-1,1])box(u+s*(w/2-.025),y-.42,.045,.045,reach/2,reach,m.window);
+    continue;
+   }
    if(front.hotel||front.jamot&&seed%5===1){
     const cladding=i%2?front.plaster:accent;
     pane(u,y-.13,w-.025,3,.026,cladding);
@@ -237,6 +257,22 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
   box(len/2,b.h+.16,len+.36,.18,.36,1.17,m.shutter);
   for(let u=.28;u<len;u+=1.36)box(u,b.h-.015,.108,.16,.42,.89,accent);
   return;
+ }
+ if(front.title==='Boulangerie du Palais'){
+  // Projecting striped valance and a shaded display shelf on each side of the door.
+  const bands=Math.ceil(len/.34);
+  for(let j=0;j<bands;j++){
+   const tone=j%2?front.plaster:accent,u=(j+.5)*len/bands;
+   box(u,top-.12,len/bands,.06,.85,1.66,tone);
+   box(u,top-.25,len/bands,.23,1.65,.065,tone);
+  }
+  for(let i=0;i<n;i++)if(i!==door){
+   const u=w*(i+.5);
+   for(const y of [.68,1.14]){
+    box(u,y,w-.42,.06,.29,.4,front.timber);
+    for(let k=-2;k<=2;k++)box(u+k*w*.15,y+.11,w*.115,.14,.29,.25,front.plaster);
+   }
+  }
  }
  const height=Math.min(.91,b.h-top+.13);
  // Ribbed metal canopies, fascia, timber joists and exposed gutter.

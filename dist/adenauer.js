@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {etoudiZ,inEtoudiRange,tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
+import {etoudiZ,emanaZ,onNorthRoute,tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
 import {addStalls} from './jamot.js';
 import {bataWays,bataZ,jamotZ} from './bata.js';
 import {reproject} from './sector-stream.js';
@@ -184,12 +184,14 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    const bata=bataWays.has(r.id),localZ=bataZ(at(len/2,0)[1],origin);
    const north=jamotZ(at(len/2,0)[1],origin);
    const z6=tongoloZ(at(len/2,0)[1],origin);
-   const z7=etoudiZ(at(len/2,0)[1],origin),etoudi=bata&&z7<218,market=etoudi&&z7< -510;
-   if(bata&&(!inEtoudiRange(r.id,z7)||r.id==='35897068'&&z6<15))continue;
+   const midZ=at(len/2,0)[1],z7=etoudiZ(midZ,origin),z8=emanaZ(midZ,origin);
+   const etoudi=bata&&z7<218,emana=etoudi&&z7< -645,market=etoudi&&z7< -510&&z8> -85;
+   if(bata&&(!onNorthRoute(r,origin)||r.id==='35897068'&&z6<15))continue;
    const tongolo=bata&&z6<287;
-   const wooded=etoudi?(r.id==='678668647'&&side===1&&z7< -196&&z7> -380):tongolo&&(z6> -190&&z6< -65||z6< -352&&z6> -520&&side===1);
+   const wooded=emana?(r.id==='224301299'&&side===-1&&z8> -147||
+    r.id==='224301304'&&z8> -330||r.id==='1004936972'&&z8< -420):etoudi?(r.id==='678668647'&&side===1&&z7< -196&&z7> -380):tongolo&&(z6> -190&&z6< -65||z6< -352&&z6> -520&&side===1);
    const jamot=bata&&north<301;
-   const junction=etoudi?(market||Math.abs(z7+30)<60||Math.abs(z7-150)<35):tongolo?[180,25,-264,-560].some(z=>Math.abs(z6-z)<46):
+   const junction=emana?(market||z8> -410):etoudi?(market||Math.abs(z7+30)<60||Math.abs(z7-150)<35):tongolo?[180,25,-264,-560].some(z=>Math.abs(z6-z)<46):
     jamot&&[185,-106,-462].some(z=>Math.abs(north-z)<58);
    const leafy=tongolo?wooded:jamot&&!junction&&(r.id==='35897068'||north>0&&north<124||north< -335);
    const grove=bata&&r.id==='1339509592'&&(localZ> -65&&localZ<135||localZ< -305&&localZ> -457);
@@ -209,13 +211,13 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
        plan.curbs.push({a,b,red:Math.round(k)%2===0});
      }
     }
-    strip(0,3,plan.paved);
+    strip(0,emana?1.95:3,plan.paved);
     if(tongolo){
-     if(!market)strip(3,6.6,wooded?plan.lawn:plan.paved);
-     if(!market)strip(6.6,10,leafy?plan.lawn:plan.paved);
+     if(!market&&!emana)strip(3,6.6,wooded?plan.lawn:plan.paved);
+     if(!market&&!emana)strip(6.6,10,leafy?plan.lawn:plan.paved);
     }else strip(3,trade?10:8,trade?plan.paved:plan.lawn);
     if(jamot){
-     if(!market)strip(10,15,leafy?plan.lawn:plan.paved);
+     if(!market&&!emana)strip(10,15,leafy?plan.lawn:plan.paved);
      if(leafy&&t-s>2&&open(at((s+t)/2,11),.8)){
       plan.beds.push({p:at((s+t)/2,11),a:Math.atan2(-dx,dz),i:plan.beds.length});
      }
@@ -230,16 +232,21 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    }
    if(jamot){
     // Keep an unobstructed strip along the kerb, check corners of each stall.
-    for(let s=market?3:6;s<len-3;s+=market?6.7:junction?22:38){
-     const d=junction?5.4:7.1,p=at(s,d);
+    for(let s=market?3:emana?4:6;s<len-3;s+=market?6.7:emana?(wooded?26:14):junction?22:38){
+     const d=emana?5.3+1.2*Math.sin(s+z8):junction?5.4:7.1,p=at(s,d);
      if(!junction&&Math.abs(north)>92)continue;
      if(r.id==='189923352'&&z7> -575)continue;
-     if(!open(p,1.9)||!free(p,market?4.7:9))continue;
-     if(plan.stalls.some(({p:q})=>Math.hypot(p[0]-q[0],p[1]-q[1])<(market?5:18)))continue;
+     if(emana&&!market&&(Math.round(z8+s)%4===0||Math.abs(emanaZ(p[1],origin)+365)<9))continue;
+     if(!open(p,1.9)||!free(p,market?4.7:emana?6:9))continue;
+     if(plan.stalls.some(({p:q})=>Math.hypot(p[0]-q[0],p[1]-q[1])<(market?5:emana?9:18)))continue;
      if(![-1.6,0,1.6].every(u=>[-1.5,1.5].every(v=>safe(at(s+u,d+v),.42))))continue;
      const seed=Math.abs(Math.round(jamotZ(p[1],origin)));
-     plan.stalls.push({p,market,angle:-Math.atan2(dz,dx),seed:market?(seed*7919)%1009:seed});
+     plan.stalls.push({p,market:market||emana,angle:-Math.atan2(dz,dx),seed:market?(seed*7919)%1009:seed});
      occupied.push(p);
+    }
+    if(emana&&wooded)for(let s=2;s<len;s+=8.3){
+     const p=at(s,9+1.8*Math.sin(s+z8));
+     if(open(p,1.6)&&free(p,5)){plan.trees.push(p);occupied.push(p);}
     }
     if(wooded)for(let s=1;s<len;s+=6.7){
      const p=at(s,20+3*Math.sin(z6+s));
@@ -262,7 +269,9 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    }
    for(let s=5;s<len;s+=9){
     const p=at(s,5.8);
-    if(trade&&!wooded&&!circle&&open(p,2.5)&&(bata?Math.floor(s/9)%2===1:Math.floor(s/9)%3!==1)){
+    const bay=emana&&!market&&Math.round(z8+s)%3!==0&&
+     [-2.5,0,2.5].every(u=>[-1.2,1.2].every(v=>safe(at(s+u,5.8+v),.25)));
+    if((!emana&&trade&&!wooded&&!circle||bay)&&open(p,2.5)&&(emana|| (bata?Math.floor(s/9)%2===1:Math.floor(s/9)%3!==1))){
      plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:plan.parking.length%3===0});occupied.push(p);
     }else if(open(p,.85)&&free(p,6)){
      if(circle||trade&&(!bata||Math.floor(s/9)%3===1||tongolo&&!wooded&&Math.floor(z6)%3===0))plan.palms.push({x:p[0],z:p[1],seed:plan.palms.length,h:4.7+Math.sin(p[0]),crown:2,full:true});
