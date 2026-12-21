@@ -47,6 +47,17 @@ export function matchSouth(points){
    const cost=d+12*(1-Math.abs(dot));
    if(cost<best){best=cost;metres=p.m+(p.n-p.m)*t;}
   }
+  // The mapped road continues beyond km 10. Its midpoint lies past the
+  // route endpoint, so project the endpoint and trim just the scenery.
+  const [ex,ez,end]=points.at(-1),last=legs.at(-1);
+  if(end===10000&&last&&Math.abs(dx*last.dx+dz*last.dz)>.98*len*last.l){
+   const t=((ex-a[0])*dx+(ez-a[1])*dz)/(len*len);
+   if(t>0&&t<1&&Math.hypot(a[0]+t*dx-ex,a[1]+t*dz-ez)<3.5){
+    const cut=[a[0]+t*dx,a[1]+t*dz];
+    const span=dx*last.dx+dz*last.dz>0?[a,cut]:[cut,b];
+    return {m:end,one,market:false,green:true,span};
+   }
+  }
   if(metres===null||metres<170)return null;
   return {m:metres,one,market:busy(metres),green:grove(metres)};
  };
@@ -73,7 +84,8 @@ export function southLayout(plan,world,safe,free,occupied,grassPatch){
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
  for(const road of world.roadSegments){
   if(!road.south)continue;
-  const {a,b,width,south:{m,one,market,green}}=road;
+  const {width,south:{m,one,market,green,span}}=road;
+  const [a,b]=span||[road.a,road.b];
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<1.6)continue;
   const angle=-Math.atan2(dz,dx),seed=Math.round(m);

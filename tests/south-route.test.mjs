@@ -55,6 +55,10 @@ for(const [n,{id,m}] of axis.stops.entries())test('South corridor '+id,()=>{
  assert.ok(sides.every(count=>count>=20));
  if(n===5||n===6)assert.equal(plan.southCoaches.length,2);
  if(n===12){
+  const final=roads.find(r=>r.south?.span);
+  assert.ok(final);
+  const [x,z]=points.at(-1);
+  assert.ok(final.south.span.some(([u,v])=>Math.hypot(x-u,z-v)<.2));
   assert.ok(plan.courtside.length>5);
   assert.ok(plan.grassClumps.length>20);
  }
