@@ -1,3 +1,4 @@
+import {station} from './bonne-fontaine.js';
 import {bataFronts,bataFacade} from './bata.js';
 import {FacadeBuffer,packFacadeBuffers} from './facade-buffer.js';
 import {landmarkHeight,buildLandmark} from './diagonal-landmarks.js';
@@ -130,6 +131,11 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    for(let ix=Math.floor(o.minX/size);ix<=Math.floor(o.maxX/size);ix++)for(let iz=Math.floor(o.minZ/size);iz<=Math.floor(o.maxZ/size);iz++){
     const key=`${ix},${iz}`;if(!colliders.has(key))colliders.set(key,[]);colliders.get(key).push(o);
    }
+  }
+  if(b.id==='218222040'&&maxZ-minZ>20){
+   station(p,{groundY,rect,add,flatPlane,registerSolid});
+   buildingRecords.push({...b,minX,maxX,minZ,maxZ,h:5.7,baseY:groundY(cx,cz),visualStatus:'emana-forecourt'});
+   continue;
   }
   const canopy=options.posteCaaCanopy?caaCanopyPlan(b,groundY):null;
   if(canopy){

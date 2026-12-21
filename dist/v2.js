@@ -190,7 +190,15 @@ const emanaFrames=new Map([
  ['emana',{x:-330,z:-127,eye:2.2,targetX:-400,targetZ:-159,rise:3.6,fov:64,minAspect:1.28}],
  ['palais',{x:-481,z:-342,eye:2.1,targetX:-470,targetZ:-372,rise:3.2,fov:66,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-08'?emanaFrames:requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const fontaineFrames=new Map([
+ ['fontaine',{x:-30,z:-228,eye:2.2,targetX:-29,targetZ:-292,rise:3,fov:66,minAspect:1.28}],
+ ['nezafi',{x:-8,z:-456,eye:2.2,targetX:25,targetZ:-508,rise:3.2,fov:65,minAspect:1.28}]
+]);
+const tradexFrames=new Map([
+ ['tradex',{x:-46,z:181,eye:2.2,targetX:-21,targetZ:159,rise:3.3,fov:66,minAspect:1.28}],
+ ['quifeutou',{x:-9,z:-154,eye:2.2,targetX:-25,targetZ:-193,rise:3.2,fov:65,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-09'?fontaineFrames:requestedSector==='axe-nord-10'?tradexFrames:requestedSector==='axe-nord-08'?emanaFrames:requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;
@@ -1191,6 +1199,9 @@ function preparePlaces(){
   }
   if(sectorId==='axe-nord-01'||sectorId==='axe-nord-02'){
    const rows=(await (sectorId==='axe-nord-01'?import('./warda-background.js'):import('./adenauer-background.js'))).default;
+   scene.add(wardaSkyline(rows,world));
+  }else if(sectorId==='axe-nord-09'||sectorId==='axe-nord-10'){
+   const {default:rows}=await (sectorId==='axe-nord-09'?import('./fontaine-background.js'):import('./tradex-background.js'));
    scene.add(wardaSkyline(rows,world));
   }else if(sectorId==='axe-nord-08'){
    const {default:rows}=await import('./emana-background.js');

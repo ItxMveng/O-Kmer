@@ -1,9 +1,9 @@
 // OSM contributors, ODbL. Rebuild from the two checked-in tiles with node tools/warda-background.mjs.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {reproject} from '../dist/sector-stream.js';
-const read=n=>JSON.parse(readFileSync(new URL('../dist/data/sectors/axe-nord-0'+n+'/yaounde-world.json',import.meta.url)));
-const route=process.argv.includes('--emana')?'emana':process.argv.includes('--etoudi')?'etoudi':process.argv.includes('--tongolo')?'tongolo':process.argv.includes('--adenauer')?'adenauer':'warda';
-const n={emana:8,etoudi:7,tongolo:6,adenauer:2,warda:1}[route];
+const read=n=>JSON.parse(readFileSync(new URL('../dist/data/sectors/axe-nord-'+String(n).padStart(2,'0')+'/yaounde-world.json',import.meta.url)));
+const route=process.argv.includes('--fontaine')?'fontaine':process.argv.includes('--tradex')?'tradex':process.argv.includes('--emana')?'emana':process.argv.includes('--etoudi')?'etoudi':process.argv.includes('--tongolo')?'tongolo':process.argv.includes('--adenauer')?'adenauer':'warda';
+const n={fontaine:9,tradex:10,emana:8,etoudi:7,tongolo:6,adenauer:2,warda:1}[route];
 const near=read(n),far=read(n+1),seen=new Set(near.buildings.map(b=>b.id));
 const rows=[];
 for(const b of far.buildings){

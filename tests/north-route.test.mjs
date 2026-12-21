@@ -435,3 +435,62 @@ test('Emana corridor follows both carriageways beyond Etoudi',async()=>{
  const existing=new Set(data.buildings.map(b=>Number(b.id)));
  assert.ok(rows.length>800&&rows.every(([id])=>!existing.has(id)));
 });
+test('Bonne Fontaine and Tradex have open roads, verges and a walkable forecourt',async()=>{
+ const {bataFronts}=await import('../dist/bata.js');
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const {station,bananaStand}=await import('../dist/bonne-fontaine.js');
+ const {emanaZ}=await import('../dist/tongolo.js');
+ const fronts=new Map();
+ for(const [id,bg,frames] of [
+  ['axe-nord-09','fontaine',[[-30,-228],[-8,-456]]],
+  ['axe-nord-10','tradex',[[-46,181],[-9,-154]]]
+ ]){
+  const {data,world}=local(id);
+  const front=bataFronts(world.roadSegments,data.origin);
+  for(const b of data.buildings){
+   const f=front(b);
+   if(f?.fontaine)fronts.set(b.id,f.title);
+  }
+  const plan=avenueLayout(world,read('sectors/'+id+'/landscape').areas,data.origin);
+  const route=sectorRoute(axis,id,data.origin).points.filter(([x,z,m])=>m>=7700&&m<=8744&&Math.abs(z)<640);
+  const blocked=new Set();
+  for(let i=1;i<route.length;i++){
+   const [x,z]=route[i-1],[u,v]=route[i],len=Math.hypot(u-x,v-z);
+   for(const b of data.buildings.filter(b=>b.points.some(p=>segmentDistance(...p,[x,z],[u,v])<30))){
+    for(let j=0;j<len;j+=.65)if(insidePolygon(x+(u-x)*j/len,z+(v-z)*j/len,b.points))blocked.add(b.id);
+   }
+  }
+  assert.ok(route.length>12);
+  assert.deepEqual([...blocked],[]);
+  assert.ok(frames.every(p=>!world.blocked(...p)));
+  assert.ok(plan.bananas.length>15);
+  for(const side of [-1,1]){
+   const verge=([x,z])=>{
+    if(emanaZ(z,data.origin)> -600)return false;
+    const [u]=route.reduce((a,b)=>Math.abs(a[1]-z)<Math.abs(b[1]-z)?a:b);
+    return side*(x-u)>5;
+   };
+   assert.ok(plan.bananas.some(verge));
+   assert.ok(plan.stalls.some(({p})=>verge(p)));
+   assert.ok(plan.parking.some(({x,z,taxi})=>taxi&&verge([x,z])));
+  }
+  const {default:rows}=await import('../dist/'+bg+'-background.js');
+  const existing=new Set(data.buildings.map(b=>Number(b.id)));
+  assert.ok(rows.length>350&&rows.every(([id])=>!existing.has(id)));
+  const objects=[],solids=[];
+  bananaStand({add:m=>objects.push(m)},{groundY:()=>0},plan.bananas,solids);
+  assert.equal(solids.length,plan.bananas.length);
+  assert.ok(objects[0].geometry.attributes.position.array.every(Number.isFinite));
+  for(const p of [...plan.bananas,...plan.stalls.map(a=>a.p),...plan.trees,...plan.parking.map(a=>[a.x,a.z])]){
+   if(emanaZ(p[1],data.origin)< -600)assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
+  }
+  if(bg==='tradex'){
+   const roof=data.buildings.find(b=>b.id==='218222040'),posts=[],shapes=[];
+   station(roof.points,{groundY:()=>0,add:g=>shapes.push(g),rect:()=>{},registerSolid:s=>posts.push(s)});
+   assert.equal(posts.length,3);assert.equal(shapes.length,6);
+   for(const post of posts)for(const p of post.points)assert.ok(!world.roadSurfaceAt(...p));
+  }
+ }
+ assert.ok(fronts.size>=165);
+ assert.deepEqual([...fronts.values()].filter(Boolean).sort(),['Nezafi Émana','Quifeutou']);
+});
