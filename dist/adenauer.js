@@ -1,4 +1,4 @@
-import {localStreets,okoloMid,courtyard,addCourtyards} from './okolo.js';
+import {localStreets,okoloMid,courtyard,addGroundcover,addCourtyards} from './okolo.js';
 import * as T from 'three';
 import {bananaStand} from './bonne-fontaine.js';
 import {etoudiZ,fontaineZ,emanaZ,onNorthRoute,tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
@@ -171,7 +171,7 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  plan.coach=coachBay(world,origin);
  plan.mezam=coachBay(world,origin,true);
  for(const bay of [plan.coach,plan.mezam])if(bay)for(let k=-6;k<=6;k+=2)occupied.push(bay.at(0,k));
- plan.courtside=[];plan.bananas=[];plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
+ plan.grassClumps=[];plan.courtside=[];plan.bananas=[];plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
  for(const r of world.roadSegments){
   // The slip road takes over the west pavement where the tunnel lanes split.
   if(r.id==='35811016'&&r.a[1]<tz+212)continue;
@@ -515,6 +515,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
   }
   solids.push({a,b,r:.15});
  }
+ addGroundcover(scene,world,plan.grassClumps);
  addCourtyards(plan.courtside,world,box,solids,scene);
  addSquares(scene,world,plan,solids,box);
  bananaStand(scene,world,plan.bananas,solids);

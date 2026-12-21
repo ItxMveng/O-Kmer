@@ -521,6 +521,7 @@ test('Okolo final kilometre has two verges and a continuous path to 10 km',async
  }
  assert.ok(fronts.filter(f=>f.residential).length>85);
  assert.ok(fronts.some(f=>f.title==='EPC · Chapelle d’Okolo'));
+ assert.ok(plan.grassClumps.length>40);
  const {addCourtyards}=await import('../dist/okolo.js');
  const walls=[],meshes=[];
  addCourtyards(plan.courtside,{groundY:()=>0},()=>{},walls,{add:o=>meshes.push(o)});
@@ -534,7 +535,7 @@ test('Okolo final kilometre has two verges and a continuous path to 10 km',async
   const p=wall.a.map((v,i)=>v+(wall.b[i]-v)*t);
   assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
  }
- for(const p of [[-296,162],[-169,71],[-45,6],[320,-280]])assert.ok(!world.blocked(...p));
+ for(const p of [[-296,162],[-135,17],[-45,6],[320,-280]])assert.ok(!world.blocked(...p));
  const {finishNorth}=await import('../tools/finish-north.mjs');
  const rebuilt=finishNorth({...axis,points:axis.points.filter(p=>p[2]<=9785)},data);
  assert.deepEqual(rebuilt.points,axis.points);

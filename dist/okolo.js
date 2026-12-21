@@ -51,7 +51,25 @@ export function courtyard(plan,{at,len,side,mid,open,safe,occupied}){
    occupied.push(p);
   }
  }
- if(wooded)for(let s=4;s<len;s+=8.7){
+ // Broken strips of groundcover behind fences and on vacant plots.
+ for(let s=1.5;s<len-1;s+=3.8){
+  for(const d of [5.1,10.6,16.3,22]){
+   const phase=seed+s*2+d;
+   if(!wooded&&Math.sin(phase)<-.4)continue;
+   const p=at(s,d+.85*Math.sin(phase));
+   if(!safe(p,.65))continue;
+   const radius=d<6?1.52:2.6;
+   const edge=[];
+   for(let j=0;j<8;j++){
+    const t=j*Math.PI/4,r=radius*(.86+.15*Math.sin(j*13+phase));
+    edge.push([p[0]+r*Math.cos(t),p[1]+r*Math.sin(t)]);
+   }
+   if(!edge.every(q=>safe(q,.18)))continue;
+   for(let j=0;j<8;j++)plan.lawn.push([p,edge[j],edge[(j+1)%8]]);
+   plan.grassClumps.push({p,phase,radius});
+  }
+ }
+ for(let s=4;s<len;s+=wooded?8.7:14.3){
   const p=at(s,15+2.6*Math.sin(seed+s));
   if(open(p,2)){plan.trees.push(p);occupied.push(p);}
  }
@@ -67,6 +85,27 @@ export function courtyard(plan,{at,len,side,mid,open,safe,occupied}){
 
 // Render in the avenue's shared instance batch. Sloping lots use separate
 // level sections with overlapping plinths, railings and capped columns.
+export function addGroundcover(scene,world,clumps){
+ if(!clumps.length)return;
+ const xyz=[],rgb=[];
+ for(const {p:[x,z],phase,radius} of clumps){
+  for(let i=0;i<8;i++){
+   const a=phase+i*2.4,r=radius*.6*Math.sin(i*12+phase);
+   const cx=x+r*Math.cos(a),cz=z+r*Math.sin(a),y=world.groundY(cx,cz)+.012;
+   for(let j=0;j<9;j++){
+    const t=j*2.4+a,h=.25+.22*Math.cos(t+phase),s=Math.sin(t),c=Math.cos(t);
+    const u=c*h*.52,v=s*h*.52;
+    xyz.push(cx-.05*s,y,cz+.05*c,cx+.05*s,y,cz-.05*c,cx+u,y+h,cz+v);
+    rgb.push(.04,.075,.015,.07,.092,.02,.22+h*.25,.3,.055);
+   }
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ scene.add(new T.Mesh(g,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})));
+}
+
 function weatheredCement(){
  if(typeof document==='undefined')return null;
  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=192;

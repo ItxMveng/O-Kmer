@@ -201,7 +201,7 @@ const tradexFrames=new Map([
 ]);
 const okoloFrames=new Map([
  ['bifurcation',{x:-296,z:162,eye:2.1,targetX:-277,targetZ:112,rise:3,fov:66,minAspect:1.28}],
- ['okolo',{x:-169,z:71,eye:2.1,targetX:-127,targetZ:50,rise:3.3,fov:65,minAspect:1.28}],
+ ['okolo',{x:-135,z:17,eye:2.35,targetX:-122,targetZ:51,rise:4.7,fov:65,minAspect:1.28}],
  ['cours',{x:-45,z:6,eye:2.2,targetX:10,targetZ:0,rise:3,fov:65,minAspect:1.28}],
  ['km10',{x:320,z:-280,eye:2.1,targetX:296,targetZ:-249,rise:3,fov:68,minAspect:1.28}]
 ]);
@@ -1106,6 +1106,10 @@ function preparePlaces(){
   const walls=['#e6d3ab','#c7d4be','#e2b9a2','#b9cac8','#d8ccba','#d9b879','#c0bdb0','#d3c8a9','#a8b8ba','#c9a28d','#e3ded0','#f0eadc','#d6ac76','#afc6d1','#91a79b','#d9a69a','#b5b0a7','#e7c77f'].map(c=>{const m=wall.clone();m.color.set(c);return m;});
   const shoulder=dirt.clone();shoulder.map=earthTex;shoulder.color.set('#ded5c3');shoulder.normalScale.set(.06,.06);
   const unpaved=shoulder.clone();unpaved.color.set('#d6c3a9');unpaved.roughness=.97;unpaved.normalScale.set(.10,.10);
+  if(sectorId==='axe-nord-11'||sectorId==='axe-nord-10'){
+   unpaved.map=dirt.map;unpaved.color.set('#cc9179');
+   shoulder.map=dirt.map;shoulder.color.set('#b89476');
+  }
   const grassMaterial=lawnMaterial(grassTex);const sidewalkMaterial=new T.MeshStandardMaterial({map:sidewalkTex,roughness:.93,side:T.DoubleSide});
   weatheredWall.color.set('#c4a58c');
   const roofs=['#b5b4ac','#b68d78','#859e91','#9aa8b8','#c0b9a7'].map(c=>{const m=roof.clone();m.color.set(c);return m;});
