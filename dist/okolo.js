@@ -59,14 +59,7 @@ export function courtyard(plan,{at,len,side,mid,open,safe,occupied}){
    const p=at(s,d+.85*Math.sin(phase));
    if(!safe(p,.65))continue;
    const radius=d<6?1.52:2.6;
-   const edge=[];
-   for(let j=0;j<8;j++){
-    const t=j*Math.PI/4,r=radius*(.86+.15*Math.sin(j*13+phase));
-    edge.push([p[0]+r*Math.cos(t),p[1]+r*Math.sin(t)]);
-   }
-   if(!edge.every(q=>safe(q,.18)))continue;
-   for(let j=0;j<8;j++)plan.lawn.push([p,edge[j],edge[(j+1)%8]]);
-   plan.grassClumps.push({p,phase,radius});
+   grassPatch(plan,p,phase,radius,safe);
   }
  }
  for(let s=4;s<len;s+=wooded?8.7:14.3){
@@ -81,6 +74,17 @@ export function courtyard(plan,{at,len,side,mid,open,safe,occupied}){
   const end=Math.min(len-1,s+17);
   if([s,(s+end)/2,end].every(t=>safe(at(t,1.05),.38)))plan.walks.push([at(s,1.05),at(end,1.05)]);
  }
+}
+
+export function grassPatch(plan,p,phase,radius,safe){
+   const edge=[];
+   for(let j=0;j<8;j++){
+    const t=j*Math.PI/4,r=radius*(.86+.15*Math.sin(j*13+phase));
+    edge.push([p[0]+r*Math.cos(t),p[1]+r*Math.sin(t)]);
+   }
+   if(!edge.every(q=>safe(q,.18)))return;
+   for(let j=0;j<8;j++)plan.lawn.push([p,edge[j],edge[(j+1)%8]]);
+   plan.grassClumps.push({p,phase,radius});
 }
 
 // Render in the avenue's shared instance batch. Sloping lots use separate

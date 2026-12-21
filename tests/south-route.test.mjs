@@ -54,6 +54,10 @@ for(const [n,{id,m}] of axis.stops.entries())test('South corridor '+id,()=>{
  assert.ok(fronts.some(f=>f.title));
  assert.ok(sides.every(count=>count>=20));
  if(n===5||n===6)assert.equal(plan.southCoaches.length,2);
+ if(n===12){
+  assert.ok(plan.courtside.length>5);
+  assert.ok(plan.grassClumps.length>20);
+ }
  if(n>=9)assert.ok(plan.southKiosks.length);
  for(const {p} of plan.southKiosks)assert.ok(!world.roadSurfaceAt(...p)&&!world.blocked(...p));
  if(n){

@@ -1,4 +1,4 @@
-import {localStreets,okoloMid,courtyard,addGroundcover,addCourtyards} from './okolo.js';
+import {localStreets,okoloMid,courtyard,grassPatch,addGroundcover,addCourtyards} from './okolo.js';
 import {southLayout,addKiosks} from './south.js';
 import * as T from 'three';
 import {bananaStand} from './bonne-fontaine.js';
@@ -452,7 +452,7 @@ export function avenueLayout(world,areas,origin){
  }
  extendAvenue(plan,world,areas,origin,safe,free,occupied);
  plan.southCoaches=[];
- southLayout(plan,world,safe,free,occupied);
+ southLayout(plan,world,safe,free,occupied,grassPatch);
  return plan;
 }
 
