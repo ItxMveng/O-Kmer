@@ -1,3 +1,4 @@
+import {localStreets} from './okolo.js';
 import * as T from 'three';
 import {etoudiZ,fontaineZ,emanaZ,onNorthRoute,tongoloWays,tongoloZ} from './tongolo.js';
 import {insidePolygon,segmentDistance} from './world-math.js';
@@ -8,6 +9,7 @@ const origin4=[11.521732,3.887163];
 export const bataZ=(z,origin)=>z+(origin4[1]-origin[1])*111320;
 export const jamotZ=(z,origin)=>z+(3.894565-origin[1])*111320;
 const shops=new Map([
+ ['219557202',['EPC · Chapelle d’Okolo','#564a39']],
  ['217203741',['Nezafi Émana','#274562']],
  ['762841101',['Quifeutou','#bb4826']],
  ['191994184',['CCA-Bank','#9b2833']],
@@ -110,11 +112,11 @@ export function bataFronts(roads,origin){
  return b=>{
   const id=String(b.id),shop=shops.get(id),p=b.points;
   if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
-  let best=Infinity,face=-1,setback=0;
+  let best=Infinity,face=-1,setback=0,residential=false;
   for(let i=0;i<p.length-1;i++){
    const [ax,az]=p[i],[bx,bz]=p[i+1],x=(ax+bx)/2,z=(az+bz)/2;
    const nearby=grid.get(Math.floor(x/64)+','+Math.floor(z/64));
-   if(!nearby||bataZ(z,origin)>332||fontaineZ(z,origin)< -1090)continue;
+   if(!nearby||bataZ(z,origin)>332)continue;
    const len=Math.hypot(ax-bx,az-bz);if(len<3.6||len>65)continue;
    let nx=(az-bz)/len,nz=(bx-ax)/len;
    if(insidePolygon(x+nx*.12,z+nz*.12,p)){nx=-nx;nz=-nz;}
@@ -124,7 +126,7 @@ export function bataFronts(roads,origin){
     const gain=d+r.width/2-segmentDistance(x+nx,z+nz,r.a,r.b);
     if(gain<.56)continue;
     const score=d-7*gain-.28*len;
-    if(score<best){best=score;face=i;setback=d;}
+    if(score<best){best=score;face=i;setback=d;residential=localStreets.has(r.id);}
    }
   }
   if(face<0)return null;
@@ -132,11 +134,11 @@ export function bataFronts(roads,origin){
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
   const jamot=jamotZ(p[face][1],origin)<320;
   const z8=emanaZ(p[face][1],origin),emana=etoudiZ(p[face][1],origin)< -645;
-  return {face,seed,glass,jamot,setback,emana,fontaine:z8< -600,iron:paint('#285474'),rust:paint(seed%2?'#965e42':'#735443'),peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  return {face,seed,glass,jamot,setback,emana,residential,fontaine:z8< -600&&fontaineZ(p[face][1],origin)> -1090,okolo:fontaineZ(p[face][1],origin)<= -1090,iron:paint('#285474'),rust:paint(seed%2?'#965e42':'#735443'),peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
-export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
+export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  const {face,seed,accent,sign}=front,[x,z]=b.points[face],nx=Math.sin(angle),nz=Math.cos(angle);
  const at=(u,d)=>[x+nz*u+nx*out*d,z-nx*u+nz*out*d];
  const box=(u,y,w,h,d,depth,mat)=>{
@@ -162,7 +164,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
  box(len/2,.095,len,.19,.2,.53,m.concrete);
  for(let i=0;i<n;i++){
   const u=w*(i+.5);
-  const home=!front.market&&front.tongolo&&!sign&&seed%5<2;
+  const home=!sign&&(front.residential||!front.market&&front.tongolo&&seed%5<2);
   if(front.fontaine&&!sign&&i!==door&&(seed+i)%3===0){
    // Fluted steel shutters under rusty projecting lintels.
    const span=w-.34;
@@ -243,12 +245,15 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
    }else box(u,y-.84,w*.78,.125,.18,.41,m.frame);
   }
  }
+ if(front.title==='EPC · Chapelle d’Okolo'){
+  for(const [w,h] of [[.17,2.65],[1.45,.17]])box(len/2,b.h+.98,w,h,.32,.19,accent);
+ }
  if(front.pharmacy){
   const u=len-.57;
   box(u,3.54,.085,1.73,.78,1.54,m.concrete);
   for(const [w,h] of [[.36,1.24],[1.24,.36]])box(u,4.14,w,h,1.47,.16,accent);
  }
- if(!front.market&&front.tongolo&&!sign&&seed%5<2){
+ if(!sign&&(front.residential||!front.market&&front.tongolo&&seed%5<2)){
   // Recessed residential porch. Leave the door and the pavement clear.
   if(seed%2===0&&front.setback>5.5&&len>5&&len<18){
    const paint=seed%4===0?front.rose:front.plaster;
@@ -259,9 +264,19 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len}){
     const u=.13+(len-.26)*j/n;
     box(u,1.42,.19,2.62,1.43,.2,paint);
     box(u,.27,.25,.24,1.43,.26,m.frame);
+    if(front.residential&&add){
+     box(u,2.13,.29,.12,1.43,.29,front.jade);
+     if(j===n)continue;
+     const span=(len-.26)/n,arch=new T.Shape();
+     arch.moveTo(0,0);arch.quadraticCurveTo(span/2,1.04,span,0);
+     arch.lineTo(span,.58);arch.lineTo(0,.58);arch.closePath();
+     const g=new T.ExtrudeGeometry(arch,{depth:.17,bevelEnabled:false,curveSegments:12});
+     const [ax,az]=at(u,1.43);
+     add(g.translate(0,0,-.085).rotateY(angle).translate(ax,b.baseY+2.15,az),paint,ax,az);
+    }
    }
   }
-  if(front.fontaine){
+  if(front.fontaine||front.okolo){
    box(len/2,b.h+.12,len+.4,.12,.58,1.48,front.rust);
    for(let u=.08;u<len;u+=.34)box(u,b.h+.2,.042,.058,.58,1.48,front.rust);
    for(let u=.22;u<len;u+=1.3)box(u,b.h-.02,.11,.18,.6,1.32,front.timber);

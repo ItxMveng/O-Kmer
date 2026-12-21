@@ -1,3 +1,4 @@
+import {localStreets,okoloMid,courtyard,addCourtyards} from './okolo.js';
 import * as T from 'three';
 import {bananaStand} from './bonne-fontaine.js';
 import {etoudiZ,fontaineZ,emanaZ,onNorthRoute,tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
@@ -170,7 +171,7 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  plan.coach=coachBay(world,origin);
  plan.mezam=coachBay(world,origin,true);
  for(const bay of [plan.coach,plan.mezam])if(bay)for(let k=-6;k<=6;k+=2)occupied.push(bay.at(0,k));
- plan.bananas=[];plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
+ plan.courtside=[];plan.bananas=[];plan.stalls=[];plan.curbs=[];plan.islands=[];plan.beds=[];plan.signs=[];
  for(const r of world.roadSegments){
   // The slip road takes over the west pavement where the tunnel lanes split.
   if(r.id==='35811016'&&r.a[1]<tz+212)continue;
@@ -188,9 +189,13 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
    const midZ=at(len/2,0)[1],z7=etoudiZ(midZ,origin),z8=emanaZ(midZ,origin);
    const etoudi=bata&&z7<218,emana=etoudi&&z7< -645,market=etoudi&&z7< -510&&z8> -85;
    if(bata&&(!onNorthRoute(r,origin)||r.id==='35897068'&&z6<15))continue;
+   if(localStreets.has(r.id)){
+    courtyard(plan,{at,len,side,mid:okoloMid(r,origin),open,safe,occupied});
+    continue;
+   }
    const tongolo=bata&&z6<287;
    const z9=fontaineZ(midZ,origin),fontaine=emana&&z8< -600,east=r.id==='1004936972';
-   const rank=fontaine&&(Math.abs(z9+263)<66||Math.abs(z9+435)<45);
+   const rank=fontaine&&(z9< -1210||Math.abs(z9+263)<66||Math.abs(z9+435)<45);
    const forecourt=fontaine&&east&&Math.abs(z9+662)<35;
    const wooded=fontaine?(!rank&&(east?z9> -210||z9< -487&&z9> -585:z9< -830||z9< -580&&z9> -704)):emana?(r.id==='224301299'&&side===-1&&z8> -147||
     r.id==='224301304'&&z8> -330||r.id==='1004936972'&&z8< -420):etoudi?(r.id==='678668647'&&side===1&&z7< -196&&z7> -380):tongolo&&(z6> -190&&z6< -65||z6< -352&&z6> -520&&side===1);
@@ -510,6 +515,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
   }
   solids.push({a,b,r:.15});
  }
+ addCourtyards(plan.courtside,world,box,solids,scene);
  addSquares(scene,world,plan,solids,box);
  bananaStand(scene,world,plan.bananas,solids);
  addStalls(scene,world,plan.stalls,solids,box);

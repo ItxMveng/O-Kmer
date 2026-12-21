@@ -501,7 +501,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,visual)?-1:1;
    if(bata?.face===i){
-    bataFacade(building,bata,{rect,panel,materials,angle,out,len});continue;
+    bataFacade(building,bata,{rect,panel,materials,angle,out,len,add});continue;
    }
    if(design){
     for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){

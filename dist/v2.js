@@ -12,6 +12,7 @@ import {addOmnisports} from './omnisports.js';
 import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
+import {joinOkolo} from './okolo.js';
 import {joinTongolo} from './tongolo.js';
 import {clearJamotRoad} from './jamot.js';
 import {addAdenauer} from './adenauer.js';
@@ -198,7 +199,13 @@ const tradexFrames=new Map([
  ['tradex',{x:-46,z:181,eye:2.2,targetX:-21,targetZ:159,rise:3.3,fov:66,minAspect:1.28}],
  ['quifeutou',{x:-9,z:-154,eye:2.2,targetX:-25,targetZ:-193,rise:3.2,fov:65,minAspect:1.28}]
 ]);
-const towerView=(requestedSector==='axe-nord-09'?fontaineFrames:requestedSector==='axe-nord-10'?tradexFrames:requestedSector==='axe-nord-08'?emanaFrames:requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const okoloFrames=new Map([
+ ['bifurcation',{x:-296,z:162,eye:2.1,targetX:-277,targetZ:112,rise:3,fov:66,minAspect:1.28}],
+ ['okolo',{x:-169,z:71,eye:2.1,targetX:-127,targetZ:50,rise:3.3,fov:65,minAspect:1.28}],
+ ['cours',{x:-45,z:6,eye:2.2,targetX:10,targetZ:0,rise:3,fov:65,minAspect:1.28}],
+ ['km10',{x:320,z:-280,eye:2.1,targetX:296,targetZ:-249,rise:3,fov:68,minAspect:1.28}]
+]);
+const towerView=(requestedSector==='axe-nord-11'?okoloFrames:requestedSector==='axe-nord-09'?fontaineFrames:requestedSector==='axe-nord-10'?tradexFrames:requestedSector==='axe-nord-08'?emanaFrames:requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;
@@ -1063,7 +1070,7 @@ function preparePlaces(){
    background?realAssets():loadRealAssets({sector:sectorId,highResolutionHero:!startup.light&&requestedModel==='original',light:startup.light}),
    background||!startup.environment?null:new RGBELoader().loadAsync('assets/sky.hdr').catch(()=>null),routeData
   ]);
-  const [geometry,landscapeSource,rawAltitude]=files;data=joinTongolo(clearJamotRoad(geometry));landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
+  const [geometry,landscapeSource,rawAltitude]=files;data=joinOkolo(joinTongolo(clearJamotRoad(geometry)));landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
   if(/^axe-(ouest|so|ne|no|se)-/.test(sectorId)){
    westShops(data);
    neighborhoods.push(...localWestNames(data.places));

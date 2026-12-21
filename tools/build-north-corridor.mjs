@@ -1,3 +1,4 @@
+import {finishNorth} from './finish-north.mjs';
 import {connectOcam,connectAtangana} from './ocam-bridge.mjs';
 import fs from 'node:fs';
 import {convertOSM,project} from './city-import.mjs';
@@ -54,6 +55,7 @@ for(let i=1;i<=count;i++){
   fs.writeFileSync(folder+key+'.json',JSON.stringify(data));
  index.sectors.push({id,name:'Axe '+({so:'sud-ouest',ne:'nord-est',no:'nord-ouest',se:'sud-est'}[axis]||axis)+' · '+(m/1000).toFixed(2).replace('.',',')+' km · '+name.replace("l' OUA","l'OUA"),origin,extent:650,source:'OSM / Terrarium',retrievedDate:world.retrievedDate,roads:world.roads.length,buildings:world.buildings.length});
  itinerary.stops.push({id,m});
+ if(north&&i===count)Object.assign(itinerary,finishNorth(itinerary,world));
  console.log(id,world.roads.length,world.buildings.length,world.places.length);
 }
 fs.writeFileSync(root+'index.json',JSON.stringify(index));

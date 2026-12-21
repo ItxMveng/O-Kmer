@@ -1,3 +1,4 @@
+import {localStreets,dualRoads,approach} from './okolo.js';
 import * as T from 'three';
 import {mergeGeometries} from './vendor/utils/BufferGeometryUtils.js';
 import {reproject} from './sector-stream.js';
@@ -14,15 +15,16 @@ export const fontaineZ=(z,origin)=>z+(3.9204853-origin[1])*111320;
 const fontaineRoads=new Set(['1004936972','224301293','224301294','224301297']);
 export function onNorthRoute(r,origin){
  const z=(r.a[1]+r.b[1])/2;
+ if(localStreets.has(r.id)||dualRoads.has(r.id))return approach(r,origin);
  if(inEtoudiRange(r.id,etoudiZ(z,origin)))return true;
  const mid=reproject({x:(r.a[0]+r.b[0])/2,z},origin,origin8);
- if(mid.z< -600)return fontaineRoads.has(r.id)&&fontaineZ(z,origin)> -1090;
+ if(mid.z< -600)return fontaineRoads.has(r.id)&&fontaineZ(z,origin)> -1210;
  // Rue 5.769 forks west. Follow only the stretch between the two junctions.
  if(r.id==='678668647')return mid.x> -179&&mid.z<5;
  return ['677627663','224301299','1004936972','224301304','224301293'].includes(r.id);
 }
-export const twoWay=new Set(['224301299','678668647','189923352','677627663','184345511','271427344','tongolo-link']);
-export const tongoloWays=new Set([...twoWay,...fontaineRoads,'224301304','184345510','715293079','613048986']);
+export const twoWay=new Set([...localStreets,'224301299','678668647','189923352','677627663','184345511','271427344','tongolo-link']);
+export const tongoloWays=new Set([...twoWay,...dualRoads,...fontaineRoads,'224301304','184345510','715293079','613048986']);
 
 export function joinTongolo(data){
  const a=data.roads.find(r=>r.id==='184345511')?.points[0];

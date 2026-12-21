@@ -494,3 +494,51 @@ test('Bonne Fontaine and Tradex have open roads, verges and a walkable forecourt
  assert.ok(fronts.size>=165);
  assert.deepEqual([...fronts.values()].filter(Boolean).sort(),['Nezafi Émana','Quifeutou']);
 });
+test('Okolo final kilometre has two verges and a continuous path to 10 km',async()=>{
+ const {joinOkolo}=await import('../dist/okolo.js');
+ const {bataFronts}=await import('../dist/bata.js');
+ const {avenueLayout}=await import('../dist/adenauer.js');
+ const id='axe-nord-11',{data,world}=local(id);
+ const joined=joinOkolo(data);
+ assert.equal(joinOkolo(joined),joined);
+ assert.equal(joined.roads.length,data.roads.length+2);
+ for(const r of joined.roads.slice(-2))world.roadSegments.push({a:r.points[0],b:r.points[1],width:roadWidth(r.tags),id:r.id});
+ const fronts=data.buildings.map(bataFronts(world.roadSegments,data.origin)).filter(f=>f?.okolo);
+ const plan=avenueLayout(world,read('sectors/'+id+'/landscape').areas,data.origin);
+ const route=sectorRoute(axis,id,data.origin).points.filter(p=>p[2]>=8743);
+ assert.equal(axis.meters,10000);
+ assert.equal(route.at(-1)[2],10000);
+ const collisions=new Set(),holes=new Set();
+ for(let i=1;i<route.length;i++){
+  const [x,z,m]=route[i-1],[u,v]=route[i],len=Math.hypot(u-x,v-z);
+  const buildings=data.buildings.filter(b=>b.points.some(p=>segmentDistance(...p,[x,z],[u,v])<30));
+  const roads=world.roadSegments.filter(r=>segmentDistance(x,z,r.a,r.b)<len+20);
+  for(let j=0;j<=len;j+=.65){
+   const px=x+(u-x)*j/len,pz=z+(v-z)*j/len;
+   if(!roads.some(r=>segmentDistance(px,pz,r.a,r.b)<r.width/2))holes.add(m);
+   for(const b of buildings)if(insidePolygon(px,pz,b.points))collisions.add(b.id);
+  }
+ }
+ assert.ok(fronts.filter(f=>f.residential).length>85);
+ assert.ok(fronts.some(f=>f.title==='EPC · Chapelle d’Okolo'));
+ const {addCourtyards}=await import('../dist/okolo.js');
+ const walls=[],meshes=[];
+ addCourtyards(plan.courtside,{groundY:()=>0},()=>{},walls,{add:o=>meshes.push(o)});
+ assert.ok(meshes[0].count>=150);
+ for(const side of [-1,1]){
+  const verge=([x,z])=>x> -150&&x<140&&side*(z+x*.1)>3;
+  assert.ok(walls.filter(w=>verge(w.a)).length>=6);
+  assert.ok(plan.trees.some(verge));
+ }
+ for(const wall of walls)for(const t of [0,.25,.5,.75,1]){
+  const p=wall.a.map((v,i)=>v+(wall.b[i]-v)*t);
+  assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
+ }
+ for(const p of [[-296,162],[-169,71],[-45,6],[320,-280]])assert.ok(!world.blocked(...p));
+ const {finishNorth}=await import('../tools/finish-north.mjs');
+ const rebuilt=finishNorth({...axis,points:axis.points.filter(p=>p[2]<=9785)},data);
+ assert.deepEqual(rebuilt.points,axis.points);
+ assert.ok(Math.abs(route.reduce((m,p,i)=>i?m+Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1]):m,8743)-10000)<1);
+ assert.deepEqual([...holes],[]);
+ assert.deepEqual([...collisions],[]);
+});
