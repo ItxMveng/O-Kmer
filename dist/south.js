@@ -1,0 +1,175 @@
+// OSM building IDs, including nearby footprints for separately mapped shop nodes.
+export const southSigns=new Map([
+ ['192842513',['Acropole','#81422e']],['192851934',['Afrique Construction','#725536']],
+ ['192852791',['Collège Madeleine','#324f6b']],['192854474',['Élégance Pressing','#366c8a']],
+ ['192854494',['CCA-Bank','#9d2637']],['192854687',['Auberge de la Paix','#954735']],
+ ['192865796',['Pharmacie des Capucines','#176344']],['218661662',['Express Exchange','#bd6627']],
+ ['410226551',['Ecobank','#16688c']],['410226552',['La Régionale','#365582']],
+ ['410226553',['COGENI','#ac3838']],['410229594',['Quifferou','#91422a']],
+ ['188151872',['SOPECAM','#214779']],['192867072',['Sohel','#225e85']],
+ ['192868362',['CAMI Toyota','#ac3331']],['193503996',['SABC','#9c342a']],
+ ['193504241',['SCDP','#136753']],['193504137',['Institut supérieur du Sahel','#254e84']],
+ ['193505557',['Gendarmerie','#29496c']],['193506450',['SIL','#34546b']],
+ ['219833776',['La Référence','#6a493c']],['193527072',['CAMLAIT','#184c81']],
+ ['802221715',['Pharmacie de l’Aéroport','#197046']],['802221720',['Santa Lucia','#b8362d']],
+ ['193524713',['Poste de police de Mvan','#214772']],['193522828',['CEPAD','#1a5478']],
+ ['193560833',['Châteaux des Vignes','#815447']],['193558096',['Fokou Tropicana','#b63925']],
+ ['193552046',['Préfabeton','#545b5e']],['193554519',['Express Union','#ce7022']],
+ ['218661665',['Pharmacie Odza','#137343']],['193566372',['Solidarité Technologie','#27627b']],
+ ['410014233',['Liza Hôtel','#733c37']],['410014241',['Polyclinique Innov’a','#17665e']],
+ ['193577350',['École Koweït','#284676']],['193577208',['DOVV','#c5372e']],
+ ['193577274',['Pharmacie Messamendongo','#187348']],['193577371',['Santa Lucia','#b8362d']],
+ ['531835844',['Bibi Bilingual School','#2e5872']]
+]);
+
+// Project a road segment onto the route already loaded for this tile. The
+// opposing carriageway is offset from the OSRM trace and digitised backwards.
+export function matchSouth(points){
+ if(!points?.length)return ()=>null;
+ const legs=[];
+ for(let i=1;i<points.length;i++){
+  const [x,z,m]=points[i-1],[u,v,n]=points[i],dx=u-x,dz=v-z,l=Math.hypot(dx,dz);
+  if(l>.1)legs.push({x,z,m,n,dx,dz,l});
+ }
+ return (a,b,tags)=>{
+  if(!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  if(len<.1)return null;
+  const one=tags.oneway==='yes'||tags.junction==='roundabout';
+  let best=Infinity,metres=null;
+  for(const p of legs){
+   const x=(a[0]+b[0])/2-p.x,z=(a[1]+b[1])/2-p.z;
+   if(Math.abs(x)>Math.abs(p.dx)+32||Math.abs(z)>Math.abs(p.dz)+32)continue;
+   const dot=(dx*p.dx+dz*p.dz)/(p.l*len);
+   const t=Math.max(0,Math.min(1,(x*p.dx+z*p.dz)/(p.l*p.l)));
+   const d=Math.hypot(x-p.dx*t,z-p.dz*t);
+   if(d>3.5&&!(one&&dot<-.81&&d<30)||Math.abs(dot)<.66)continue;
+   const cost=d+12*(1-Math.abs(dot));
+   if(cost<best){best=cost;metres=p.m+(p.n-p.m)*t;}
+  }
+  if(metres===null||metres<170)return null;
+  return {m:metres,one,market:busy(metres),green:grove(metres)};
+ };
+}
+const busy=m=>[[350,610],[950,1650],[4160,4980],[5990,6400],[7190,7590],[7910,8230],[8750,9320],[9570,9800]].some(([a,b])=>m>=a&&m<=b);
+const grove=m=>[[600,950],[1770,2150],[3350,3980],[5050,5510],[6510,6930],[7630,7900],[9370,9540],[9780,10000]].some(([a,b])=>m>=a&&m<=b);
+
+export const southViews=[
+ ['ocam',1,3.8,17.4,52.1],['mfoundassi',49.8,-118.2,36.7,-69.4],
+ ['oua',132.4,-175.3,100.2,-135.4],['mbalmayo',-47.8,-14.2,.8,.3],
+ ['agences',-57.6,215.7,-76.9,262.7],['mvan',-97.4,-155.9,-108.8,-108.5],
+ ['vignes',-42.4,-90.3,-19.6,-45.2],['tropicana',-134.2,-383.9,-96.8,-349],
+ ['odza',-69.8,-97.5,-40.5,-55.6],['marche',137.1,-80.8,96.8,-49.6],
+ ['messamendongo',39.6,-142.4,4.9,-105.8],['km10',71.2,143.3,48.2,95.8]
+];
+export function southView(id,view){
+ if(!id?.startsWith('axe-sud-'))return;
+ const [name,x,z,targetX,targetZ]=southViews[Number(id.slice(-2))-1]||[];
+ if(name&&name===view)return {x,z,targetX,targetZ,eye:2.18,rise:3.3,fov:66,minAspect:1.28};
+}
+
+export function southLayout(plan,world,safe,free,occupied){
+ plan.southKiosks=[];
+ const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
+ for(const road of world.roadSegments){
+  if(!road.south)continue;
+  const {a,b,width,south:{m,one,market,green}}=road;
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+  if(len<1.6)continue;
+  const angle=-Math.atan2(dz,dx),seed=Math.round(m);
+  for(const side of one?[1]:[-1,1]){
+   const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
+   if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
+   const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
+   // Keep the central welcome scene and the paved pedestrian route free.
+   for(let s=0;s<len;s+=3){
+    const t=Math.min(len,s+3);
+    const strip=(near,far,faces)=>{
+     if(![s,(s+t)/2,t].every(k=>[near,far].every(d=>{
+      const p=at(k,d);return !world.roadSurfaceAt(...p)&&!world.blocked(...p,.12);
+     })))return;
+     faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
+    };
+    if(m<3150||market)strip(.12,1.95,plan.paved);
+    if(green&&Math.sin((s+seed)/9)>-.52)strip(4.5,8,plan.lawn);
+    if(m<1760&&t-s>.25){
+     const u=at(s,.16),v=at(t,.16);
+     if([u,v,at((s+t)/2,.16)].every(p=>!world.roadSurfaceAt(...p)&&!world.blocked(...p,.16)))
+      plan.curbs.push({a:u,b:v,red:Math.round((seed+s)/3)%2===0});
+    }
+   }
+   for(let s=1;s<len-5;s+=22){
+    const t=Math.min(s+19,len-1);
+    if([s,(s+t)/2,t].every(k=>safe(at(k,1.45),.4)))plan.walks.push([at(s,1.45),at(t,1.45)]);
+   }
+   for(let s=3;s<len-2;s+=28){
+    const p=at(s,2.1);
+    if(take(p,.5)&&free(p,16)){plan.lamps.push({p,angle,side});occupied.push(p);}
+   }
+   if(m>4080&&m<4860&&plan.southCoaches.length<2){
+    for(let s=6;s<len-5;s+=7){
+     const p=at(s,6.1);
+     if(!take(p,2)||!free(p,7)||!clear(s,6.1,6,1.55)||plan.southCoaches.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<70))continue;
+     const atBay=(u,v)=>at(s+v,6.1+u*side);
+     if(!Array.from({length:13},(_,i)=>i-6).every(k=>[-1.45,0,1.45].every(u=>safe(atBay(u,k),.12))))continue;
+     plan.southCoaches.push({x:p[0],z:p[1],angle:Math.atan2(dx,dz),at:atBay,title:'GLOBAL VOYAGES'});
+     for(let k=-6;k<=6;k+=2)occupied.push(atBay(0,k));
+     break;
+    }
+   }
+   for(let s=3;s<len-2;s+=market?8.3:green?27:16){
+    const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
+    if(m<300||m>1850&&m<3290||green&&!market||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
+    if(market&&m>7150&&plan.southKiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
+     plan.southKiosks.push({p,angle,side,seed});
+    else plan.stalls.push({p,angle,market:true,seed:Math.abs(Math.round(seed*17+s*11+side*37))});
+    occupied.push(p);
+   }
+   for(let s=4;s<len-2;s+=market?10.3:17.2){
+    const d=market?3.5:5.2,p=at(s,d);
+    if(!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
+    plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:market||seed%3===0});occupied.push(p);
+   }
+   for(let s=2;s<len;s+=green?6.6:market?13:9.6){
+    for(const d of [green?6.3:10.1,15.2,21.5]){
+     const p=at(s,d+1.5*Math.sin(seed+s));
+     if(!take(p,1.35)||!free(p,5.3))continue;
+     const k=Math.round(seed+s+side);
+     if(m>4900&&k%6===0)plan.bananas.push([...p,k]);
+     else if(k%5===1)plan.palms.push({x:p[0],z:p[1],h:5.6+Math.sin(k),seed:k,crown:2,full:true});
+     else plan.trees.push(p);
+     occupied.push(p);
+     if(!green)break;
+    }
+   }
+  }
+ }
+}
+
+export function addKiosks(world,kiosks,solids,box){
+ for(const {p:[x,z],angle,side,seed} of kiosks){
+  const c=Math.cos(angle),s=Math.sin(angle),ground=world.groundY(x,z);
+  const at=(u,v)=>[x+c*u-s*side*v,z-s*u-c*side*v];
+  function part(u,y,v,w,h,d,color){
+   const [px,pz]=at(u,v);box(px,ground+y,pz,w,h,d,angle,color);
+  }
+  const yellow=seed%3?'#edb631':'#e0a127',trim=seed%2?'#a23222':'#284e76';
+  part(0,1.15,0,2.52,2.36,1.65,yellow);
+  for(let i=-10;i<=10;i++){
+   part(i*.12,.51,.84,.026,1.02,.04,'#bd811f');
+   part(i*.12,1.15,-.84,.026,2.3,.04,'#bf862e');
+  }
+  part(0,1.58,.837,2.04,1.13,.05,'#392f24');
+  for(const u of [-1.06,1.06])part(u,1.58,.88,.08,1.17,.08,trim);
+  part(0,1.02,1.02,2.38,.096,.56,'#775039');
+  part(0,2.2,1.16,2.38,.08,.91,yellow);
+  part(0,2.32,0,2.88,.11,2.04,trim);
+  part(0,2.41,0,2.93,.07,2.09,'#87939a');
+  for(let i=0;i<8;i++){
+   const h=i%3?.22:.29,u=.12*i-.86;
+   part(u,1.07+h/2,1.1,.092,h,.09,['#23714d','#dd7832','#467e94'][i%3]);
+   part(u,1.1+h,1.1,.048,.065,.048,'#f1e5c4');
+  }
+  solids.push({a:at(-.63,0),b:at(.63,0),r:.92});
+ }
+}

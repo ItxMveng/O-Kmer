@@ -1,0 +1,63 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {register} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {sectorRoute} from '../dist/north-route.js';
+import {matchSouth,southViews,southView} from '../dist/south.js';
+register('./three-vendor-loader.mjs',import.meta.url);
+const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
+const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
+const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
+const axis=read('axe-sud');
+assert.equal(axis.points.at(-1)[2],10000);
+function index(items){
+ const cells=new Map(),cell=x=>Math.floor(x/32);
+ for(const item of items){
+  const p=item.points||[item.a,item.b],x=p.map(q=>q[0]),z=p.map(q=>q[1]),r=item.width||0;
+  for(let i=cell(Math.min(...x)-r);i<=cell(Math.max(...x)+r);i++)
+   for(let j=cell(Math.min(...z)-r);j<=cell(Math.max(...z)+r);j++){
+    const k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
+   }
+ }
+ return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
+}
+for(const [n,{id,m}] of axis.stops.entries())test('South corridor '+id,()=>{
+ const file=f=>read('sectors/'+id+'/'+f),d=file('yaounde-world');
+ const {points}=sectorRoute(axis,id,d.origin),mark=matchSouth(points);
+ const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),south:mark(r.points[i],b,r.tags)})));
+ const near=index(roads),homes=index(d.buildings);
+ const world={roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
+  blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
+ const plan=avenueLayout(world,file('landscape').areas,d.origin);
+ const fronts=d.buildings.map(bataFronts(roads,d.origin)).filter(f=>f?.south);
+ const blocked=new Set(),gaps=[],sides=[0,0];
+ for(let i=1;i<points.length;i++){
+  const [x,z,start]=points[i-1],[u,v,end]=points[i];
+  for(let s=Math.ceil(start);s<end;s++){
+   if(Math.abs(s-m)>410)continue;
+   const t=(s-start)/(end-start),p=[x+t*(u-x),z+t*(v-z)];
+   if(!world.roadSurfaceAt(...p))gaps.push(s);
+   const b=world.blocked(...p);if(b)blocked.add(b.id);
+  }
+ }
+ for(const [x,z] of [...plan.trees,...plan.stalls.map(a=>a.p),...plan.parking.map(a=>[a.x,a.z])]){
+  let best=Infinity,side,at;
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],dist=segmentDistance(x,z,a,b);
+   if(dist>=best)continue;
+   best=dist;side=Number((b[0]-a[0])*(z-a[1])>(b[1]-a[1])*(x-a[0]));at=(a[2]+b[2])/2;
+  }
+  if(best<50&&Math.abs(at-m)<=410)sides[side]++;
+ }
+ assert.deepEqual([...blocked],[]);
+ assert.deepEqual(gaps,[]);
+ assert.ok(fronts.some(f=>f.title));
+ assert.ok(sides.every(count=>count>=20));
+ if(n===5||n===6)assert.equal(plan.southCoaches.length,2);
+ if(n>=9)assert.ok(plan.southKiosks.length);
+ for(const {p} of plan.southKiosks)assert.ok(!world.roadSurfaceAt(...p)&&!world.blocked(...p));
+ if(n){
+  const view=southView(id,southViews[n-1][0]);
+  assert.ok(!world.blocked(view.x,view.z));
+ }
+});

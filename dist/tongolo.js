@@ -103,7 +103,7 @@ export function addCoach(scene,world,bay,solids){
  parts.forEach(g=>g.dispose());body.castShadow=true;body.receiveShadow=true;coach.add(body);
  if(typeof document!=='undefined'){
   const c=document.createElement('canvas');c.width=768;c.height=100;
-  const ctx=c.getContext('2d');ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillStyle=bay.mezam?'white':blue;ctx.fillText(bay.mezam?'AMOUR MEZAM':'GENERAL EXPRESS',384,78,748);
+  const ctx=c.getContext('2d');ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillStyle=bay.mezam?'white':blue;ctx.fillText(bay.title||(bay.mezam?'AMOUR MEZAM':'GENERAL EXPRESS'),384,78,748);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const mat=new T.MeshStandardMaterial({map,alphaTest:.42});
   for(const side of [-1,1]){
