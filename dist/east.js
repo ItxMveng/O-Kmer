@@ -120,6 +120,13 @@ export function clearEastRoad(data,match){
    const dist=([x,z])=>(x-a[0])*nx+(z-a[1])*nz;
    const side=Math.sign(ring.reduce((s,p)=>s+dist(p),0))||1;
    const offset=p=>dist(p)*side-radius;
+   if(building.id==='1031987775'){
+    // This shallow Nkoabang shop has no mapped height. Keep the 2 m
+    // pedestrian strip open and retain its full depth on the same parcel.
+    const move=(1.74-Math.min(...ring.map(offset)))*side;
+    ring=ring.map(([x,z])=>[x+nx*move,z+nz*move]);
+    continue;
+   }
    if(building.id==='387109217'){
     // Keep the rectangular petrol canopy and its pump islands together.
     const move=-Math.min(0,...ring.map(offset))*side;
@@ -137,7 +144,10 @@ export function clearEastRoad(data,match){
   }
   if(ring===building.points)buildings.push(building);
   else if(ring.length&&Math.abs(ring.slice(1).reduce((sum,[x,z],i)=>sum+x*ring[i][1]-z*ring[i][0],0))>6)
-   buildings.push({...building,points:ring});
+   {
+   const tags=building.id==='1031987775'?{...building.tags,'building:levels':'1'}:building.tags;
+   buildings.push({...building,tags,points:ring});
+  }
  }
  return {...data,buildings};
 }

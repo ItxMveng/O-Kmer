@@ -79,7 +79,12 @@ for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corrid
   }
   if(n===4)assert.ok(plan.enclosure.length>20);
   if(n>=7&&n<=11)assert.ok(plan.covers.length>300);
-  if(n===12)assert.ok(roads.some(r=>r.frontage?.span));
+  if(n===12){
+   assert.ok(roads.some(r=>r.frontage?.span));
+   const shop=d.buildings.find(b=>b.id==='1031987775');
+   assert.equal(shop.tags['building:levels'],'1');
+   for(const p of shop.points)assert.ok(roads.filter(r=>r.frontage).every(r=>segmentDistance(...p,r.a,r.b)>r.width/2+2));
+  }
   for(const {p} of [...plan.covers,...plan.enclosure,...plan.kiosks])
    assert.ok(!world.roadSurfaceAt(...p)&&!world.blocked(...p));
   assert.equal(plan.coaches.length,0);
