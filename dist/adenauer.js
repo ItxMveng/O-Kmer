@@ -1,5 +1,5 @@
 import {localStreets,okoloMid,courtyard,grassPatch,addGroundcover,addCourtyards} from './okolo.js';
-import {stadiumGrounds} from './northeast.js';
+import {stadiumGrounds,shopApron} from './northeast.js';
 import {addEastEdges} from './east.js';
 import {corridorLayout,addKiosks} from './south.js';
 import * as T from 'three';
@@ -388,7 +388,9 @@ function addSquares(scene,world,plan,solids,box){
 export function avenueLayout(world,areas,origin){
  const plan={walks:[],parking:[],palms:[],trees:[],fences:[],lamps:[],paved:[],lawn:[],courts:courtsFor(areas)};
  const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
- const safe=(p,r)=>Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
+ const entrance=shopApron(world,plan.paved);
+ plan.shopAccess=entrance;
+ const safe=(p,r)=>entrance.every(q=>Math.hypot(p[0]-q.x,p[1]-q.z)>r+2.75)&&Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
   !world.blocked(...p,r)&&!green.some(a=>insidePolygon(...p,a.points));
  const gateAt=(side,z)=>side<0?(Math.abs(z-50)<7||Math.abs(z+382)<6):Math.abs(z+217)<6;
  const occupied=[];
@@ -571,6 +573,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  const bays=plan.parking.filter(p=>!world.blocked(p.x,p.z,2.45));
  // Sample the complete sequence so both one-way streets receive parked vehicles.
  world.avenueParking=bays.length<=20?bays:Array.from({length:20},(_,i)=>bays[Math.floor((i+.5)*bays.length/20)]);
+ world.shopAccess=plan.shopAccess;
  world.avenueWalks=plan.walks;
  return plan;
 }

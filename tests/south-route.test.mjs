@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {sectorRoute} from '../dist/north-route.js';
 import {clearRouteEdges,joinKondengui,eastView,eastViews} from '../dist/east.js';
 import {joinWest,westViews,westView} from '../dist/west-verges.js';
-import {joinFoe,northeastView,northeastViews} from '../dist/northeast.js';
+import {shopApron,joinFoe,northeastView,northeastViews} from '../dist/northeast.js';
 import {matchNortheast,matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
@@ -159,3 +159,12 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
  }
 });
 }
+
+test('Ngousso shop approach stops before the roadway and avoids walls',()=>{
+ const faces=[];
+ const access=shopApron({buildings:[{id:'527204580',entry:{x:10,z:20,nx:1,nz:0}}],
+  blocked:(x,z)=>z<18,roadSurfaceAt:x=>x>=18},faces);
+ assert.ok(access.length>2&&faces.length>10);
+ assert.ok(access.every(p=>p.x<18&&p.z===20));
+ assert.ok(faces.flat().every(([x,z])=>x<18&&z>=18));
+});

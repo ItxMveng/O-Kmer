@@ -30,7 +30,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  for(const t of [...utilityTemplates,...compactTemplates])normalizeContact(t);
  const sizes=new Map([...utilityTemplates,...compactTemplates].map(t=>[t,new T.Box3().setFromObject(t).getSize(new T.Vector3())]));
  const occupied=[];
- const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
+ const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs,...(world.shopAccess||[])].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
  // Several passes cover the road network before adding extra parked vehicles locally.
  const parking=world.boulevardParking||[];
  const sampleBays=(list,max)=>list.filter((_,i,a)=>Math.floor((i+1)*max/a.length)>Math.floor(i*max/a.length));

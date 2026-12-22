@@ -18,7 +18,7 @@ export function northeastView(id,view){
  const [name,x,z,targetX,targetZ]=northeastViews[Number(id.slice(-2))-1]||[];
  if(!name||name!==view)return;
  const stadium=name==='omnisports'||name==='cinquantenaire';
- return {x,z,targetX,targetZ,eye:stadium?2.9:2.06,rise:stadium?9:3.1,fov:66,minAspect:1.28};
+ return {x,z,targetX,targetZ,eye:stadium?2.9:2.06,rise:stadium?9:name==='santa-lucia'?4.75:3.1,fov:66,minAspect:1.28};
 }
 
 export const northeastSigns=new Map([
@@ -68,4 +68,25 @@ export function stadiumGrounds(plan,world,safe,free,occupied){
    }
   }
  }
+}
+
+export function shopApron(world,faces){
+ const door=world.buildings?.find(b=>b.id==='527204580')?.entry;
+ if(!door)return [];
+ const {x,z,nx,nz}=door;
+ const at=(u,d)=>[x+nx*d+nz*u,z+nz*d-nx*u];
+ const clear=[];
+ for(let i=0;i<16;i++){
+  const d=.35+i*.75,[a,b]=at(0,d);
+  if(world.roadSurfaceAt(a,b))break;
+  if(i%3===0)clear.push({x:a,z:b});
+  for(let j=-5;j<5;j++){
+   const u=j*.86,v=u+.86;
+   const corners=[at(u,d),at(v,d),at(v,d+.75),at(u,d+.75)];
+   if(corners.some(p=>world.blocked(...p,.08)||world.roadSurfaceAt(...p)||world.surfaceAt?.(...p)?.sidewalk))continue;
+   const [A,B,C,D]=corners;
+   faces.push([A,B,C],[A,C,D]);
+  }
+ }
+ return clear;
 }

@@ -1381,7 +1381,7 @@ function preparePlaces(){
   if(['ouest','so','ne','no','se'].includes(northRoute?.axis))world.westRoute=northRoute;
   world.streamingBuild=background;
   if(background)await nextSlice();
-  streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position,...(world.marketParking||[])],data.places,{
+  streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position,...(world.marketParking||[]),...(world.shopAccess||[])],data.places,{
    detailAssets:streetDetails,genericCommerce:!isPoste,commercialAxis:/^axe-(sud|est|ouest|so|ne|no|se)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,

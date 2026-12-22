@@ -202,6 +202,8 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  b.entry={x:ex,z:ez,nx:nx*out,nz:nz*out};
  const top=Math.min(2.62,b.h-.47);
  if(front.blue&&sign){
+  const [x,z]=at(len/2,0);
+  b.entry={x,z,nx:nx*out,nz:nz*out};
   // Blue curtain wall, inset entry, projecting sunshade and cream piers.
   const cream=front.plaster,h=b.h,cols=Math.ceil(len/1.82),step=len/cols;
   pane(len/2,h/2,len,h,.052,front.blue);
