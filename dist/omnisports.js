@@ -31,6 +31,13 @@ export function addOmnisports(scene,world,places){
   bay(-.4,top-1,w,1.4,1.4,concrete);
   bay(-.4,top-3,w,2,1,colors[Math.floor(i/4)%3]);
   for(let k=0;k<8;k++)bay(-5-2*k,top-2-k*1.5,w,1.6,2.1,colors[Math.floor(i/8)%3]);
+  // The canopy underside is visible from the street on the stadium loop.
+  const shade=colors[Math.floor(i/3)%3];
+  bay(1.7,top-.24,w+.18,.18,4.7,shade,-.12);
+  bay(4,top+.02,w+.19,.42,.19,concrete);
+  bay(.42,top-2,.27,3.5,.4,steel);
+  for(const h of [4.6,5.1,5.6])bay(.52,h,w,.067,.095,steel);
+  for(const k of [-1,0,1])panel(a+.51*u+k*w*v/3,5.05,b+.51*v-k*w*u/3,.064,1.24,.064,steel,angle);
   if(main){
    bay(-8,top+3,w+.6,.65,22,'#eee9df',.12);
    bay(0,top+1,.5,4,.65,steel);
@@ -49,7 +56,7 @@ export function addOmnisports(scene,world,places){
  }
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.88}),parts.length);
  parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
- mesh.name=site.tags.name;mesh.position.set(x,y,z);mesh.receiveShadow=true;
+ mesh.name=site.tags.name;mesh.position.set(x,y,z);mesh.receiveShadow=true;mesh.castShadow=true;
  scene.add(mesh);
  const previous=world.blocked;
  world.blocked=(px,pz,r=.35)=>Math.hypot((px-x)/(66+r),(pz-z)/(99+r))<=1||previous(px,pz,r);

@@ -1,0 +1,45 @@
+// Chainage in metres on the route from the Poste centrale via Omnisports.
+const retail=[[570,1220],[1930,2480],[2720,3430],[3620,3920],[5350,5730],[6000,6980],[7120,7700],[7870,8140],[8520,9260],[9480,9680]];
+const wooded=[[380,540],[2510,2680],[3450,3610],[3950,4150],[5150,5300],[5770,5950],[6960,7100],[8150,8490],[9300,9470],[9680,10000]];
+export function northeastProfile(m){
+ const within=([a,b])=>m>=a&&m<=b;
+ return {ne:true,market:retail.some(within),green:wooded.some(within),stadium:m>=4180&&m<=5140,
+  garage:m>=1360&&m<1910||m>=8010&&m<=8500,drain:m>=8410,produce:m>=760&&m<=1190||m>=6510&&m<=6900};
+}
+
+export const northeastViews=[
+ ['mvog-ada',68,-33,159,-77],['autos',9,-8,43,-37],['germaine',-145,71,-50,22],
+ ['essos',-7,-38,-33,-103],['omnisports',10,-167,173,-216],['cinquantenaire',-10,32,-135,45],
+ ['santa-lucia',233,-305,284,-335],['ngousso',15,-88,36,-158],['couture',31,4,77,6],
+ ['ateliers',1,-1,29,-31],['ngoulmekong',18,-8,121,-55],['nkolfoulou',4,-26,27,-112]
+];
+export function northeastView(id,view){
+ if(!id?.startsWith('axe-ne-'))return;
+ const [name,x,z,targetX,targetZ]=northeastViews[Number(id.slice(-2))-1]||[];
+ if(!name||name!==view)return;
+ const stadium=name==='omnisports'||name==='cinquantenaire';
+ return {x,z,targetX,targetZ,eye:stadium?2.9:2.06,rise:stadium?9:3.1,fov:66,minAspect:1.28};
+}
+
+export const northeastSigns=new Map([
+ ['218797817',['Pharmacie Mvog-Ada','#146640']],['192827527',['Quifferou','#95362a']],
+ ['410301789',['Best Hotel','#96363b']],['410301790',['COGENI','#ac4134']],
+ ['192821590',['Okesson Auto Plaza','#354674']],['192829019',['Collins Auto Benz','#622e24']],
+ ['192831466',['Pharmacie Saint-Luc','#11644c']],['192826174',['Pharmacie La Rosée','#127452']],
+ ['192826931',['Fokou Essos','#b82c26']],['192830686',['Crédit du Sahel','#196686']],
+ ['207516477',['Saint-Jean d’Essos','#695537']],['410311070',['DOVV','#c43631']],
+ ['410311071',['Mahima','#9f3921']],['410312334',['Boulangerie La Gourmandise','#ae5820']],
+ ['410319095',['SCB','#952022']],['762859869',['Tello Auto Électro','#22628a']],
+ ['527204580',['SANTA LUCIA','#af2324']],['410535654',['SOCROPOLE','#81432a']],
+ ['192695393',['Bee Digital Cameroun','#354776']],['767824630',['Félix Benz Auto','#26577a']],
+ ['761965933',['Simon Boutique','#376244']],['761959253',['Express Union Finance','#bd6215']],
+ ['761730714',['Express Union','#bd6215']],['188761393',['Centre de santé Le Divin','#216271']]
+]);
+
+export function joinFoe(data){
+ const incoming=data.roads.find(r=>r.id==='1005352781');
+ if(!incoming||data.roads.some(r=>r.id==='foe-crossing'))return data;
+ const a=incoming.points.at(-1),b=data.roads.find(r=>r.id==='198537754')?.points[0];
+ if(!a||!b||Math.abs(Math.hypot(a[0]-b[0],a[1]-b[1])-18.64)>.2)return data;
+ return {...data,roads:[...data.roads,{id:'foe-crossing',points:[a,b],tags:incoming.tags}]};
+}

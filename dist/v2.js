@@ -13,8 +13,9 @@ import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
 import {eastView,joinKondengui,clearRouteEdges} from './east.js';
+import {northeastView,joinFoe} from './northeast.js';
 import {westView,joinWest} from './west-verges.js';
-import {southView,matchEast,matchWest} from './south.js';
+import {southView,matchEast,matchWest,matchNortheast} from './south.js';
 import {joinOkolo} from './okolo.js';
 import {joinTongolo} from './tongolo.js';
 import {clearJamotRoad} from './jamot.js';
@@ -208,7 +209,7 @@ const okoloFrames=new Map([
  ['cours',{x:-45,z:6,eye:2.2,targetX:10,targetZ:0,rise:3,fov:65,minAspect:1.28}],
  ['km10',{x:320,z:-280,eye:2.1,targetX:296,targetZ:-249,rise:3,fov:68,minAspect:1.28}]
 ]);
-const towerView=westView(requestedSector,photoParams.get('vue'))??eastView(requestedSector,photoParams.get('vue'))??southView(requestedSector,photoParams.get('vue'))??(requestedSector==='axe-nord-11'?okoloFrames:requestedSector==='axe-nord-09'?fontaineFrames:requestedSector==='axe-nord-10'?tradexFrames:requestedSector==='axe-nord-08'?emanaFrames:requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
+const towerView=northeastView(requestedSector,photoParams.get('vue'))??westView(requestedSector,photoParams.get('vue'))??eastView(requestedSector,photoParams.get('vue'))??southView(requestedSector,photoParams.get('vue'))??(requestedSector==='axe-nord-11'?okoloFrames:requestedSector==='axe-nord-09'?fontaineFrames:requestedSector==='axe-nord-10'?tradexFrames:requestedSector==='axe-nord-08'?emanaFrames:requestedSector==='axe-nord-07'?etoudiFrames:requestedSector==='axe-nord-06'?tongoloFrames:requestedSector==='axe-nord-05'?jamotFrames:requestedSector==='axe-nord-04'?bataFrames:requestedSector==='axe-nord-03'?nlongkakFrames:requestedSector==='axe-nord-02'?avenueFrames:requestedSector==='axe-nord-01'?northFrames:null)?.get(photoParams.get('vue'));
 if(towerView){
  postePhoto=true;
  posteFrame=towerView;
@@ -1076,6 +1077,8 @@ function preparePlaces(){
   const [geometry,landscapeSource,rawAltitude]=files;data=joinKondengui(joinOkolo(joinTongolo(clearJamotRoad(geometry))));
   const eastPoints=[...axisRoutes,...forks].find(r=>r.axis==='est')?.points;
   const westPoints=[...axisRoutes,...forks].find(r=>r.axis==='ouest')?.points;
+  const nePoints=axisRoutes.find(r=>r.axis==='ne')?.points;
+  if(nePoints)data=clearRouteEdges(joinFoe(data),matchNortheast(nePoints));
   if(westPoints)data=clearRouteEdges(joinWest(data),matchWest(westPoints));
   if(eastPoints)data=clearRouteEdges(data,matchEast(eastPoints));
   landscapeData=landscapeSource;neighborhoods=mappedNeighborhoods(data.places);
@@ -1114,7 +1117,7 @@ function preparePlaces(){
   const walls=['#e6d3ab','#c7d4be','#e2b9a2','#b9cac8','#d8ccba','#d9b879','#c0bdb0','#d3c8a9','#a8b8ba','#c9a28d','#e3ded0','#f0eadc','#d6ac76','#afc6d1','#91a79b','#d9a69a','#b5b0a7','#e7c77f'].map(c=>{const m=wall.clone();m.color.set(c);return m;});
   const shoulder=dirt.clone();shoulder.map=earthTex;shoulder.color.set('#ded5c3');shoulder.normalScale.set(.06,.06);
   const unpaved=shoulder.clone();unpaved.color.set('#d6c3a9');unpaved.roughness=.97;unpaved.normalScale.set(.10,.10);
-  if(sectorId==='axe-nord-11'||sectorId==='axe-nord-10'||sectorId.startsWith('axe-sud-')||sectorId.startsWith('axe-est-')||sectorId.startsWith('axe-ouest-')){
+  if(sectorId==='axe-nord-11'||sectorId==='axe-nord-10'||sectorId.startsWith('axe-sud-')||sectorId.startsWith('axe-est-')||sectorId.startsWith('axe-ouest-')||sectorId.startsWith('axe-ne-')){
    unpaved.map=dirt.map;unpaved.color.set('#cc9179');
    shoulder.map=dirt.map;shoulder.color.set('#b89476');
   }
@@ -1203,7 +1206,7 @@ function preparePlaces(){
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
   const boulevard=artEnabled||sectorId==="axe-nord-01"||sectorId==="axe-ouest-01"||sectorId==="axe-no-01";
-  world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{westPoints,eastPoints,southPoints:[...axisRoutes,...forks].find(r=>r.axis==='sud')?.points,boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background||startup.light);
+  world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{nePoints,westPoints,eastPoints,southPoints:[...axisRoutes,...forks].find(r=>r.axis==='sud')?.points,boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background||startup.light);
   if(artEnabled&&photoParams.get('sol-ptt')!=='avant')finishPosteStreets(world.roadSegments,materials,groundMaterial);
   if(boulevard)addBoulevard(scene,world);
   if(artEnabled&&photoParams.get('vue')==='boulevard-mai'){
@@ -1232,10 +1235,10 @@ function preparePlaces(){
    const {default:rows}=await import('./tongolo-background.js');
    scene.add(wardaSkyline(rows,world));
   }
+  if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);
   addAdenauer(scene,world,landscapeData.areas,data.origin,sidewalkTex,grassTex);
   addDiagonalDetails(world);
   if(northRoute?.axis==='no')boulevardPalms(scene,world,data.roads);
-  if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);
   if(northRoute?.axis==='ouest')stationApron(scene,world,sidewalkTex);
   if(boulevard)world.boulevardParking=boulevardApron(scene,world,sidewalkTex);
   if(artEnabled){

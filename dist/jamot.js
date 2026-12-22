@@ -62,8 +62,11 @@ export function addStalls(scene,world,stalls,solids,box){
  const stock=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.78}),stalls.length*30);
  const poles=new T.InstancedMesh(new T.CylinderGeometry(.026,.036,2.79,8),new T.MeshStandardMaterial({color:'#70645b'}),stalls.length);
  const o=new T.Object3D();
- let parasols=0;
- stalls.forEach(({p:[x,z],angle,seed,market},i)=>{
+ const basketCount=stalls.filter(s=>s.produce).length*3;
+ const baskets=basketCount&&new T.InstancedMesh(new T.CylinderGeometry(.28,.195,.235,14),new T.MeshStandardMaterial({color:'#b17b42'}),basketCount);
+ const hoops=basketCount&&new T.InstancedMesh(new T.TorusGeometry(.28,.012,5,16),new T.MeshStandardMaterial({color:'#72462a'}),basketCount*4);
+ let parasols=0,basket=0;
+ stalls.forEach(({p:[x,z],angle,seed,market,produce},i)=>{
   const y=world.groundY(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
   const at=(u,v)=>[x+cos*u+sin*v,z-sin*u+cos*v];
   const part=(u,h,v,w,b,d,color)=>{
@@ -98,7 +101,28 @@ export function addStalls(scene,world,stalls,solids,box){
    part(0,.915,s*.42,1.94,.13,.04,'#b68453');
    part(s*.94,.915,0,.045,.13,.81,'#b68453');
   }
+  if(produce){
+   for(let k=-1;k<=1;k++){
+    const [px,pz]=at(.61*k,-.05);
+    o.position.set(px,y+.98,pz);o.scale.setScalar(1);o.rotation.set(0,angle,0);o.updateMatrix();
+    baskets.setMatrixAt(basket,o.matrix);
+    for(let row=0;row<4;row++){
+     o.rotation.x=Math.PI/2;o.position.y=y+.905+.063*row;
+     o.scale.setScalar(.78+.076*row);o.updateMatrix();hoops.setMatrixAt(basket*4+row,o.matrix);
+    }
+    basket++;
+   }
+  }
   for(let j=0;j<30;j++){
+   if(produce){
+    const k=Math.floor(j/10),n=j%10,t=n*2*Math.PI/(n<7?7:3)+seed,r=n<7?.175:.073;
+    const [px,pz]=at(.61*(k-1)+r*Math.cos(t),-.05+r*Math.sin(t));
+    o.position.set(px,y+(n<7?1.12:1.207)+.013*Math.sin(j),pz);
+    o.rotation.set(.16*Math.sin(j),t,0);o.scale.set(.077,.073,.079);o.updateMatrix();
+    stock.setMatrixAt(i*30+j,o.matrix);
+    stock.setColorAt(i*30+j,new T.Color(['#b92e15','#e89824','#699331'][(k+seed)%3]));
+    continue;
+   }
    const [px,pz]=at((j%10-4.5)*.177,(Math.floor(j/10)-1)*.223);
    o.position.set(px,y+.949+.014*Math.sin(j),pz);o.scale.set(.088,.09,.102);o.rotation.y=j;o.updateMatrix();
    if(market&&seed%3===0){
@@ -112,6 +136,7 @@ export function addStalls(scene,world,stalls,solids,box){
   }
   solids.push({a:at(-.68,0),b:at(.68,0),r:.45});
  });
+ if(basketCount)scene.add(baskets,hoops);
  roofs.count=poles.count=parasols;
  roofs.castShadow=true;stock.receiveShadow=true;scene.add(roofs,poles,stock);
 }

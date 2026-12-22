@@ -1,4 +1,4 @@
-import {matchSouth,matchEast,matchWest} from './south.js';
+import {matchSouth,matchEast,matchWest,matchNortheast} from './south.js';
 import {station} from './bonne-fontaine.js';
 import {bataFronts,bataFacade} from './bata.js';
 import {FacadeBuffer,packFacadeBuffers} from './facade-buffer.js';
@@ -75,9 +75,9 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  const roadWidths=options.roadWidths||DEFAULT_ROAD_WIDTHS;
  const extent=options.extent||650,gridSize=options.gridSize||25;
  const buildingRecords=[],buildingFootprints=[],stepEntries=[];
- const south=matchSouth(options.southPoints),east=matchEast(options.eastPoints),west=matchWest(options.westPoints);
+ const south=matchSouth(options.southPoints),east=matchEast(options.eastPoints),west=matchWest(options.westPoints),ne=matchNortheast(options.nePoints);
  // The approaches share OCAM. Decorate each mapped segment only once.
- const frontage=(a,b,tags)=>south(a,b,tags)??east(a,b,tags)??west(a,b,tags);
+ const frontage=(a,b,tags)=>south(a,b,tags)??east(a,b,tags)??west(a,b,tags)??ne(a,b,tags);
  const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id,frontage:frontage(r.points[i],b,r.tags)})));
  const roadNearEntrance=createRoadIndex(mappedRoads,80);
  const streetFront=data.origin?bataFronts(mappedRoads,data.origin):()=>null;
@@ -198,7 +198,8 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   const finish=avenue?avenueFinish(avenue):local?wardaFinish(local):tower&&towerFinish(tower);
   // Estimated hotel massing, defer to mapped heights where available.
   const hotelHeight=b.id==='192696124'&&!b.tags.height&&!b.tags['building:levels']?12.6:null;
-  const h=tower?.height??landmarkHeight(b.id)??hotelHeight??(cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0))));
+  const shopHeight=b.id==='527204580'&&!b.tags.height&&!b.tags['building:levels']?8.6:null;
+  const h=tower?.height??landmarkHeight(b.id)??shopHeight??hotelHeight??(cathedral?cathedral.ridge:residence?residence.height:merina?merina.height:sni?sni.height:bronze?Math.max(...bronze.map(p=>p.height)):office?POSTE_OFFICE_HEIGHT:design?.height??horizon??Math.min(28,Math.max(2.8,parseFloat(b.tags.height)||parseFloat(b.tags['building:levels'])*3.1||3.2+(b.tags.shop||b.tags.amenity||Number(b.id)%3===0?3.1:0))));
   const building={...b,minX,maxX,minZ,maxZ,h,baseY,terrain,foundation};buildingRecords.push(building);
   const entry=estimateBuildingEntrance(p,groundY,roadNearEntrance(cx,cz));
   let doorSide=-1,best=Infinity;

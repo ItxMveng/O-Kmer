@@ -1,4 +1,5 @@
 import {localStreets} from './okolo.js';
+import {northeastSigns} from './northeast.js';
 import {westSign} from './west-verges.js';
 import {eastSigns} from './east.js';
 import {southSigns} from './south.js';
@@ -157,7 +158,7 @@ export function bataFronts(roads,origin){
   paints.set(key,m);return m;
  }
  return b=>{
-  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id),p=b.points;
+  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id)||northeastSigns.get(id),p=b.points;
   if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
   let best=Infinity,face=-1,setback=0,residential=false,frontage=null;
   for(let i=0;i<p.length-1;i++){
@@ -182,7 +183,8 @@ export function bataFronts(roads,origin){
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
   const jamot=!!frontage||jamotZ(p[face][1],origin)<320;
   const z8=emanaZ(p[face][1],origin),emana=!!frontage||etoudiZ(p[face][1],origin)< -645;
-  return {face,seed,glass,stock,jamot,setback,emana,residential,frontage,fontaine:!!frontage||z8< -600&&fontaineZ(p[face][1],origin)> -1090,okolo:fontaineZ(p[face][1],origin)<= -1090,iron:paint('#285474'),rust:paint(seed%2?'#965e42':'#735443'),peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:!!frontage||tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:!!frontage?.market||etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:shop?.[0].startsWith('Pharmacie')||id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  const blue=id==='527204580'?paint('#265586'):null;
+  return {face,seed,glass,stock,blue,jamot,setback,emana,residential,frontage,fontaine:!!frontage||z8< -600&&fontaineZ(p[face][1],origin)> -1090,okolo:fontaineZ(p[face][1],origin)<= -1090,iron:paint('#285474'),rust:paint(seed%2?'#965e42':'#735443'),peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:!!frontage||tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:!!frontage?.market||etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:shop?.[0].startsWith('Pharmacie')||id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
@@ -199,6 +201,28 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  const [ex,ez]=at(w*(door+.5),0);
  b.entry={x:ex,z:ez,nx:nx*out,nz:nz*out};
  const top=Math.min(2.62,b.h-.47);
+ if(front.blue&&sign){
+  // Blue curtain wall, inset entry, projecting sunshade and cream piers.
+  const cream=front.plaster,h=b.h,cols=Math.ceil(len/1.82),step=len/cols;
+  pane(len/2,h/2,len,h,.052,front.blue);
+  for(let i=0;i<cols;i++){
+   const u=step*(i+.5);
+   box(step*i+.04,h/2,.07,h,.12,.08,m.window);
+   if(i%4===0)box(u,h/2,.38,h,.26,.44,cream);
+   if(i%3===0)pane(u,h*.6,step-.12,1.35,.083,front.iron);
+  }
+  for(let y=.4;y<h;y+=1.46)box(len/2,y,len,.06,.115,.07,m.window);
+  const entry=Math.min(len-.5,8.2);
+  box(len/2,3.33,entry,.48,1.38,2.8,cream);
+  for(const s of [-1,1]){
+   box(len/2+s*(entry/2-.24),1.58,.36,3.16,2.48,.36,cream);
+   pane(len/2+s*.92,1.45,1.82,2.9,.45,front.glass[1]);
+   box(len/2+s*.13,1.19,.07,.63,.54,.07,m.frame);
+  }
+  box(len/2,h-.31,len+.24,.78,.28,.69,cream);
+  pane(len/2,h-.16,Math.min(len-.4,10),1.12,.68,sign);
+  return;
+ }
  if(front.jamot){
   // Rainwater downpipe and collars on the sheltered end of the shop.
   const u=seed%2?.13:len-.13;
@@ -213,13 +237,13 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  for(let i=0;i<n;i++){
   const u=w*(i+.5);
   const home=!sign&&(front.residential||!front.market&&front.tongolo&&seed%5<2);
-  if(front.frontage&&!front.frontage.east&&!front.frontage.west&&front.frontage.m>1800&&front.frontage.m<4000&&!sign&&len>11&&i!==door){
+  if(front.frontage?.south&&front.frontage.m>1800&&front.frontage.m<4000&&!sign&&len>11&&i!==door){
    // Industrial frontage: steel loading shutters, vents and a painted kick plate.
    box(u,1.22,w-.16,2.4,.07,.105,seed%2?front.iron:m.shutter);
    for(let j=1;j<12;j++)box(u,j*.19,w-.2,.026,.13,.04,m.frame);
    for(let j=0;j<4;j++)pane(u,2.22+j*.07,w*.6,.034,.15,m.window);
    box(u,.15,w,.3,.16,.09,front.rust);
-  }else if(front.frontage?.west&&!home&&!front.pharmacy&&front.frontage.m>2140&&
+  }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne)&&!home&&!front.pharmacy&&
            (seed+i)%4!==0&&(front.market||seed%3===0)){
    const variant=(seed+i)%4;
    const stock=front.stock[variant]??=shelves(variant);
@@ -361,7 +385,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
   for(let u=.28;u<len;u+=1.36)box(u,b.h-.015,.108,.16,.42,.89,accent);
   return;
  }
- if((front.frontage?.east||front.frontage?.west)&&front.market&&front.setback>3.6&&!sign&&seed%3===1){
+ if((front.frontage&&!front.frontage.south)&&front.market&&front.setback>3.6&&!sign&&seed%3===1){
   // Crates and hanging fabric in the shade of the awning. Leave the door clear.
   for(let i=0;i<n;i++){
    if(i===door||(seed+i)%3===0)continue;
