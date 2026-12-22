@@ -1,3 +1,4 @@
+import {eastProfile,eastEdge} from './east.js';
 // OSM building IDs, including nearby footprints for separately mapped shop nodes.
 export const southSigns=new Map([
  ['192842513',['Acropole','#81422e']],['192851934',['Afrique Construction','#725536']],
@@ -24,7 +25,10 @@ export const southSigns=new Map([
 
 // Project a road segment onto the route already loaded for this tile. The
 // opposing carriageway is offset from the OSRM trace and digitised backwards.
-export function matchSouth(points){
+export const matchSouth=points=>matchRoute(points,false);
+export const matchEast=points=>matchRoute(points,true);
+function matchRoute(points,east){
+ const profile=m=>east?eastProfile(m):{market:busy(m),green:grove(m)};
  if(!points?.length)return ()=>null;
  const legs=[];
  for(let i=1;i<points.length;i++){
@@ -32,7 +36,7 @@ export function matchSouth(points){
   if(l>.1)legs.push({x,z,m,n,dx,dz,l});
  }
  return (a,b,tags)=>{
-  if(!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
+  if(!(east&&['residential','tertiary','tertiary_link'].includes(tags.highway))&&!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<.1)return null;
   const one=tags.oneway==='yes'||tags.junction==='roundabout';
@@ -55,11 +59,11 @@ export function matchSouth(points){
    if(t>0&&t<1&&Math.hypot(a[0]+t*dx-ex,a[1]+t*dz-ez)<3.5){
     const cut=[a[0]+t*dx,a[1]+t*dz];
     const span=dx*last.dx+dz*last.dz>0?[a,cut]:[cut,b];
-    return {m:end,one,market:false,green:true,span};
+    return {m:end,one,...profile(end),span};
    }
   }
   if(metres===null||metres<170)return null;
-  return {m:metres,one,market:busy(metres),green:grove(metres)};
+  return {m:metres,one,...profile(metres)};
  };
 }
 const busy=m=>[[350,610],[950,1650],[4160,4980],[5990,6400],[7190,7590],[7910,8230],[8750,9320],[9570,9800]].some(([a,b])=>m>=a&&m<=b);
@@ -79,12 +83,12 @@ export function southView(id,view){
  if(name&&name===view)return {x,z,targetX,targetZ,eye:2.18,rise:3.3,fov:66,minAspect:1.28};
 }
 
-export function southLayout(plan,world,safe,free,occupied,grassPatch){
- plan.southKiosks=[];
+export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
+ plan.kiosks=[];plan.covers=[];plan.enclosure=[];
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
  for(const road of world.roadSegments){
-  if(!road.south)continue;
-  const {width,south:{m,one,market,green,span}}=road;
+  if(!road.frontage)continue;
+  const {width,frontage:{m,one,market,green,span,east,compound,drain}}=road;
   const [a,b]=span||[road.a,road.b];
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<1.6)continue;
@@ -93,6 +97,7 @@ export function southLayout(plan,world,safe,free,occupied,grassPatch){
    const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
    if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
    const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
+   if(east)eastEdge(plan,road.frontage,at,len,angle,side,safe,free,occupied);
    // Keep the central welcome scene and the paved pedestrian route free.
    for(let s=0;s<len;s+=3){
     const t=Math.min(len,s+3);
@@ -102,9 +107,9 @@ export function southLayout(plan,world,safe,free,occupied,grassPatch){
      })))return;
      faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
     };
-    if(m<3150||market)strip(.12,1.95,plan.paved);
+    if(m<3150||market||drain||compound)strip(.12,drain?1.5:1.95,plan.paved);
     if(green&&Math.sin((s+seed)/9)>-.52)strip(4.6,7.2,plan.lawn);
-    if(m<1760&&t-s>.25){
+    if((m<1760||drain)&&t-s>.25){
      const u=at(s,.16),v=at(t,.16);
      if([u,v,at((s+t)/2,.16)].every(p=>!world.roadSurfaceAt(...p)&&!world.blocked(...p,.16)))
       plan.curbs.push({a:u,b:v,red:Math.round((seed+s)/3)%2===0});
@@ -115,30 +120,30 @@ export function southLayout(plan,world,safe,free,occupied,grassPatch){
     if([s,(s+t)/2,t].every(k=>safe(at(k,1.45),.4)))plan.walks.push([at(s,1.45),at(t,1.45)]);
    }
    for(let s=3;s<len-2;s+=28){
-    const p=at(s,2.1);
+    const p=at(s,drain?2.55:2.1);
     if(take(p,.5)&&free(p,16)){plan.lamps.push({p,angle,side});occupied.push(p);}
    }
-   if(m>4080&&m<4860&&plan.southCoaches.length<2){
+   if(!east&&m>4080&&m<4860&&plan.coaches.length<2){
     for(let s=6;s<len-5;s+=7){
      const p=at(s,6.1);
-     if(!take(p,2)||!free(p,7)||!clear(s,6.1,6,1.55)||plan.southCoaches.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<70))continue;
+     if(!take(p,2)||!free(p,7)||!clear(s,6.1,6,1.55)||plan.coaches.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<70))continue;
      const atBay=(u,v)=>at(s+v,6.1+u*side);
      if(!Array.from({length:13},(_,i)=>i-6).every(k=>[-1.45,0,1.45].every(u=>safe(atBay(u,k),.12))))continue;
-     plan.southCoaches.push({x:p[0],z:p[1],angle:Math.atan2(dx,dz),at:atBay,title:'GLOBAL VOYAGES'});
+     plan.coaches.push({x:p[0],z:p[1],angle:Math.atan2(dx,dz),at:atBay,title:'GLOBAL VOYAGES'});
      for(let k=-6;k<=6;k+=2)occupied.push(atBay(0,k));
      break;
     }
    }
    for(let s=3;s<len-2;s+=market?8.3:green?27:16){
     const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
-    if(m<300||m>1850&&m<3290||green&&!market||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
-    if(market&&m>7150&&plan.southKiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
-     plan.southKiosks.push({p,angle,side,seed});
+    if(m<300||!east&&m>1850&&m<3290||compound||green&&!market||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
+    if(market&&(east||m>7150)&&plan.kiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
+     plan.kiosks.push({p,angle,side,seed});
     else plan.stalls.push({p,angle,market:true,seed:Math.abs(Math.round(seed*17+s*11+side*37))});
     occupied.push(p);
    }
    // Enclose some of the deeper plots, leaving driveways and junctions open.
-   if(!market&&m>1880){
+   if(!market&&!compound&&(m>1880||east)){
     for(let s=1.5;s<len-7;s+=16.8){
      const reach=(green?5.7:8.8)+Math.sin(seed+s),end=Math.min(s+10,len-1);
      const line=Array.from({length:11},(_,i)=>at(s+(end-s)*i/10,reach));
@@ -163,7 +168,7 @@ export function southLayout(plan,world,safe,free,occupied,grassPatch){
      const p=at(s,d+1.5*Math.sin(seed+s));
      if(!take(p,1.35)||!free(p,5.3))continue;
      const k=Math.round(seed+s+side);
-     if(m>4900&&k%6===0)plan.bananas.push([...p,k]);
+     if((m>4900||east&&green)&&k%6===0)plan.bananas.push([...p,k]);
      else if(k%5===1)plan.palms.push({x:p[0],z:p[1],h:5.6+Math.sin(k),seed:k,crown:2,full:true});
      else plan.trees.push(p);
      occupied.push(p);

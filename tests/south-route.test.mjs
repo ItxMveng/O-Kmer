@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {sectorRoute} from '../dist/north-route.js';
-import {matchSouth,southViews,southView} from '../dist/south.js';
+import {joinKondengui,eastView,eastViews} from '../dist/east.js';
+import {matchEast,matchSouth,southViews,southView} from '../dist/south.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
-const axis=read('axe-sud');
-assert.equal(axis.points.at(-1)[2],10000);
+
+
 function index(items){
  const cells=new Map(),cell=x=>Math.floor(x/32);
  for(const item of items){
@@ -21,15 +22,18 @@ function index(items){
  }
  return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
 }
-for(const [n,{id,m}] of axis.stops.entries())test('South corridor '+id,()=>{
- const file=f=>read('sectors/'+id+'/'+f),d=file('yaounde-world');
- const {points}=sectorRoute(axis,id,d.origin),mark=matchSouth(points);
- const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),south:mark(r.points[i],b,r.tags)})));
+for(const east of [false,true]){
+const axis=read(east?'axe-est':'axe-sud');
+assert.equal(axis.points.at(-1)[2],10000);
+for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corridor '+id,()=>{
+ const file=f=>read('sectors/'+id+'/'+f),d=joinKondengui(file('yaounde-world'));
+ const {points}=sectorRoute(axis,id,d.origin),mark=east?matchEast(points):matchSouth(points);
+ const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),frontage:mark(r.points[i],b,r.tags)})));
  const near=index(roads),homes=index(d.buildings);
  const world={roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
   blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
  const plan=avenueLayout(world,file('landscape').areas,d.origin);
- const fronts=d.buildings.map(bataFronts(roads,d.origin)).filter(f=>f?.south);
+ const fronts=d.buildings.map(bataFronts(roads,d.origin)).filter(f=>f?.frontage);
  const blocked=new Set(),gaps=[],sides=[0,0];
  for(let i=1;i<points.length;i++){
   const [x,z,start]=points[i-1],[u,v,end]=points[i];
@@ -53,19 +57,37 @@ for(const [n,{id,m}] of axis.stops.entries())test('South corridor '+id,()=>{
  assert.deepEqual(gaps,[]);
  assert.ok(fronts.some(f=>f.title));
  assert.ok(sides.every(count=>count>=20));
- if(n===5||n===6)assert.equal(plan.southCoaches.length,2);
+ if(east){
+  if(n>=1&&n<=3){
+   assert.ok(roads.some(r=>r.id==='kondengui-crossing'));
+   assert.equal(joinKondengui(d),d);
+  }
+  if(n===4)assert.ok(plan.enclosure.length>20);
+  if(n>=7&&n<=11)assert.ok(plan.covers.length>300);
+  if(n===12)assert.ok(roads.some(r=>r.frontage?.span));
+  for(const {p} of [...plan.covers,...plan.enclosure,...plan.kiosks])
+   assert.ok(!world.roadSurfaceAt(...p)&&!world.blocked(...p));
+  assert.equal(plan.coaches.length,0);
+  if(n){
+   const view=eastView(id,eastViews[n-1][0]);
+   assert.ok(!world.blocked(view.x,view.z)&&world.roadSurfaceAt(view.x,view.z));
+  }
+  return;
+ }
+ if(n===5||n===6)assert.equal(plan.coaches.length,2);
  if(n===12){
-  const final=roads.find(r=>r.south?.span);
+  const final=roads.find(r=>r.frontage?.span);
   assert.ok(final);
   const [x,z]=points.at(-1);
-  assert.ok(final.south.span.some(([u,v])=>Math.hypot(x-u,z-v)<.2));
+  assert.ok(final.frontage.span.some(([u,v])=>Math.hypot(x-u,z-v)<.2));
   assert.ok(plan.courtside.length>5);
   assert.ok(plan.grassClumps.length>20);
  }
- if(n>=9)assert.ok(plan.southKiosks.length);
- for(const {p} of plan.southKiosks)assert.ok(!world.roadSurfaceAt(...p)&&!world.blocked(...p));
+ if(n>=9)assert.ok(plan.kiosks.length);
+ for(const {p} of plan.kiosks)assert.ok(!world.roadSurfaceAt(...p)&&!world.blocked(...p));
  if(n){
   const view=southView(id,southViews[n-1][0]);
   assert.ok(!world.blocked(view.x,view.z));
  }
 });
+}

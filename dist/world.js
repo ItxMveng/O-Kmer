@@ -1,4 +1,4 @@
-import {matchSouth} from './south.js';
+import {matchSouth,matchEast} from './south.js';
 import {station} from './bonne-fontaine.js';
 import {bataFronts,bataFacade} from './bata.js';
 import {FacadeBuffer,packFacadeBuffers} from './facade-buffer.js';
@@ -75,8 +75,10 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  const roadWidths=options.roadWidths||DEFAULT_ROAD_WIDTHS;
  const extent=options.extent||650,gridSize=options.gridSize||25;
  const buildingRecords=[],buildingFootprints=[],stepEntries=[];
- const south=matchSouth(options.southPoints);
- const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id,south:south(r.points[i],b,r.tags)})));
+ const south=matchSouth(options.southPoints),east=matchEast(options.eastPoints);
+ // The approaches share OCAM. Decorate each mapped segment only once.
+ const frontage=(a,b,tags)=>south(a,b,tags)??east(a,b,tags);
+ const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id,frontage:frontage(r.points[i],b,r.tags)})));
  const roadNearEntrance=createRoadIndex(mappedRoads,80);
  const streetFront=data.origin?bataFronts(mappedRoads,data.origin):()=>null;
  // A surface is clipped to the actual terrain triangles before applying height.
@@ -215,6 +217,10 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    // Opposing corners of the canopy, dropping two collinear service-road nodes.
    melenCanopy({...building,points:[p[2],p[3],p[5],p[0],p[2]]},groundY,add,registerSolid,16.65);
    continue;
+  }
+  if(String(b.id)==='387109217'&&p.length===5&&b.tags.building==='roof'){
+   // Biteng: the first edge runs across the forecourt, the long one along it.
+   melenCanopy(building,groundY,add,registerSolid,Math.hypot(p[2][0]-p[1][0],p[2][1]-p[1][1]));continue;
   }
   if(String(b.id)==='410258797'&&p.length===5&&b.tags.building==='roof'){
    melenCanopy(building,groundY,add,registerSolid);continue;
@@ -627,7 +633,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   for(let i=0;i<p.length-1;i++){
    const a=p[i],b=p[i+1];
    if(Math.min(a[0],b[0])>extent||Math.max(a[0],b[0])< -extent||Math.min(a[1],b[1])>extent||Math.max(a[1],b[1])< -extent)continue;
-   roadSegments.push({a,b,width,south:south(a,b,road.tags),unpaved,paved,name:road.tags.name||'Rue du quartier',id:road.id,tags:road.tags});
+   roadSegments.push({a,b,width,frontage:frontage(a,b,road.tags),unpaved,paved,name:road.tags.name||'Rue du quartier',id:road.id,tags:road.tags});
   }
   for(const triangle of strip.triangles)roadCandidates.push({triangle,offset,paved,unpaved,width,id:road.id});
   const tag=road.tags.sidewalk??(['727372454','682805764','682805763','35811021'].includes(road.id)?'both':undefined);

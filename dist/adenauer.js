@@ -1,5 +1,6 @@
 import {localStreets,okoloMid,courtyard,grassPatch,addGroundcover,addCourtyards} from './okolo.js';
-import {southLayout,addKiosks} from './south.js';
+import {addEastEdges} from './east.js';
+import {corridorLayout,addKiosks} from './south.js';
 import * as T from 'three';
 import {bananaStand} from './bonne-fontaine.js';
 import {etoudiZ,fontaineZ,emanaZ,onNorthRoute,tongoloZ,twoWay,coachBay,addCoach} from './tongolo.js';
@@ -451,13 +452,13 @@ export function avenueLayout(world,areas,origin){
   }
  }
  extendAvenue(plan,world,areas,origin,safe,free,occupied);
- plan.southCoaches=[];
- southLayout(plan,world,safe,free,occupied,grassPatch);
+ plan.coaches=[];
+ corridorLayout(plan,world,safe,free,occupied,grassPatch);
  return plan;
 }
 
 export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture){
- if(!world.roadSegments.some(r=>r.south||avenue.has(r.id)||streets.has(r.id)))return;
+ if(!world.roadSegments.some(r=>r.frontage||avenue.has(r.id)||streets.has(r.id)))return;
  const plan=avenueLayout(world,areas,origin),solids=[],parts=[];
  const box=(x,y,z,w,h,d,angle,color)=>parts.push({x,y,z,w,h,d,angle,color});
  const surface=(faces,offset,color,map=null,scale=3)=>{
@@ -522,11 +523,12 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  addCourtyards(plan.courtside,world,box,solids,scene);
  addSquares(scene,world,plan,solids,box);
  bananaStand(scene,world,plan.bananas,solids);
- addKiosks(world,plan.southKiosks,solids,box);
+ addEastEdges(plan,world,box,solids);
+ addKiosks(world,plan.kiosks,solids,box);
  addStalls(scene,world,plan.stalls,solids,box);
  addCoach(scene,world,plan.coach,solids);
  addCoach(scene,world,plan.mezam,solids);
- for(const coach of plan.southCoaches)addCoach(scene,world,coach,solids);
+ for(const coach of plan.coaches)addCoach(scene,world,coach,solids);
  for(const {p:[x,z],angle,side,twin} of plan.lamps){
   const y=world.groundY(x,z);
   box(x,y+3.9,z,.105,7.8,.105,angle,steel);
