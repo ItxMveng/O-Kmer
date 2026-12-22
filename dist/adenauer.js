@@ -584,7 +584,11 @@ function addWestStands(scene,world,stands,box,solids){
  const count=stands.filter(s=>s.garage).length;
  const tyres=count&&new T.InstancedMesh(new T.TorusGeometry(.298,.099,9,24),new T.MeshStandardMaterial({color:'#262327',roughness:.89}),count*8);
  let index=0;
- for(const {p:[x,z],angle,side,seed,garage} of stands){
+ const grills=stands.filter(s=>s.grill).length;
+ const drum=grills&&new T.InstancedMesh(new T.CylinderGeometry(.36,.36,1.58,20,1,false,Math.PI,Math.PI),
+  new T.MeshStandardMaterial({color:'#423833',roughness:.88,side:T.DoubleSide}),grills);
+ let braziers=0;
+ for(const {p:[x,z],angle,side,seed,garage,grill} of stands){
   const c=Math.cos(angle),s=Math.sin(angle),ground=world.groundY(x,z);
   const at=(u,v)=>[x+c*u-s*side*v,z-s*u-c*side*v];
   function part(u,y,v,w,h,d,color){
@@ -598,7 +602,27 @@ function addWestStands(scene,world,stands,box,solids){
    part(0,h,i*.46-.92,2.97,.055,.5,metal);
    for(let j=-5;j<=5;j++)part(j*.26,h+.043,i*.46-.92,.04,.05,.5,metal);
   }
-  if(garage){
+  if(grill){
+   // Half steel drum on a welded frame, with charcoal and skewers facing the street.
+   const o=new T.Object3D(),[px,pz]=at(0,.35);
+   o.position.set(px,ground+.96,pz);
+   o.rotation.set(0,angle,Math.PI/2,'YXZ');
+   o.updateMatrix();drum.setMatrixAt(braziers++,o.matrix);
+   for(const u of [-.65,.65]){
+    for(const v of [.08,.62])part(u,.43,v,.043,.86,.043,'#393332');
+    part(u,.74,.35,.055,.05,.68,'#393332');
+   }
+   part(0,.89,.35,1.54,.12,.66,'#292523');
+   for(let j=0;j<14;j++){
+    const u=(j-6.5)*.11;
+    part(u,.956,.35,.013,.012,.73,'#807775');
+    if((j+seed)%4===0)continue;
+    part(u,.99,.47,.018,.02,.94,'#c59861');
+    for(let k=0;k<4;k++)part(u,.994,.12+k*.126,.084,.073,.107,['#702e15','#a04921','#502516'][(k+j+seed)%3]);
+   }
+   part(0,1.16,-.71,2.24,.08,.42,beam);
+   for(let i=0;i<5;i++)part(.15*i-.8,1.34,-.7,.095,.28,.1,i%2?'#b83b22':'#dda936');
+  }else if(garage){
    const o=new T.Object3D();
    for(let i=0;i<8;i++){
     const [px,pz]=at(i<4?-.68:i<7?.28:.65,i===7?.65:-.19);
@@ -621,5 +645,6 @@ function addWestStands(scene,world,stands,box,solids){
   }
   solids.push({a:at(-.68,0),b:at(.68,0),r:.93});
  }
+ if(drum){drum.castShadow=true;drum.receiveShadow=true;scene.add(drum);}
  if(tyres){tyres.castShadow=true;tyres.receiveShadow=true;scene.add(tyres);}
 }

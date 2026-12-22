@@ -6,7 +6,8 @@ import {sectorRoute} from '../dist/north-route.js';
 import {clearRouteEdges,joinKondengui,eastView,eastViews} from '../dist/east.js';
 import {joinWest,westViews,westView} from '../dist/west-verges.js';
 import {shopApron,joinFoe,northeastView,northeastViews} from '../dist/northeast.js';
-import {matchNortheast,matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
+import {northwestView,northwestViews} from '../dist/northwest.js';
+import {matchNorthwest,matchNortheast,matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
@@ -24,14 +25,14 @@ function index(items){
  }
  return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
 }
-for(const direction of ['est','sud','ouest','ne']){
-const ne=direction==='ne',east=direction==='est',west=direction==='ouest';
+for(const direction of ['est','sud','ouest','ne','no']){
+const nw=direction==='no',ne=direction==='ne',east=direction==='est',west=direction==='ouest';
 const axis=read('axe-'+direction);
 assert.equal(axis.points.at(-1)[2],10000);
 for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>{
  const file=f=>read('sectors/'+id+'/'+f),raw=joinKondengui(file('yaounde-world'));
- const {points}=sectorRoute(axis,id,raw.origin),mark=ne?matchNortheast(points):west?matchWest(points):east?matchEast(points):matchSouth(points);
- const d=east||west||ne?clearRouteEdges(west?joinWest(raw):ne?joinFoe(raw):raw,mark):raw;
+ const {points}=sectorRoute(axis,id,raw.origin),mark=nw?matchNorthwest(points):ne?matchNortheast(points):west?matchWest(points):east?matchEast(points):matchSouth(points);
+ const d=east||west||ne||nw?clearRouteEdges(west?joinWest(raw):ne?joinFoe(raw):raw,mark):raw;
  const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),frontage:mark(r.points[i],b,r.tags)})));
  const near=index(roads),homes=index(d.buildings);
  const world={roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
@@ -62,7 +63,7 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
   if(best<50&&Math.abs(at-m)<=410)sides[side]++;
  }
  assert.deepEqual([...blocked],[]);
- if(east||west||ne){
+ if(east||west||ne||nw){
   const hit=new Set();
   for(const r of roads.filter(r=>r.frontage)){
    const [x,z]=r.a,dx=r.b[0]-x,dz=r.b[1]-z,len=Math.hypot(dx,dz);
@@ -77,6 +78,21 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
   assert.deepEqual([...hit],[]);
  }
  assert.deepEqual(gaps,[]);
+ if(nw){
+  if(n){
+   assert.ok(sides.every(count=>count>=(n===1?5:60)));
+   assert.ok(fronts.some(f=>f.frontage.nw));
+   if(n===3)assert.ok(plan.westStands.some(s=>s.grill));
+   if(n===4)assert.ok(plan.stalls.some(s=>s.produce));
+   if(n===12){
+    assert.ok(roads.some(r=>r.frontage?.span&&r.frontage.m===10000));
+    assert.ok(plan.bananas.length&&plan.courtside.length&&plan.grassClumps.length);
+   }
+   const view=northwestView(id,northwestViews[n-1][0]);
+   assert.ok(!world.blocked(view.x,view.z)&&world.roadSurfaceAt(view.x,view.z));
+  }
+  return;
+ }
  if(ne){
   assert.equal(joinFoe(d),d);
   if(world.stadiumCentre){

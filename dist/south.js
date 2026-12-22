@@ -1,4 +1,5 @@
 import {northeastProfile} from './northeast.js';
+import {northwestProfile,northwestBank} from './northwest.js';
 import {westProfile,westBank} from './west-verges.js';
 import {eastProfile,eastEdge} from './east.js';
 // OSM building IDs, including nearby footprints for separately mapped shop nodes.
@@ -29,6 +30,7 @@ export const southSigns=new Map([
 // opposing carriageway is offset from the OSRM trace and digitised backwards.
 export const matchSouth=points=>matchRoute(points,m=>({south:true,market:busy(m),green:grove(m)}),170,false);
 export const matchEast=points=>matchRoute(points,eastProfile);
+export const matchNorthwest=points=>matchRoute(points,northwestProfile,981);
 export const matchWest=points=>matchRoute(points,westProfile,981);
 export const matchNortheast=points=>matchRoute(points,northeastProfile,365);
 function matchRoute(points,profile,start=170,local=true){
@@ -92,13 +94,13 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
  for(const road of world.roadSegments){
   if(!road.frontage)continue;
-  const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,south,stadium,produce}}=road;
+  const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,nw,south,stadium,produce}}=road;
   const [a,b]=span||[road.a,road.b];
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<1.6)continue;
   const angle=-Math.atan2(dz,dx),seed=Math.round(m);
   for(const side of one?[1]:[-1,1]){
-   const {market,green,grove}=west?westBank(road.frontage,side*dx<0):road.frontage;
+   const {market,green,grove}=west?westBank(road.frontage,side*dx<0):nw?northwestBank(road.frontage,side*dx>0):road.frontage;
    const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
    if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
    const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
@@ -112,7 +114,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      })))return;
      faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
     };
-    if(ne||m<3150||market||drain||compound||west&&m<9750)strip(.12,drain?1.5:1.95,plan.paved);
+    if(ne||nw&&m<5800||m<3150||market||drain||compound||west&&m<9750)strip(.12,drain?1.5:1.95,plan.paved);
     if(green&&Math.sin((s+seed)/9)>-.52)strip(4.6,7.2,plan.lawn);
     if((m<1760||stadium||drain||west&&m>6000&&m<9600)&&t-s>.25){
      const u=at(s,.16),v=at(t,.16);
@@ -142,8 +144,8 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    for(let s=3;s<len-2;s+=market?8.3:green?27:16){
     const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
     if(m<300||south&&m>1850&&m<3290||stadium||compound||green&&!market&&!garage||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
-    if((west||ne&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
-     plan.westStands.push({p,angle,side,seed,garage});
+    if((west||(ne||nw)&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
+     plan.westStands.push({p,angle,side,seed,garage,grill:road.frontage.grill&&seed%4!==0});
     else if(market&&(!south||m>7150)&&plan.kiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
      plan.kiosks.push({p,angle,side,seed});
     else plan.stalls.push({p,angle,market:true,produce,side,seed:Math.abs(Math.round(seed*17+s*11+side*37))});
@@ -167,7 +169,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    }
    for(let s=4;s<len-2;s+=market?10.3:17.2){
     const d=market?3.5:5.2,p=at(s,d);
-    if(stadium||west&&m<1190||!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
+    if(stadium||nw&&grove||west&&m<1190||!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
     plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:market||seed%3===0});occupied.push(p);
    }
    if(stadium)continue;
