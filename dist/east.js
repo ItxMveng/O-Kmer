@@ -1,3 +1,5 @@
+import {segmentDistance,roadWidth} from './world-math.js';
+
 // The two saved ways stop on either side of a short crossing. Connect the
 // same endpoints in each overlapping tile, without changing the route.
 export function joinKondengui(data){
@@ -83,4 +85,59 @@ export function addEastEdges(plan,world,box,solids){
   box(a[0],y+1.35,a[1],.28,2.86,.36,angle,'#c6af82');
   solids.push({a,b,r:.18});
  }
+}
+
+// Some mapped footprints overlap the wider playable carriageway. Trim only
+// intersecting edges in the rendered copy, leaving the source data intact.
+export function clearEastRoad(data,match){
+ const grid=new Map(),cell=x=>Math.floor(x/32);
+ function eachCell(points,pad,visit){
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  for(let i=cell(Math.min(...xs)-pad);i<=cell(Math.max(...xs)+pad);i++)
+   for(let j=cell(Math.min(...zs)-pad);j<=cell(Math.max(...zs)+pad);j++)visit(i+','+j);
+ }
+ for(const road of data.roads){
+  for(let i=1;i<road.points.length;i++){
+   const a=road.points[i-1],b=road.points[i];
+   if(!match(a,b,road.tags))continue;
+   const radius=roadWidth(road.tags)/2+.36,len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+   const line={a,b,radius,nx:(a[1]-b[1])/len,nz:(b[0]-a[0])/len};
+   eachCell([a,b],radius,key=>{
+    if(!grid.has(key))grid.set(key,[]);
+    grid.get(key).push(line);
+   });
+  }
+ }
+ if(!grid.size)return data;
+ const buildings=[];
+ for(const building of data.buildings){
+  let ring=building.points;
+  const near=new Set();
+  eachCell(ring,0,key=>grid.get(key)?.forEach(q=>near.add(q)));
+  for(const {a,b,radius,nx,nz} of near){
+   if(!ring.some(([x,z],i)=>segmentDistance(x,z,a,b)<radius||
+     i>0&&(segmentDistance(...a,ring[i-1],ring[i])<radius||segmentDistance(...b,ring[i-1],ring[i])<radius)))continue;
+   const dist=([x,z])=>(x-a[0])*nx+(z-a[1])*nz;
+   const side=Math.sign(ring.reduce((s,p)=>s+dist(p),0))||1;
+   const offset=p=>dist(p)*side-radius;
+   if(building.id==='387109217'){
+    // Keep the rectangular petrol canopy and its pump islands together.
+    const move=-Math.min(0,...ring.map(offset))*side;
+    ring=ring.map(([x,z])=>[x+nx*move,z+nz*move]);
+    continue;
+   }
+   const next=[];
+   for(let i=1;i<ring.length;i++){
+    const p=ring[i-1],q=ring[i],u=offset(p),v=offset(q);
+    if(u>=0)next.push(p);
+    if(u*v<0)next.push(p.map((x,j)=>x+(q[j]-x)*u/(u-v)));
+   }
+   if(next.length<3){ring=[];break;}
+   ring=[...next,next[0]];
+  }
+  if(ring===building.points)buildings.push(building);
+  else if(ring.length&&Math.abs(ring.slice(1).reduce((sum,[x,z],i)=>sum+x*ring[i][1]-z*ring[i][0],0))>6)
+   buildings.push({...building,points:ring});
+ }
+ return {...data,buildings};
 }

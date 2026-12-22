@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {sectorRoute} from '../dist/north-route.js';
-import {joinKondengui,eastView,eastViews} from '../dist/east.js';
+import {clearEastRoad,joinKondengui,eastView,eastViews} from '../dist/east.js';
 import {matchEast,matchSouth,southViews,southView} from '../dist/south.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
@@ -26,8 +26,9 @@ for(const east of [false,true]){
 const axis=read(east?'axe-est':'axe-sud');
 assert.equal(axis.points.at(-1)[2],10000);
 for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corridor '+id,()=>{
- const file=f=>read('sectors/'+id+'/'+f),d=joinKondengui(file('yaounde-world'));
- const {points}=sectorRoute(axis,id,d.origin),mark=east?matchEast(points):matchSouth(points);
+ const file=f=>read('sectors/'+id+'/'+f),raw=joinKondengui(file('yaounde-world'));
+ const {points}=sectorRoute(axis,id,raw.origin),mark=east?matchEast(points):matchSouth(points);
+ const d=east?clearEastRoad(raw,mark):raw;
  const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),frontage:mark(r.points[i],b,r.tags)})));
  const near=index(roads),homes=index(d.buildings);
  const world={roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
@@ -54,6 +55,20 @@ for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corrid
   if(best<50&&Math.abs(at-m)<=410)sides[side]++;
  }
  assert.deepEqual([...blocked],[]);
+ if(east){
+  const hit=new Set();
+  for(const r of roads.filter(r=>r.frontage)){
+   const [x,z]=r.a,dx=r.b[0]-x,dz=r.b[1]-z,len=Math.hypot(dx,dz);
+   for(let j=0;j<len;j+=.65){
+    for(const offset of [-1,1]){
+     const v=offset*(r.width/2-.1);
+     const b=world.blocked(x+(j*dx-v*dz)/len,z+(j*dz+v*dx)/len);
+     if(b)hit.add(b.id);
+    }
+   }
+  }
+  assert.deepEqual([...hit],[]);
+ }
  assert.deepEqual(gaps,[]);
  assert.ok(fronts.some(f=>f.title));
  assert.ok(sides.every(count=>count>=20));
