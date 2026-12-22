@@ -1,3 +1,15 @@
+import {planInfill} from './infill-layout.js';
+
+// Fill only gaps behind the dense commercial frontage. Keep all cross streets,
+// surveyed plots, mapped trees and waterways in the exclusion checks.
+export function northwestInfill(data,roads,landscape,match){
+ const fronts=roads.filter(r=>{
+  const f=match(r.a,r.b,r.tags);
+  return f?.market&&f.m>=2100&&f.m<4260;
+ });
+ return planInfill(data,roads,landscape,fronts);
+}
+
 // Chainage from Poste centrale. The shared Boulevard du 20 Mai keeps its own scenery.
 const shops=[[1760,1920],[2070,3730],[3950,4260],[4810,5160],[5420,5820],[6070,6450],[6840,7100],[8140,8380],[8860,9110]];
 export function northwestProfile(m){

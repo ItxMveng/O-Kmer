@@ -115,7 +115,15 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
     };
     if(ne||nw&&m<5800||m<3150||market||drain||compound||west&&m<9750)strip(.12,drain?1.5:1.95,plan.paved);
-    if(green&&Math.sin((s+seed)/9)>-.52)strip(4.6,7.2,plan.lawn);
+    if(nw&&grove){
+     // Use connected, irregular patches beyond the footpath on the wooded slopes.
+     const edge=k=>2.9+Math.sin((k+seed)/6)+.6*Math.cos(k/4+side);
+     for(const [low,high] of [[0,3],[3,7],[7,11],[11,15],[15,19],[19,23]]){
+      const a=at(s,edge(s)+low),b=at(t,edge(t)+low),c=at(t,edge(t)+high),d=at(s,edge(s)+high);
+      if([a,b,c,d,at((s+t)/2,edge((s+t)/2)+(low+high)/2)].every(p=>safe(p,.3)))
+       plan.lawn.push([a,b,c],[a,c,d]);
+     }
+    }else if(green&&Math.sin((s+seed)/9)>-.52)strip(4.6,7.2,plan.lawn);
     if((m<1760||stadium||drain||west&&m>6000&&m<9600)&&t-s>.25){
      const u=at(s,.16),v=at(t,.16);
      if([u,v,at((s+t)/2,.16)].every(p=>!world.roadSurfaceAt(...p)&&!world.blocked(...p,.16)))

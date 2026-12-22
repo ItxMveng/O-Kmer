@@ -13,7 +13,7 @@ import {westShops,localWestNames} from './west-places.js';
 import {stationApron,westLabels} from './west-road.js';
 import {stride} from './gait.js';
 import {eastView,joinKondengui,clearRouteEdges} from './east.js';
-import {northwestView} from './northwest.js';
+import {northwestView,northwestInfill} from './northwest.js';
 import {northeastView,joinFoe} from './northeast.js';
 import {westView,joinWest} from './west-verges.js';
 import {southView,matchEast,matchWest,matchNortheast,matchNorthwest} from './south.js';
@@ -1150,9 +1150,10 @@ function preparePlaces(){
   const streetDetails=isPoste?null:(sharedDetails??=loadStreetDetails());
   if(!background)progress('Assemblage des bâtiments et des rues…',55);
   if(background)await nextSlice();else await new Promise(r=>setTimeout(r,20));
-  const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags)})));
-  // Imported districts retain mapped footprints; do not invent houses on unsurveyed ground.
-  infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):{buildings:[],parcels:[]};
+  const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,tags:r.tags,width:roadWidth(r.tags)})));
+  // Keep reconstructed frontages separate from mapped structures.
+  infill=sectorId===DEFAULT_SECTOR.id?planInfill(data,roads,landscapeData):
+   nwPoints&&/^axe-no-0[3-5]$/.test(sectorId)?northwestInfill(data,roads,landscapeData,matchNorthwest(nwPoints)):{buildings:[],parcels:[]};
   if(!infill.buildings.length)infill.buildings.push(...fochBlocks(data,roads));
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const sniStreetEnabled=artEnabled&&photoParams.get('flux-sni')!=='avant';
