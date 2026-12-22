@@ -10,7 +10,7 @@ export function northeastProfile(m){
 export const northeastViews=[
  ['mvog-ada',68,-33,159,-77],['autos',9,-8,43,-37],['germaine',-145,71,-50,22],
  ['essos',-7,-38,-33,-103],['omnisports',10,-167,173,-216],['cinquantenaire',-10,32,-135,45],
- ['santa-lucia',233,-305,284,-335],['ngousso',15,-88,36,-158],['couture',31,4,77,6],
+ ['santa-lucia',261,-349,277,-333],['ngousso',15,-88,36,-158],['couture',31,4,77,6],
  ['ateliers',1,-1,29,-31],['ngoulmekong',18,-8,121,-55],['nkolfoulou',4,-26,27,-112]
 ];
 export function northeastView(id,view){
@@ -42,4 +42,30 @@ export function joinFoe(data){
  const a=incoming.points.at(-1),b=data.roads.find(r=>r.id==='198537754')?.points[0];
  if(!a||!b||Math.abs(Math.hypot(a[0]-b[0],a[1]-b[1])-18.64)>.2)return data;
  return {...data,roads:[...data.roads,{id:'foe-crossing',points:[a,b],tags:incoming.tags}]};
+}
+
+// The west forecourt lies between the public parking area and the stadium.
+// Align paths to the oval. Leave the service road, buildings and pitches free.
+export function stadiumGrounds(plan,world,safe,free,occupied){
+ const [x,z]=world.stadiumCentre;
+ const vertex=(i,j)=>{
+  const t=i*Math.PI/96;
+  return [x+Math.sin(t)*(69+j*4),z+Math.cos(t)*(102+j*4)];
+ };
+ for(let i=0;i<192;i++){
+  const west=i>111&&i<176;
+  const depth=west?29:9;
+  for(let j=0;j<depth;j++){
+   const a=vertex(i,j),b=vertex(i+1,j),c=vertex(i+1,j+1),d=vertex(i,j+1);
+   const p=[(a[0]+c[0])/2,(a[1]+c[1])/2];
+   if(!safe(p,.3)||![a,b,c,d].every(q=>safe(q,.1)))continue;
+   const walkway=i%12===0||j<3||j===11||j===20;
+   const surface=walkway?plan.paved:plan.lawn;
+   surface.push([a,b,c],[a,c,d]);
+   if(!walkway&&i%3===1&&[7,16,24].includes(j)&&free(p,8)&&safe(p,1.3)){
+    plan.palms.push({x:p[0],z:p[1],h:5.1+Math.sin(i+j),seed:i*79+j,crown:2,full:true});
+    occupied.push(p);
+   }
+  }
+ }
 }

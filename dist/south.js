@@ -39,7 +39,7 @@ function matchRoute(points,profile,start=170,local=true){
   if(l>.1)legs.push({x,z,m,n,dx,dz,l});
  }
  return (a,b,tags)=>{
-  if(!(local&&['residential','tertiary','tertiary_link'].includes(tags.highway))&&!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
+  if(!(profile===northeastProfile&&tags.highway==='service')&&!(local&&['residential','tertiary','tertiary_link'].includes(tags.highway))&&!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<.1)return null;
   const one=tags.oneway==='yes'||tags.junction==='roundabout';
@@ -66,6 +66,7 @@ function matchRoute(points,profile,start=170,local=true){
    }
   }
   if(metres===null||metres<start)return null;
+  if(tags.highway==='service'&&!profile(metres).stadium)return null;
   return {m:metres,one,...profile(metres)};
  };
 }
@@ -112,7 +113,6 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
     };
     if(ne||m<3150||market||drain||compound||west&&m<9750)strip(.12,drain?1.5:1.95,plan.paved);
-    if(stadium)strip(2.4,8.5,plan.lawn);
     if(green&&Math.sin((s+seed)/9)>-.52)strip(4.6,7.2,plan.lawn);
     if((m<1760||stadium||drain||west&&m>6000&&m<9600)&&t-s>.25){
      const u=at(s,.16),v=at(t,.16);

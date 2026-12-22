@@ -1,4 +1,5 @@
 import {localStreets,okoloMid,courtyard,grassPatch,addGroundcover,addCourtyards} from './okolo.js';
+import {stadiumGrounds} from './northeast.js';
 import {addEastEdges} from './east.js';
 import {corridorLayout,addKiosks} from './south.js';
 import * as T from 'three';
@@ -454,6 +455,7 @@ export function avenueLayout(world,areas,origin){
  extendAvenue(plan,world,areas,origin,safe,free,occupied);
  plan.coaches=[];
  corridorLayout(plan,world,safe,free,occupied,grassPatch);
+ if(world.stadiumCentre)stadiumGrounds(plan,world,safe,free,occupied);
  return plan;
 }
 

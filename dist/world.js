@@ -637,12 +637,13 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    roadSegments.push({a,b,width,frontage:frontage(a,b,road.tags),unpaved,paved,name:road.tags.name||'Rue du quartier',id:road.id,tags:road.tags});
   }
   for(const triangle of strip.triangles)roadCandidates.push({triangle,offset,paved,unpaved,width,id:road.id});
+  const trafficSide=options.nePoints&&road.tags.oneway==='yes'&&p.some((b,i)=>i>0&&ne(p[i-1],b,road.tags));
   const tag=road.tags.sidewalk??(['727372454','682805764','682805763','35811021'].includes(road.id)?'both':undefined);
   if(paved){
    // Offset rings are derived from the exact same stroke geometry as the road.
    // Avoid the former inconsistent miter/round-strip boundary at acute bends.
    const blockers=strip.triangles.map(triangle=>({triangle}));
-   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=(options.boulevardMai&&isMayWay(road.id))||(options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id)))||(options.posteCamtelApron&&String(road.id)===CAMTEL_APPROACH_WAY);side=(confirmed?right:!right)?'right':'left';}}return side;};
+   const sideAt=triangle=>{const x=triangle.reduce((s,p)=>s+p[0],0)/3,z=triangle.reduce((s,p)=>s+p[1],0)/3;let best=Infinity,side='left';for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=segmentDistance(x,z,a,b);if(d<best){best=d;const right=rightSideOfWay(a,b,x,z),confirmed=trafficSide||(options.boulevardMai&&isMayWay(road.id))||(options.posteOfficeApron&&OFFICE_SIDEWALK_WAYS.has(String(road.id)))||(options.posteCamtelApron&&String(road.id)===CAMTEL_APPROACH_WAY);side=(confirmed?right:!right)?'right':'left';}}return side;};
    const hasSide=side=>tag==='yes'||tag==='both'||tag===side;
    if(['yes','both','left','right'].includes(tag)){
     const outer=roadStrip(p,width+2.7),ring=partitionSurfaces(outer.triangles.map(triangle=>({triangle,offset:.13,sidewalk:true,id:road.id})),blockers);

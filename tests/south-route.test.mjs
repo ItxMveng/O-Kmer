@@ -36,6 +36,10 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
  const near=index(roads),homes=index(d.buildings);
  const world={roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
   blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
+ if(ne&&[5,6].includes(n)){
+  const [x,z]=d.places.find(p=>p.id==='way-496137255').point;
+  world.stadiumCentre=[x+10,z-4];
+ }
  const plan=avenueLayout(world,file('landscape').areas,d.origin);
  const fronts=d.buildings.map(bataFronts(roads,d.origin)).filter(f=>f?.frontage);
  const blocked=new Set(),gaps=[],sides=[0,0];
@@ -75,6 +79,11 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
  assert.deepEqual(gaps,[]);
  if(ne){
   assert.equal(joinFoe(d),d);
+  if(world.stadiumCentre){
+   assert.ok(roads.some(r=>r.id==='1049330509'&&r.frontage?.stadium));
+   assert.ok(plan.lawn.length>300&&plan.paved.length>200);
+   assert.ok(plan.palms.length>5);
+  }
   if(n===4)assert.ok(roads.some(r=>r.id==='foe-crossing'&&r.frontage));
   if(n===1||n===8)assert.ok(plan.stalls.some(s=>s.produce));
   if(n===7||n===8)assert.ok(fronts.some(f=>f.blue&&f.title==='SANTA LUCIA'));

@@ -58,6 +58,7 @@ export function addOmnisports(scene,world,places){
  parts.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
  mesh.name=site.tags.name;mesh.position.set(x,y,z);mesh.receiveShadow=true;mesh.castShadow=true;
  scene.add(mesh);
+ world.stadiumCentre=[x,z];
  const previous=world.blocked;
  world.blocked=(px,pz,r=.35)=>Math.hypot((px-x)/(66+r),(pz-z)/(99+r))<=1||previous(px,pz,r);
  return mesh;
