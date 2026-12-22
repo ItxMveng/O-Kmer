@@ -1,3 +1,4 @@
+import {westProfile,westBank} from './west-verges.js';
 import {eastProfile,eastEdge} from './east.js';
 // OSM building IDs, including nearby footprints for separately mapped shop nodes.
 export const southSigns=new Map([
@@ -27,8 +28,9 @@ export const southSigns=new Map([
 // opposing carriageway is offset from the OSRM trace and digitised backwards.
 export const matchSouth=points=>matchRoute(points,false);
 export const matchEast=points=>matchRoute(points,true);
-function matchRoute(points,east){
- const profile=m=>east?eastProfile(m):{market:busy(m),green:grove(m)};
+export const matchWest=points=>matchRoute(points,false,true);
+function matchRoute(points,east,west=false){
+ const profile=m=>west?westProfile(m):east?eastProfile(m):{market:busy(m),green:grove(m)};
  if(!points?.length)return ()=>null;
  const legs=[];
  for(let i=1;i<points.length;i++){
@@ -36,7 +38,7 @@ function matchRoute(points,east){
   if(l>.1)legs.push({x,z,m,n,dx,dz,l});
  }
  return (a,b,tags)=>{
-  if(!(east&&['residential','tertiary','tertiary_link'].includes(tags.highway))&&!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
+  if(!((east||west)&&['residential','tertiary','tertiary_link'].includes(tags.highway))&&!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<.1)return null;
   const one=tags.oneway==='yes'||tags.junction==='roundabout';
@@ -62,7 +64,7 @@ function matchRoute(points,east){
     return {m:end,one,...profile(end),span};
    }
   }
-  if(metres===null||metres<170)return null;
+  if(metres===null||metres<(west?981:170))return null;
   return {m:metres,one,...profile(metres)};
  };
 }
@@ -84,16 +86,17 @@ export function southView(id,view){
 }
 
 export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
- plan.kiosks=[];plan.covers=[];plan.enclosure=[];
+ plan.kiosks=[];plan.covers=[];plan.enclosure=[];plan.westStands=[];
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
  for(const road of world.roadSegments){
   if(!road.frontage)continue;
-  const {width,frontage:{m,one,market,green,span,east,compound,drain}}=road;
+  const {width,frontage:{m,one,span,east,west,compound,drain,garage}}=road;
   const [a,b]=span||[road.a,road.b];
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<1.6)continue;
   const angle=-Math.atan2(dz,dx),seed=Math.round(m);
   for(const side of one?[1]:[-1,1]){
+   const {market,green,grove}=west?westBank(road.frontage,side*dx<0):road.frontage;
    const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
    if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
    const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
@@ -107,9 +110,9 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      })))return;
      faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
     };
-    if(m<3150||market||drain||compound)strip(.12,drain?1.5:1.95,plan.paved);
+    if(m<3150||market||drain||compound||west&&m<9750)strip(.12,drain?1.5:1.95,plan.paved);
     if(green&&Math.sin((s+seed)/9)>-.52)strip(4.6,7.2,plan.lawn);
-    if((m<1760||drain)&&t-s>.25){
+    if((m<1760||drain||west&&m>6000&&m<9600)&&t-s>.25){
      const u=at(s,.16),v=at(t,.16);
      if([u,v,at((s+t)/2,.16)].every(p=>!world.roadSurfaceAt(...p)&&!world.blocked(...p,.16)))
       plan.curbs.push({a:u,b:v,red:Math.round((seed+s)/3)%2===0});
@@ -123,7 +126,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
     const p=at(s,drain?2.55:2.1);
     if(take(p,.5)&&free(p,16)){plan.lamps.push({p,angle,side});occupied.push(p);}
    }
-   if(!east&&m>4080&&m<4860&&plan.coaches.length<2){
+   if(!east&&!west&&m>4080&&m<4860&&plan.coaches.length<2){
     for(let s=6;s<len-5;s+=7){
      const p=at(s,6.1);
      if(!take(p,2)||!free(p,7)||!clear(s,6.1,6,1.55)||plan.coaches.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<70))continue;
@@ -136,16 +139,18 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    }
    for(let s=3;s<len-2;s+=market?8.3:green?27:16){
     const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
-    if(m<300||!east&&m>1850&&m<3290||compound||green&&!market||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
-    if(market&&(east||m>7150)&&plan.kiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
+    if(m<300||!east&&!west&&m>1850&&m<3290||compound||green&&!market||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
+    if(west&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
+     plan.westStands.push({p,angle,side,seed,garage});
+    else if(market&&(east||west||m>7150)&&plan.kiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
      plan.kiosks.push({p,angle,side,seed});
     else plan.stalls.push({p,angle,market:true,seed:Math.abs(Math.round(seed*17+s*11+side*37))});
     occupied.push(p);
    }
    // Enclose some of the deeper plots, leaving driveways and junctions open.
-   if(!market&&!compound&&(m>1880||east)){
+   if((!market||grove)&&(!west||m>2060)&&!compound&&(m>1880||east||west)){
     for(let s=1.5;s<len-7;s+=16.8){
-     const reach=(green?5.7:8.8)+Math.sin(seed+s),end=Math.min(s+10,len-1);
+     const reach=(grove?11:green?5.7:8.8)+Math.sin(seed+s),end=Math.min(s+10,len-1);
      const line=Array.from({length:11},(_,i)=>at(s+(end-s)*i/10,reach));
      if(!line.every(q=>take(q,.6)))continue;
      plan.courtside.push({a:line[0],b:line[10],angle,seed:Math.round(seed+s+side)});
@@ -160,15 +165,15 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    }
    for(let s=4;s<len-2;s+=market?10.3:17.2){
     const d=market?3.5:5.2,p=at(s,d);
-    if(!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
+    if(west&&m<1190||!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
     plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:market||seed%3===0});occupied.push(p);
    }
    for(let s=2;s<len;s+=green?6.6:market?13:9.6){
-    for(const d of [green?6.3:10.1,15.2,21.5]){
+    for(const d of grove?[7.2,15,23,31,39]:[green?6.3:10.1,15.2,21.5]){
      const p=at(s,d+1.5*Math.sin(seed+s));
      if(!take(p,1.35)||!free(p,5.3))continue;
      const k=Math.round(seed+s+side);
-     if((m>4900||east&&green)&&k%6===0)plan.bananas.push([...p,k]);
+     if((m>4900||(east||west)&&green)&&k%6===0)plan.bananas.push([...p,k]);
      else if(k%5===1)plan.palms.push({x:p[0],z:p[1],h:5.6+Math.sin(k),seed:k,crown:2,full:true});
      else plan.trees.push(p);
      occupied.push(p);

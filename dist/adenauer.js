@@ -523,6 +523,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  addCourtyards(plan.courtside,world,box,solids,scene);
  addSquares(scene,world,plan,solids,box);
  bananaStand(scene,world,plan.bananas,solids);
+ addWestStands(scene,world,plan.westStands,box,solids);
  addEastEdges(plan,world,box,solids);
  addKiosks(world,plan.kiosks,solids,box);
  addStalls(scene,world,plan.stalls,solids,box);
@@ -570,4 +571,50 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  world.avenueParking=bays.length<=20?bays:Array.from({length:20},(_,i)=>bays[Math.floor((i+.5)*bays.length/20)]);
  world.avenueWalks=plan.walks;
  return plan;
+}
+
+// Corrugated market shelters and repair yards share the avenue's box batch.
+// Tyres use a separate instanced ring mesh, including a standing display.
+function addWestStands(scene,world,stands,box,solids){
+ const count=stands.filter(s=>s.garage).length;
+ const tyres=count&&new T.InstancedMesh(new T.TorusGeometry(.298,.099,9,24),new T.MeshStandardMaterial({color:'#262327',roughness:.89}),count*8);
+ let index=0;
+ for(const {p:[x,z],angle,side,seed,garage} of stands){
+  const c=Math.cos(angle),s=Math.sin(angle),ground=world.groundY(x,z);
+  const at=(u,v)=>[x+c*u-s*side*v,z-s*u-c*side*v];
+  function part(u,y,v,w,h,d,color){
+   const [px,pz]=at(u,v);box(px,ground+y,pz,w,h,d,angle,color);
+  }
+  const beam='#785337',metal=['#8c9699','#92634d','#6d827d'][seed%3];
+  for(const u of [-1.17,1.17])for(const v of [-.72,.72])part(u,1.16,v,.094,2.4,.094,beam);
+  for(const v of [-.72,.72])part(0,2.26,v,2.72,.13,.1,beam);
+  for(let i=0;i<5;i++){
+   const h=2.33+i*.04;
+   part(0,h,i*.46-.92,2.97,.055,.5,metal);
+   for(let j=-5;j<=5;j++)part(j*.26,h+.043,i*.46-.92,.04,.05,.5,metal);
+  }
+  if(garage){
+   const o=new T.Object3D();
+   for(let i=0;i<8;i++){
+    const [px,pz]=at(i<4?-.68:i<7?.28:.65,i===7?.65:-.19);
+    o.position.set(px,ground+(i===7?.4:.1+(i%4)*.201),pz);
+    o.rotation.set(i===7?0:Math.PI/2,i===7?angle+.32:0,0);
+    o.updateMatrix();tyres.setMatrixAt(index++,o.matrix);
+   }
+  }else{
+   const colors=['#be4835','#e7b648','#167477','#394e88','#e4dac1','#9d4051'];
+   part(0,2.12,-.54,2.35,.052,.054,beam);
+   for(let i=0;i<7;i++){
+    const h=.98+.25*Math.sin(i+seed),u=(i-3)*.302;
+    part(u,2.12-h/2,-.54,.29,h,.038,colors[(i+seed)%6]);
+    for(let k=0;k<2;k++)part(u,2.22-h+k*.09,-.515,.292,.044,.023,colors[(i+seed+3)%6]);
+   }
+   part(0,.78,.4,2.33,.092,.73,beam);
+   for(const u of [-.97,.97])part(u,.39,.4,.09,.78,.52,beam);
+   for(let j=0;j<4;j++)for(let i=0;i<3+(seed+j)%3;i++)
+    part((j-1.5)*.51,.87+i*.08,.42,.46,.078,.52,colors[(seed+j+i)%6]);
+  }
+  solids.push({a:at(-.68,0),b:at(.68,0),r:.93});
+ }
+ if(tyres){tyres.castShadow=true;tyres.receiveShadow=true;scene.add(tyres);}
 }

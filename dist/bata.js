@@ -1,4 +1,5 @@
 import {localStreets} from './okolo.js';
+import {westSign} from './west-verges.js';
 import {eastSigns} from './east.js';
 import {southSigns} from './south.js';
 import * as T from 'three';
@@ -113,7 +114,7 @@ export function bataFronts(roads,origin){
   paints.set(key,m);return m;
  }
  return b=>{
-  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id),p=b.points;
+  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id),p=b.points;
   if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
   let best=Infinity,face=-1,setback=0,residential=false,frontage=null;
   for(let i=0;i<p.length-1;i++){
@@ -169,7 +170,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  for(let i=0;i<n;i++){
   const u=w*(i+.5);
   const home=!sign&&(front.residential||!front.market&&front.tongolo&&seed%5<2);
-  if(front.frontage&&!front.frontage.east&&front.frontage.m>1800&&front.frontage.m<4000&&!sign&&len>11&&i!==door){
+  if(front.frontage&&!front.frontage.east&&!front.frontage.west&&front.frontage.m>1800&&front.frontage.m<4000&&!sign&&len>11&&i!==door){
    // Industrial frontage: steel loading shutters, vents and a painted kick plate.
    box(u,1.22,w-.16,2.4,.07,.105,seed%2?front.iron:m.shutter);
    for(let j=1;j<12;j++)box(u,j*.19,w-.2,.026,.13,.04,m.frame);
@@ -298,7 +299,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
   for(let u=.28;u<len;u+=1.36)box(u,b.h-.015,.108,.16,.42,.89,accent);
   return;
  }
- if(front.frontage?.east&&front.market&&front.setback>3.6&&!sign&&seed%3===1){
+ if((front.frontage?.east||front.frontage?.west)&&front.market&&front.setback>3.6&&!sign&&seed%3===1){
   // Crates and hanging fabric in the shade of the awning. Leave the door clear.
   for(let i=0;i<n;i++){
    if(i===door||(seed+i)%3===0)continue;
@@ -320,7 +321,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
    }
   }
  }
- if(front.title==='Boulangerie du Palais'||front.title==='Boulangerie Kelvis'){
+ if(front.title==='Boulangerie du Palais'||front.title?.startsWith('Boulangerie ')){
   // Projecting striped valance and a shaded display shelf on each side of the door.
   const bands=Math.ceil(len/.34);
   for(let j=0;j<bands;j++){

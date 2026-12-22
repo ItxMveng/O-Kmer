@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {register} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {sectorRoute} from '../dist/north-route.js';
-import {clearEastRoad,joinKondengui,eastView,eastViews} from '../dist/east.js';
-import {matchEast,matchSouth,southViews,southView} from '../dist/south.js';
+import {clearRouteEdges,joinKondengui,eastView,eastViews} from '../dist/east.js';
+import {joinWest,westViews,westView} from '../dist/west-verges.js';
+import {matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
@@ -22,13 +23,14 @@ function index(items){
  }
  return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
 }
-for(const east of [false,true]){
-const axis=read(east?'axe-est':'axe-sud');
+for(const direction of ['est','sud','ouest']){
+const east=direction==='est',west=direction==='ouest';
+const axis=read('axe-'+direction);
 assert.equal(axis.points.at(-1)[2],10000);
-for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corridor '+id,()=>{
+for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>{
  const file=f=>read('sectors/'+id+'/'+f),raw=joinKondengui(file('yaounde-world'));
- const {points}=sectorRoute(axis,id,raw.origin),mark=east?matchEast(points):matchSouth(points);
- const d=east?clearEastRoad(raw,mark):raw;
+ const {points}=sectorRoute(axis,id,raw.origin),mark=west?matchWest(points):east?matchEast(points):matchSouth(points);
+ const d=east||west?clearRouteEdges(west?joinWest(raw):raw,mark):raw;
  const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),frontage:mark(r.points[i],b,r.tags)})));
  const near=index(roads),homes=index(d.buildings);
  const world={roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
@@ -55,7 +57,7 @@ for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corrid
   if(best<50&&Math.abs(at-m)<=410)sides[side]++;
  }
  assert.deepEqual([...blocked],[]);
- if(east){
+ if(east||west){
   const hit=new Set();
   for(const r of roads.filter(r=>r.frontage)){
    const [x,z]=r.a,dx=r.b[0]-x,dz=r.b[1]-z,len=Math.hypot(dx,dz);
@@ -70,6 +72,26 @@ for(const [n,{id,m}] of axis.stops.entries())test((east?'East':'South')+' corrid
   assert.deepEqual([...hit],[]);
  }
  assert.deepEqual(gaps,[]);
+ if(west){
+  assert.equal(joinWest(d),d);
+  if(n>=2){
+   assert.ok(sides.every(count=>count>=20));
+   assert.ok(fronts.some(f=>f.title));
+   for(const {p} of plan.westStands)assert.ok(!world.blocked(...p)&&!world.roadSurfaceAt(...p));
+  }
+  if(n===5)assert.ok(plan.westStands.some(s=>!s.garage));
+  if(n===9)assert.ok(plan.westStands.some(s=>s.garage));
+  if(n===11)for(const id of ['oyom-out','oyom-in'])assert.ok(d.roads.some(r=>r.id===id&&r.tags.oneway==='yes'));
+  if(n===12){
+   assert.ok(d.roads.some(r=>r.id==='nkolbisson-crossing'));
+   assert.ok(roads.some(r=>r.frontage?.span));
+  }
+  if(n){
+   const view=westView(id,westViews[n-1][0]);
+   assert.ok(!world.blocked(view.x,view.z)&&world.roadSurfaceAt(view.x,view.z));
+  }
+  return;
+ }
  assert.ok(fronts.some(f=>f.title));
  assert.ok(sides.every(count=>count>=20));
  if(east){

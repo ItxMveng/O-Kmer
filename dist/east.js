@@ -89,7 +89,7 @@ export function addEastEdges(plan,world,box,solids){
 
 // Some mapped footprints overlap the wider playable carriageway. Trim only
 // intersecting edges in the rendered copy, leaving the source data intact.
-export function clearEastRoad(data,match){
+export function clearRouteEdges(data,match){
  const grid=new Map(),cell=x=>Math.floor(x/32);
  function eachCell(points,pad,visit){
   const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
@@ -127,7 +127,7 @@ export function clearEastRoad(data,match){
     ring=ring.map(([x,z])=>[x+nx*move,z+nz*move]);
     continue;
    }
-   if(building.id==='387109217'){
+   if(['387109217','410258797','410517515'].includes(building.id)){
     // Keep the rectangular petrol canopy and its pump islands together.
     const move=-Math.min(0,...ring.map(offset))*side;
     ring=ring.map(([x,z])=>[x+nx*move,z+nz*move]);
