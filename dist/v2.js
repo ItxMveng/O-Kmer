@@ -77,7 +77,7 @@ import {addCamtelRoof,camtelRoofPlan,addCamtelRoofSigns,camtelRoofSigns} from '.
 import {addCaaFront,caaFrontPlan,caaPhotoCamera} from './poste-caa-front.js';
 import {addCamtelFront} from './poste-camtel-front.js';
 import {POSTE_VIEW, POSTE_RIGHT_VIEW, POSTE_STREET_VIEW, CAMTEL_TOWER, addPosteArt} from './poste-art.js';
-import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteStops, nextPilotStep} from './poste-pilot.js';
+import {POSTE_PILOT, PILOT_STEPS, posteSpawn, posteArrivalYaw, posteStops, nextPilotStep} from './poste-pilot.js';
 import {createPosteInterior} from './poste-interior.js';
 import {planWalk,reachCheckpoint,rewardWalk} from './neighborhood-walk.js';
 import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './market-game.js';
@@ -89,6 +89,7 @@ import {playableModels,loadPreviewAssets,loadRealAssets,realAssets,realPerson} f
 import {createInterior} from './interiors.js';
 import {career,schoolExercise,finishLesson,offerFare,driveFuel,finishFare,vehicleService,workShift,saveForHome,withdrawHome,buyFurniture,packGood,consumeGood,socialVisit} from './life-v6.js';
 import {shopOpen} from './urban-routines.js';
+import {fetchSectorJson} from './sector-data.js';
 import {DEFAULT_SECTOR,validSectorId,sectorCatalog,sectorPaths,loadSectorState,storeSectorState,mappedNeighborhoods,nearestNeighborhood} from './city-sectors.js';
 import {addTropicalGroves} from './local-visuals.js';
 import {PROFILES,TASK_LABELS,GOODS,newLife,restoreLife,advanceLife,markTask,dayProgress,buyGood,greet,socialStatus,homeAction,attendClass,timeLabel} from './life.js';
@@ -142,7 +143,7 @@ state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=r
 let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null, shopfronts=null;
 const photoParams=new URLSearchParams(location.search);
 const startup=mobileStartPolicy({touch:coarse,mode:photoParams.get('mobile'),photo:photoParams.has('vue')});
-let sharpImage=photoParams.get('net')==='1';
+let sharpImage=photoParams.get('net')!=='0';
 $('sharpImage').checked=sharpImage;
 const fluidModeAvailable=!coarse&&!photoParams.has('vue');
 if($('fluidModeOption'))$('fluidModeOption').hidden=!fluidModeAvailable;
@@ -850,10 +851,7 @@ function updateLocalContext(force=false){
   arrivalTimer=setTimeout(()=>$('districtArrival').style.opacity=0,3500);
  }
  lastSector=sector.name;
- let closest=null,best=Infinity;
- for(const p of places){const d=Math.hypot(p.point[0]-position.x,p.point[1]-position.z);if(d<best){best=d;closest=p;}}
- const hint=$('landmarkHint');hint.hidden=true;
- if(!hint.hidden&&closest){hint.replaceChildren();const kind=document.createElement('small');kind.textContent=closest.type+' · '+Math.round(best)+' m';hint.append(kind,document.createTextNode(closest.name));}
+ $('landmarkHint').hidden=true;
  if(waypoint&&!state.active){
   const d=Math.round(Math.hypot(waypoint.point[0]-position.x,waypoint.point[1]-position.z));
   $('mission').hidden=false;$('missionTitle').textContent=waypoint.name;$('distance').textContent=d+' m';
@@ -864,6 +862,7 @@ function updateLocalContext(force=false){
 function setupSectorUI(paths){
  $('sectorSource').textContent=`Données du secteur : ${placeName(currentSector)} · ${data.retrievedDate||'date non renseignée'} · ${data.roads.length} voies et ${data.buildings.length} emprises OSM.`;
  $('sectorDataDownload').href=paths.world;
+ $('sectorDataDownload').textContent=paths.world.endsWith('.gz')?'Télécharger les données géographiques dérivées (JSON compressé)':'Télécharger les données géographiques dérivées';
  const photos=$('sectorPhotoRefs');if(photos){photos.replaceChildren();fetch('data/visual-references.json').then(r=>r.ok?r.json():null).then(c=>{const refs=(c?.references||[]).filter(r=>r.sectors?.includes(sectorId)&&r.license==='CC BY-SA 4.0');for(const r of refs){const p=document.createElement('p'),a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=r.name;p.append(a,document.createTextNode(' — '+r.author+' · '+r.photoDate+' · '+r.license+'. '+r.limitations));photos.append(p);}}).catch(()=>{});}
 }
 function toggleOutfit(open){
@@ -1045,7 +1044,7 @@ function preparePlaces(){
 }
   currentSector=cityCatalog.find(p=>p.id===sectorId);if(!currentSector)throw Error('Secteur non installé : '+sectorId);
   const paths=sectorPaths(sectorId);
-  const json=async (url,message)=>{const response=await fetch(url);if(!response.ok)throw Error(message);return response.json();};
+  const json=fetchSectorJson;
   const textureLoader=new T.TextureLoader();
   const forks=[];
   const junction=/^axe-(nord|ouest|no)-0[12]$/.test(sectorId)?['nord','ouest','no']:
@@ -1385,8 +1384,9 @@ function preparePlaces(){
   if(['ouest','so','ne','no','se'].includes(northRoute?.axis))world.westRoute=northRoute;
   world.streamingBuild=background;
   if(background)await nextSlice();
+  const protectedGardens=posteGardenAreas(landscapeData.areas);
   streetLife=await addStreetLife(scene,world,materials,[...hubs,spawn,position,...(world.marketParking||[]),...(world.shopAccess||[])],data.places,{
-   detailAssets:streetDetails,genericCommerce:!isPoste,commercialAxis:/^axe-(sud|est|ouest|so|ne|no|se)-/.test(sectorId),
+   detailAssets:streetDetails,genericCommerce:!isPoste,excludeCommerce:(x,z)=>inMappedGarden(x,z,protectedGardens),commercialAxis:/^axe-(sud|est|ouest|so|ne|no|se)-/.test(sectorId),
    poleDistances:polesRefined?sniPoleDistances:null,
    wireProfile:polesRefined&&photoParams.get('cables-sni')!=='avant'?sniWireProfile:null,
   });
@@ -1675,8 +1675,8 @@ function preparePlaces(){
    const final=posteSpawn(world,(x,z)=>streetLife?.blocked(x,z,.65)||residents?.blocked(x,z));
    if(final){
     const wasSpawn=position.distanceToSquared(spawn)<.01;
-    spawn.set(final.x,world.surfaceY(final.x,final.z),final.z);defaultSpawnYaw=final.yaw;
-    if(wasSpawn){position.copy(spawn);yaw=final.yaw;}
+    spawn.set(final.x,world.surfaceY(final.x,final.z),final.z);defaultSpawnYaw=posteArrivalYaw(final);
+    if(wasSpawn){position.copy(spawn);yaw=defaultSpawnYaw;}
    }
   }
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
@@ -2150,7 +2150,7 @@ $('quality').onchange=e=>chooseQuality(e.target.value);
 $('sharpImage').onchange=e=>{
  sharpImage=e.target.checked;
  const url=new URL(location.href);
- if(sharpImage)url.searchParams.set('net','1');else url.searchParams.delete('net');
+ url.searchParams.set('net',sharpImage?'1':'0');
  history.replaceState(null,'',url);
  qualityFrame='';applyQuality();
 };

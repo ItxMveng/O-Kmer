@@ -35,10 +35,22 @@ export const matchWest=points=>matchRoute(points,westProfile,981);
 export const matchNortheast=points=>matchRoute(points,northeastProfile,365);
 function matchRoute(points,profile,start=170,local=true){
  if(!points?.length)return ()=>null;
- const legs=[];
+ const legs=[],bins=new Map(),cell=64;
+ const cellOf=x=>Math.floor(x/cell);
  for(let i=1;i<points.length;i++){
   const [x,z,m]=points[i-1],[u,v,n]=points[i],dx=u-x,dz=v-z,l=Math.hypot(dx,dz);
-  if(l>.1)legs.push({x,z,m,n,dx,dz,l});
+  if(l<=.1)continue;
+  const leg={x,z,m,n,dx,dz,l,reachX:Math.abs(dx)+32,reachZ:Math.abs(dz)+32};
+  legs.push(leg);
+  // Bin the same broad-phase bounds, in route order to preserve exact ties.
+  for(let ix=cellOf(x-leg.reachX);ix<=cellOf(x+leg.reachX);ix++){
+   if(!bins.has(ix))bins.set(ix,new Map());
+   const row=bins.get(ix);
+   for(let iz=cellOf(z-leg.reachZ);iz<=cellOf(z+leg.reachZ);iz++){
+    if(!row.has(iz))row.set(iz,[]);
+    row.get(iz).push(leg);
+   }
+  }
  }
  return (a,b,tags)=>{
   if(!(profile===northeastProfile&&tags.highway==='service')&&!(local&&['residential','tertiary','tertiary_link'].includes(tags.highway))&&!['trunk','primary','secondary','trunk_link','primary_link'].includes(tags.highway))return null;
@@ -46,9 +58,10 @@ function matchRoute(points,profile,start=170,local=true){
   if(len<.1)return null;
   const one=tags.oneway==='yes'||tags.junction==='roundabout';
   let best=Infinity,metres=null;
-  for(const p of legs){
-   const x=(a[0]+b[0])/2-p.x,z=(a[1]+b[1])/2-p.z;
-   if(Math.abs(x)>Math.abs(p.dx)+32||Math.abs(z)>Math.abs(p.dz)+32)continue;
+  const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
+  for(const p of bins.get(cellOf(mx))?.get(cellOf(mz))||[]){
+   const x=mx-p.x,z=mz-p.z;
+   if(Math.abs(x)>p.reachX||Math.abs(z)>p.reachZ)continue;
    const dot=(dx*p.dx+dz*p.dz)/(p.l*len);
    const t=Math.max(0,Math.min(1,(x*p.dx+z*p.dz)/(p.l*p.l)));
    const d=Math.hypot(x-p.dx*t,z-p.dz*t);

@@ -8,7 +8,21 @@ export function planInfill(data,roads,landscape,fronts=null){
  const insert=b=>{for(const k of cells(b)){if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b);}};
  data.buildings.forEach(b=>insert(bounds(b.points)));
  const waters=landscape.waterways.flatMap(w=>w.points.slice(1).map((b,i)=>({a:w.points[i],b,width:w.tags.waterway==='river'?12:5})));
- const blocked=(x,z,r)=>roads.some(s=>distanceToSegment(x,z,s.a,s.b)<s.width/2+r+2)||waters.some(s=>distanceToSegment(x,z,s.a,s.b)<s.width/2+r+4)||landscape.areas.some(a=>inPolygon(x,z,a.points)||a.points.slice(1).some((b,i)=>distanceToSegment(x,z,a.points[i],b)<r+1));
+ // The largest generated parcel radius is hypot(5,4.5) < 7 m.
+ // Index only the conservative broad phase; retain the exact distance predicate.
+ const segmentIndex=(segments,clearance)=>{
+  const bins=new Map();
+  for(const segment of segments){
+   const {a,b,width}=segment,pad=width/2+7+clearance;
+   for(const k of cells({minX:Math.min(a[0],b[0])-pad,maxX:Math.max(a[0],b[0])+pad,minZ:Math.min(a[1],b[1])-pad,maxZ:Math.max(a[1],b[1])+pad})){
+    if(!bins.has(k))bins.set(k,[]);
+    bins.get(k).push(segment);
+   }
+  }
+  return (x,z,r)=>(bins.get(Math.floor(x/cell)+','+Math.floor(z/cell))||[]).some(s=>distanceToSegment(x,z,s.a,s.b)<s.width/2+r+clearance);
+ };
+ const roadBlocked=segmentIndex(roads,2),waterBlocked=segmentIndex(waters,4);
+ const blocked=(x,z,r)=>roadBlocked(x,z,r)||waterBlocked(x,z,r)||landscape.areas.some(a=>inPolygon(x,z,a.points)||a.points.slice(1).some((b,i)=>distanceToSegment(x,z,a.points[i],b)<r+1));
  let id=8000000000;
  for(let row=0;row<2;row++)for(const road of fronts||roads){
   if(road.width<4)continue;const dx=road.b[0]-road.a[0],dz=road.b[1]-road.a[1],len=Math.hypot(dx,dz);if(len<22)continue;

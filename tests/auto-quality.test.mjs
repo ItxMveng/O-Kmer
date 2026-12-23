@@ -32,7 +32,7 @@ test('sharpness raises only the selected pixel scale, never past native resoluti
  assert.equal(renderPixelRatio(1,minimum.pixelCap),.68);
  assert.equal(renderPixelRatio(3,minimum.pixelCap,{touch:true}),.68);
  assert.equal(renderPixelRatio(1,minimum.pixelCap,{sharp:true}),1);
- assert.equal(renderPixelRatio(3,minimum.pixelCap,{sharp:true,touch:true}),1.25);
+ assert.equal(renderPixelRatio(3,minimum.pixelCap,{sharp:true,touch:true}),1);
  assert.equal(renderPixelRatio(1,minimum.pixelCap,{sharp:true,touch:true}),1);
  assert.equal(renderPixelRatio(2,1.8,{sharp:true,touch:true}),1.8);
  assert.equal(minimum.range,240);

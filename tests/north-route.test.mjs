@@ -1,11 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {register} from 'node:module';
+import * as nodeModule from 'node:module';
 import {readFileSync} from 'node:fs';
 import {sectorRoute,routeEntry,tunnelAt,tunnelExit} from '../dist/north-route.js';
 import {createElevationSampler,streetElevation} from '../dist/elevation.js';
 import {gaitPose,stride} from '../dist/gait.js';
-register('./three-vendor-loader.mjs',import.meta.url);
+if(nodeModule.registerHooks){
+ nodeModule.registerHooks({resolve(specifier,context,next){
+  if(specifier==='three')return {url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true};
+  return next(specifier,context);
+ }});
+}else nodeModule.register('./three-vendor-loader.mjs',import.meta.url);
 const {grandstandPlan,boulevardEdges}=await import('../dist/boulevard-mai.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
@@ -13,8 +18,23 @@ const axis=read('axe-nord'),catalog=read('sectors/index').sectors;
 function local(id){
  const data=read('sectors/'+id+'/yaounde-world');
  const roads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags)})));
- return {data,world:{roadSegments:roads,roadSurfaceAt:(x,z)=>roads.find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
-  blocked:(x,z)=>data.buildings.some(b=>insidePolygon(x,z,b.points))}};
+ // Test fixture broad phase only; retain exact predicates and original order.
+ const index=items=>{
+  const cells=new Map(),cell=x=>Math.floor(x/32);
+  for(const item of items){
+   const p=item.points||[item.a,item.b],x=p.map(q=>q[0]),z=p.map(q=>q[1]),r=item.width||0;
+   for(let i=cell(Math.min(...x)-r);i<=cell(Math.max(...x)+r);i++)
+    for(let j=cell(Math.min(...z)-r);j<=cell(Math.max(...z)+r);j++){
+     const k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
+    }
+  }
+  return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
+ };
+ let length=roads.length,near=index(roads);const homes=index(data.buildings);
+ return {data,world:{roadSegments:roads,roadSurfaceAt:(x,z)=>{
+  if(length!==roads.length){near=index(roads);length=roads.length;}
+  return near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2);
+ },blocked:(x,z)=>homes(x,z).some(b=>insidePolygon(x,z,b.points))}};
 }
 for(const direction of ['nord','sud','est','ouest','so','ne','no','se'])test(direction+' route has overlapping mapped sectors and two-sided coverage',()=>{
  const axis=read('axe-'+direction);

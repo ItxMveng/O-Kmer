@@ -103,6 +103,40 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
       "limitations": "Vue de l’ancien palais présidentiel."
+    },
+    {
+      "name": "Poste centrale — pelouse et bordure",
+      "url": "https://commons.wikimedia.org/wiki/File:Poste_Centrale_Yaound%C3%A9_-_9_janvier_2026.jpg",
+      "author": "Tchoumegni",
+      "photoDate": "2026-01-09",
+      "sectors": [
+        "poste-centrale",
+        "avenue-kennedy",
+        "axe-est-01",
+        "axe-ouest-01",
+        "axe-ne-01",
+        "axe-no-01"
+      ],
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "limitations": "Vue située d'une pelouse, bordure claire, palmiers et taxis jaunes ; pas de kiosque visible sur cet îlot. Ce cadre ne prouve pas les angles masqués."
+    },
+    {
+      "name": "Poste centrale — boulevard et îlot paysager",
+      "url": "https://commons.wikimedia.org/wiki/File:Place_Poste_Centrale_Yaound%C3%A9_1.jpg",
+      "author": "Frederic PAPY",
+      "photoDate": "2017-10-22",
+      "sectors": [
+        "poste-centrale",
+        "avenue-kennedy",
+        "axe-est-01",
+        "axe-ouest-01",
+        "axe-ne-01",
+        "axe-no-01"
+      ],
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "limitations": "Vue historique d'un autre angle ; îlot végétalisé et mât aligné, aucun kiosque visible. Ne prouve pas l'état de décembre 2026."
     }
   ],
   "reconstruction": "Les couleurs génériques, cours, balcons et accessoires sont des reconstitutions. Les empreintes restent celles d’OpenStreetMap."

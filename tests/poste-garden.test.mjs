@@ -45,3 +45,19 @@ test('mapped contours take priority over the fallback ellipse',async()=>{
  assert.ok(plan.palms[0].x>29);
  for(const p of [...plan.palms,...plan.shrubs,...plan.tufts])assert.ok(inMappedGarden(p.x,p.z,areas));
 });
+
+test('generic shop footprints stay out of verified Poste lawns across overlapping sectors',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {posteGardenAreas,inMappedGarden}=await import('../dist/poste-garden.js');
+ const {commerceFootprintClear}=await import('../dist/street-life.js');
+ for(const id of ['poste-centrale','axe-est-01','axe-ouest-01','axe-ne-01','axe-no-01']){
+  const data=JSON.parse(readFileSync(new URL('../dist/data/sectors/'+id+'/landscape.json',import.meta.url)));
+  const areas=posteGardenAreas(data.areas);assert.equal(areas.length,3,id);
+  const a=areas[0],excluded=(x,z)=>inMappedGarden(x,z,areas);
+  const [x,z]=[0,1].map(n=>a.points.reduce((sum,p)=>sum+p[n],0)/a.points.length);
+  const interior=[...a.points.map(([px,pz])=>[(px+x)/2,(pz+z)/2]),[x,z]].find(([px,pz])=>excluded(px,pz));
+  assert.ok(interior,id);assert.equal(commerceFootprintClear(...interior,excluded),false,id);
+  assert.equal(commerceFootprintClear(600,600,excluded),true,id);
+ }
+ assert.equal(commerceFootprintClear(3,0,(x,z)=>Math.abs(x)<1&&Math.abs(z)<1),false);
+});

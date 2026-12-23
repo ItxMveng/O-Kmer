@@ -1,3 +1,4 @@
+import {createChunkVisibilityUpdate} from './chunk-visibility.js';
 import {registerDistanceLod} from './distance-lod.js';
 import {nextSlice} from './sector-stream.js';
 import {alongWest} from './west-road.js';
@@ -18,8 +19,13 @@ export function loadStreetDetails(){
   loader.loadAsync(`assets/${name}.glb`).then(a=>registerDistanceLod(name,a)).catch(()=>null)));
 }
 
+// Keep simulated stalls and their parasol footprint out of mapped gardens.
+export function commerceFootprintClear(x,z,excluded){
+ return ![[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].some(([dx,dz])=>excluded(x+dx,z+dz));
+}
+
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
-export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false,detailAssets=null,genericCommerce=true}={}){
+export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false,detailAssets=null,genericCommerce=true,excludeCommerce=()=>false}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
  const templates=(genericCommerce?await (detailAssets??loadStreetDetails()):[]).map((asset,i)=>{
   if(!asset)return null;
@@ -114,6 +120,7 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
     const offset=world.westRoute?5.3:3.1;
     const x=r.a[0]+dx*t+nx*(r.width/2+offset)*side,z=r.a[1]+dz*t+nz*(r.width/2+offset)*side;
     if(Math.abs(x)>620||Math.abs(z)>620||world.blocked(x,z,2)||[[0,0],[1.7,0],[-1.7,0],[0,1.7],[0,-1.7]].some(([dx,dz])=>world.roadSurfaceAt(x+dx,z+dz)||world.surfaceAt?.(x+dx,z+dz)?.sidewalk))continue;
+    if(!commerceFootprintClear(x,z,excludeCommerce))continue;
     if(clearZones.some(p=>Math.hypot(p.x-x,p.z-z)<5))continue;
     if(candidates.some(p=>Math.hypot(p.x-x,p.z-z)<(nearMarket(x,z)?7:12)))continue;
     candidates.push({x,z,angle:Math.atan2(-nx*side,-nz*side),r});
@@ -275,6 +282,6 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
    const list=obstacleGrid.get(`${Math.floor(x/gridSize)},${Math.floor(z/gridSize)}`);
    return list?list.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r):false;
   },
-  update(x,z,range){for(const c of chunks.values())c.group.visible=Math.hypot(c.x-x,c.z-z)<range+100;}
+  update:createChunkVisibilityUpdate(chunks,100)
  };
 }
