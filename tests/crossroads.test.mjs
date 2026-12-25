@@ -13,6 +13,7 @@ if(nodeModule.registerHooks){
   return next(specifier,context);
  }});
 }else nodeModule.register('./three-vendor-loader.mjs',import.meta.url);
+const {bataFronts,frontageShops}=await import('../dist/bata.js');
 const {avenueLayout}=await import('../dist/adenauer.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
@@ -161,4 +162,25 @@ test('Local trades and the public square stay visible along the connectors',()=>
  assert.ok(Math.hypot(world.reunion[0]-v.targetX,world.reunion[1]-v.targetZ)<.1);
  for(const [x,z] of [...plan.trees,...plan.palms.map(p=>[p.x,p.z])])
   assert.ok(segmentDistance(x,z,world.reunion,[v.x,v.z])>8);
+});
+
+test('Shop names stay on their mapped premises without duplicating tenants',()=>{
+ const shop=(x,z,name)=>({id:'node-'+x,point:[x,z],tags:{shop:'computer',name}});
+ const shops=frontageShops([shop(3,-.1,'En face'),shop(3,2,'Cyber'),shop(12,2,'Téléphones'),shop(13,1,'Téléphones')]);
+ const b={points:[[0,0],[16,0],[16,6],[0,6],[0,0]]};
+ assert.deepEqual(shops(b,0).map(t=>t.name),['Cyber','Téléphones']);
+ assert.deepEqual(shops({...b,reconstructed:true},0),[]);
+});
+
+for(const [id,view,osm,title] of [
+ ['reunification','emia','609952980','Pharmacie EMIA'],
+ ['reunification','librairie','192839836','Bilingual Bookshop'],
+ ['pont-gare','informatique','192821609','Aladji Informatique'],
+ ['ze-mendouga','pieces','192845361','Waco Auto Benz']
+])test('Mapped storefront '+title,()=>{
+ const {world,origin}=sector(id),data=read('sectors/'+id+'/yaounde-world');
+ const shot=linkView(id,'rue-'+view,origin);
+ assert.ok(world.roadSurfaceAt(shot.x,shot.z));
+ const front=bataFronts(world.roadSegments,origin,data.places)(data.buildings.find(b=>b.id===osm));
+ assert.ok(front.panels.some(t=>t.name===title));
 });

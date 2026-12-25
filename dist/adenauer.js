@@ -758,8 +758,9 @@ function addWestStands(scene,world,stands,box,solids){
   new T.MeshStandardMaterial({color:'#423833',roughness:.88,side:T.DoubleSide}),grills);
  const clothCount=stands.filter(s=>s.textiles).length;
  const fabrics=clothCount&&fabricRack(clothCount*6);
+ const labels=new Map();
  let fabricIndex=0,braziers=0;
- for(const {p:[x,z],angle,side,seed,garage,grill,textiles,books,phones} of stands){
+ for(const {p:[x,z],angle,side,seed,garage,grill,textiles,books,phones,parts} of stands){
   const c=Math.cos(angle),s=Math.sin(angle),ground=world.groundY(x,z);
   const at=(u,v)=>[x+c*u-s*side*v,z-s*u-c*side*v];
   function part(u,y,v,w,h,d,color){
@@ -772,6 +773,23 @@ function addWestStands(scene,world,stands,box,solids){
    const h=2.33+i*.04;
    part(0,h,i*.46-.92,2.97,.055,.5,metal);
    for(let j=-5;j<=5;j++)part(j*.26,h+.043,i*.46-.92,.04,.05,.5,metal);
+  }
+  if(books||phones||parts){
+   const [label,color]=parts?['PIÈCES AUTO','#a03523']:books?
+    [seed%2?'LIBRAIRIE':'PAPETERIE','#10655c']:[seed%2?'TÉLÉPHONIE':'ACCESSOIRES','#164886'];
+   // The local positive v axis faces the street on both sides.
+   part(0,2.38,1.15,2.94,.55,.09,color);
+   part(0,2.12,1.16,2.96,.04,.11,'#f7d192');
+   if(!labels.has(label))labels.set(label,lettering(label,'#fff6df',color,true));
+   const mat=labels.get(label);
+   if(mat){
+    const [px,pz]=at(0,1.203);
+    const face=new T.Mesh(new T.PlaneGeometry(2.84,.46),mat);
+    face.position.set(px,ground+2.39,pz);
+    face.rotation.y=angle+(side>0?Math.PI:0);
+    scene.add(face);
+   }
+   for(const u of [-1.22,1.22])part(u,2.34,.93,.056,.08,.51,beam);
   }
   if(books||phones){
    const palette=['#eac259','#418384','#db6b4c','#4f5593','#d5d9c9'];
@@ -832,6 +850,19 @@ function addWestStands(scene,world,stands,box,solids){
    part(0,1.16,-.71,2.24,.08,.42,beam);
    for(let i=0;i<5;i++)part(.15*i-.8,1.34,-.7,.095,.28,.1,i%2?'#b83b22':'#dda936');
   }else if(garage){
+   if(parts){
+    for(const u of [-1,1])part(u,1.05,-.65,.063,2.1,.07,'#41494b');
+    for(let i=0;i<3;i++){
+     const y=1+i*.39;
+     part(0,y,-.61,2.04,.05,.35,'#535756');
+     for(let j=0;j<7;j++){
+      const u=(j-3)*.265;
+      part(u,y+.165,-.58,.22,.28,.16,['#ac3421','#dba237','#365382'][(seed+i+j)%3]);
+      part(u,y+.16,-.495,.19,.1,.015,'#f1e7c9');
+      part(u+.054,y+.325,-.58,.064,.043,.065,'#272522');
+     }
+    }
+   }
    const o=new T.Object3D();
    for(let i=0;i<8;i++){
     const [px,pz]=at(i<4?-.68:i<7?.28:.65,i===7?.65:-.19);

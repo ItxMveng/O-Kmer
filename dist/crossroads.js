@@ -88,6 +88,17 @@ export function linkView(id,name,origin){
  if(!name?.startsWith('rue-')||!origin)return;
  if(id==='atemengue'&&name==='rue-monument')
   return {x:213.69,z:114.84,targetX:156.31,targetZ:116.38,eye:2.1,rise:11,fov:57,minAspect:1.28};
+ const views={
+  'reunification/rue-emia':[-245.5,-232.24,-256,-220],
+  'reunification/rue-librairie':[-62,-204.76,-73,-192],
+  'pont-gare/rue-informatique':[-199.7,128.15,-194,116],
+  'ze-mendouga/rue-pieces':[-232.32,-394.25,-236,-383]
+ };
+ const shot=views[id+'/'+name];
+ if(shot){
+  const [x,z,targetX,targetZ]=shot;
+  return {x,z,targetX,targetZ,eye:1.88,rise:2.9,fov:66,minAspect:1.28};
+ }
  const all=crossroads(origin).links;
  const main=all.find(l=>l.id===name.slice(4)&&(l.a===id||l.b===id));
  const link=main?.dir===1&&id===main.b?all.find(l=>l.id===main.id+'r'):main;

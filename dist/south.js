@@ -110,7 +110,11 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
  plan.kiosks=[];plan.covers=[];plan.enclosure=[];plan.westStands=[];
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
  // The rendered road surface retains the way ID but no frontage metadata.
- const returnWays=new Set(world.roadSegments.filter(r=>r.frontage?.cross==='ouest-no1r').map(r=>r.id));
+ const returnWays=new Map();
+ for(const r of world.roadSegments){
+  const id=r.frontage?.cross;
+  if(id==='ouest-no1r'||id==='so-ouest2r')returnWays.set(r.id,id);
+ }
  for(const road of world.roadSegments){
   if(!road.frontage||road.tags?.deck)continue;
   const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,nw,se,so,cross,south,stadium,produce}}=road;
@@ -124,15 +128,23 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
    if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
    const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
-   // Rue 2.011 splits around a reservation. Follow the opposing carriageway
+   // Rue 2.011 and the approach to EMIA split around a reservation. Follow the opposing carriageway
    // and leave breaks for turns, footpaths and side streets.
-   if(cross==='ouest-no1'&&one){
+   if((cross==='ouest-no1'||cross==='so-ouest2')&&one){
     for(let s=2;s<len-1.6;s+=4.2){
      const left=d=>at(s,-width-d);
      let gap=1;
      while(gap<17&&!world.roadSurfaceAt(...left(gap)))gap+=.5;
      const other=world.roadSurfaceAt(...left(gap));
-     if(gap<3||gap>=17||!other||!returnWays.has(other.id))continue;
+     if(gap<2||gap>=17||!other||returnWays.get(other.id)!==cross+'r')continue;
+     if(cross==='so-ouest2'){
+      const l=-width-.38,h=-width-gap+.56;
+      const strip=[at(s-2,l),at(s+2,l),at(s+2,h),at(s-2,h)];
+      const [a,b,c,d]=strip;
+      if(strip.every(q=>safe(q,.18))&&safe(at(s,(h+l)/2),.2))
+       plan.lawn.push([a,b,c],[a,c,d]);
+     }
+     if(gap<2.5)continue;
      const mid=-width-gap/2,p=at(s,mid);
      if(!free(p,3.8)||![-1.6,0,1.6].every(u=>[-.75,0,.75].every(v=>safe(at(s+u,mid+v),.25))))continue;
      plan.beds.push({p,a:Math.atan2(-dx,dz),i:plan.beds.length});
@@ -195,12 +207,12 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
     const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
     if(m<300||south&&m>1850&&m<3290||stadium||compound||green&&!market&&!garage||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
     const {books,phones}=road.frontage;
-    if((books||phones)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>25))
+    if((books||phones)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>17))
      plan.westStands.push({p,angle,side,seed,books,phones});
     else if(cross&&market&&road.frontage.grill&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>48))
      plan.westStands.push({p,angle,side,seed,textiles:true});
-    else if((west||(ne||nw||se||so||cross)&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
-     plan.westStands.push({p,angle,side,seed,garage,grill:road.frontage.grill&&seed%4!==0});
+    else if((west||(ne||nw||se||so||cross)&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?(cross?20:36):20)))
+     plan.westStands.push({p,angle,side,seed,garage,parts:garage&&!!cross,grill:road.frontage.grill&&seed%4!==0});
     else if(market&&(!south||m>7150)&&plan.kiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
      plan.kiosks.push({p,angle,side,seed});
     else plan.stalls.push({p,angle,market:true,produce,side,seed:Math.abs(Math.round(seed*17+s*11+side*37))});

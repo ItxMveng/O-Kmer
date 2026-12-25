@@ -128,7 +128,57 @@ function glazing(variant){
  return new T.MeshBasicMaterial({map,side:T.DoubleSide});
 }
 const seedForHome=id=>Number(id)%3!==0;
-export function bataFronts(roads,origin){
+// Keep shop names tied to surveyed footprints. A road across the street
+// can be closer than the building that actually contains the shop.
+const tradeSpelling=new Map([
+ ['Bio Propre Pressingpressing','Bio Propre Pressing'],['Auto-ecole La Gloire','Auto-école La Gloire'],
+ ['J.p Auto Plaza','J.P. Auto Plaza'],['Jp Japan Auto Plaza','JP Japan Auto Plaza'],
+ ['nfc banque','NFC Banque'],['Bgfi (montée anne rouge)','BGFI'],
+ ['L’île De La Beauté','L’île de la beauté'],["L'île De La Beauté",'L’île de la beauté'],
+ ['Ste Naap Cam Sarl','Sté Naap Cam SARL'],['Groupe Waco Sarl','Groupe Waco SARL'],
+ ['librairie bilingue pister book','Librairie bilingue Pister Book'],
+ ['St Eloi','St Éloi'],['Dynamique computer service','Dynamique Computer Service']
+]);
+export function frontageShops(places){
+ const grid=new Map(),cell=x=>Math.floor(x/32);
+ for(const {point,tags,id} of places){
+  if(!id?.startsWith('node-')||!point||!tags?.name)continue;
+  const trade=tags.shop||tags.craft||tags.amenity;
+  if(!tags.shop&&!tags.craft&&!['restaurant','fast_food','pharmacy','bank','bar','cafe','internet_cafe','bakery','driving_school','clinic','fuel'].includes(trade))continue;
+  const raw=tags.name.trim().replace(/\s+/g,' ');
+  if(raw==='Chuis.o.automobil')continue;
+  const name=tradeSpelling.get(raw)||raw.charAt(0).toUpperCase()+raw.slice(1);
+  if(name.length<3||name.length>38||/^(shop|garage|bar|restaurant|store|boutique|inspection|pharmacie)$/i.test(name))continue;
+  const key=point.map(cell).join(',');
+  if(!grid.has(key))grid.set(key,[]);
+  grid.get(key).push({point,name,trade});
+ }
+ return (building,face)=>{
+  if(building.reconstructed||!grid.size)return [];
+  const p=building.points,[x,z]=p[face],[u,v]=p[face+1],len=Math.hypot(u-x,v-z);
+  const hits=[],xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
+  for(let i=cell(Math.min(...xs));i<=cell(Math.max(...xs));i++)
+   for(let j=cell(Math.min(...zs));j<=cell(Math.max(...zs));j++)
+    for(const {point:[a,b],name,trade} of grid.get(i+','+j)||[]){
+     const d=segmentDistance(a,b,p[face],p[face+1]);
+     if(d>14||!insidePolygon(a,b,p))continue;
+     const along=((a-x)*(u-x)+(b-z)*(v-z))/len;
+     const color=trade==='pharmacy'||trade==='clinic'?'#08734a':
+      ['computer','mobile_phone','electronics','internet_cafe'].includes(trade)?'#0d5095':
+      ['books','stationery'].includes(trade)?'#165d61':
+      ['car_parts','car_repair'].includes(trade)?'#9e3026':'#653a55';
+     hits.push({along,d,name,trade,color});
+    }
+  const signs=[];
+  for(const item of hits.sort((a,b)=>a.d-b.d||a.name.localeCompare(b.name))){
+   if(signs.some(s=>Math.abs(s.along-item.along)<3.6||s.name.toLowerCase()===item.name.toLowerCase()||s.trade==='pharmacy'&&item.trade==='pharmacy'))continue;
+   signs.push(item);
+   if(signs.length>=Math.min(3,Math.max(1,Math.floor(len/5))))break;
+  }
+  return signs.sort((a,b)=>a.along-b.along);
+ };
+}
+export function bataFronts(roads,origin,places=[]){
  const legs=roads.filter(r=>r.frontage||bataWays.has(r.id)&&onNorthRoute(r,origin)&&
   (r.id!=='35897068'||tongoloZ((r.a[1]+r.b[1])/2,origin)>15));
  if(!legs.length)return ()=>null;
@@ -141,27 +191,34 @@ export function bataFronts(roads,origin){
     const key=i+','+j;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(r);
    }
  }
+ const shopsAt=frontageShops(legs.some(r=>r.frontage?.cross)?places:[]);
  const stock=[],paints=new Map(),glass=[glazing(0),glazing(1)];
- function paint(color,title){
+ function paint(color,title,small=false){
   const key=title||color;
   if(paints.has(key))return paints.get(key);
   let map=null;
   if(title&&typeof document!=='undefined'){
    const c=document.createElement('canvas');c.width=1024;c.height=124;
+   if(small){c.width=512;c.height=72;}
    const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1024,124);
    ctx.font='bold 88px Arial';ctx.textAlign='center';ctx.fillStyle='#fffae9';
    if(title==='Amour Mezam Express'){
     ctx.fillStyle='#b72f28';ctx.fillRect(0,0,1024,124);
     ctx.fillStyle='#fffcf3';ctx.fillRect(6,7,1012,110);ctx.fillStyle=color;
    }
-   ctx.fillText(title,512,94,964);
+   if(small){
+    ctx.fillRect(0,65,512,3);
+    ctx.font='bold 46px Arial';
+    ctx.fillText(title,256,50,482);
+   }else ctx.fillText(title,512,94,964);
    map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   }
   const m=new T.MeshStandardMaterial({color:map?'white':color,map,roughness:.79});
   paints.set(key,m);return m;
  }
  return b=>{
-  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id)||northeastSigns.get(id)||northwestSigns.get(id)||southeastSigns.get(id)||southwestSigns.get(id),p=b.points;
+  const id=String(b.id),p=b.points;
+  let shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id)||northeastSigns.get(id)||northwestSigns.get(id)||southeastSigns.get(id)||southwestSigns.get(id);
   if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
   let best=Infinity,face=-1,setback=0,residential=false,frontage=null;
   for(let i=0;i<p.length-1;i++){
@@ -182,12 +239,15 @@ export function bataFronts(roads,origin){
    }
   }
   if(face<0)return null;
+  const tenants=!shop&&frontage?.cross?shopsAt(b,face):[];
+  if(tenants.length)shop=[tenants[0].name,tenants[0].color];
+  const panels=tenants.map(t=>({...t,sign:paint(t.color,t.name,true),back:paint(t.color)}));
   const seed=Number(id)||0;
   const color=shop?.[1]||['#806244','#8b4937','#437060','#3f6074','#aa7133'][seed%5];
   const jamot=!!frontage||jamotZ(p[face][1],origin)<320;
   const z8=emanaZ(p[face][1],origin),emana=!!frontage||etoudiZ(p[face][1],origin)< -645;
   const blue=id==='527204580'?paint('#265586'):null;
-  return {face,seed,glass,stock,blue,jamot,setback,emana,residential,frontage,fontaine:!!frontage||z8< -600&&fontaineZ(p[face][1],origin)> -1090,okolo:fontaineZ(p[face][1],origin)<= -1090,iron:paint('#285474'),rust:paint(seed%2?'#965e42':'#735443'),peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:!!frontage||tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:!!frontage?.market||etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:shop?.[0].startsWith('Pharmacie')||id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
+  return {face,panels,seed,glass,stock,blue,jamot,setback,emana,residential,frontage,fontaine:!!frontage||z8< -600&&fontaineZ(p[face][1],origin)> -1090,okolo:fontaineZ(p[face][1],origin)<= -1090,iron:paint('#285474'),rust:paint(seed%2?'#965e42':'#735443'),peach:paint('#e69a72'),jade:paint('#386b61'),rose:paint('#d7a396'),tongolo:!!frontage||tongoloZ(p[face][1],origin)<288,etoudi:etoudiZ(p[face][1],origin)<218,market:!!frontage?.market||etoudiZ(p[face][1],origin)< -508&&z8> -85,timber:paint('#704629'),pharmacy:shop?.[0].startsWith('Pharmacie')||id==='218797796'||id==='218797797'||id==='218797804',hotel:id==='192696124',plaster:paint('#dec6a3'),accent:paint(color),sign:shop&&paint(color,shop[0]),title:shop?.[0]};
  };
 }
 
@@ -442,7 +502,16 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  box(len/2,top+.035,len+.18,.155,.64,1.35,m.concrete);
  box(len/2,top+.16,len+.18,.27,1.27,.12,accent);
  }
- if(sign){
+ if(front.panels?.length){
+  const pitch=len/front.panels.length,sy=top+.53;
+  const depth=front.market&&front.setback>3?1.64+(seed%4)*.16:1.29;
+  front.panels.forEach(({name,sign,back},j)=>{
+   const u=pitch*(j+.5),sw=Math.min(pitch-.14,Math.max(4.4,name.length*.47));
+   box(u,sy,sw+.08,.88,depth,.16,back);
+   pane(u,sy,sw,.84,depth+.092,sign);
+   box(u,sy+.47,sw+.15,.085,depth,.35,m.frame);
+  });
+ }else if(sign){
   const sw=Math.min(len-.18,Math.max(4,front.title.length*.46));
   const sy=front.hotel?b.h-.39:top+.32;
   const depth=front.hotel?.21:((front.market||front.title==='Amour Mezam Express')&&front.setback>3?1.64+(seed%4)*.16:1.29);

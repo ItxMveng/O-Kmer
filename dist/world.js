@@ -81,7 +81,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  const frontage=(a,b,tags)=>south(a,b,tags)??east(a,b,tags)??west(a,b,tags)??ne(a,b,tags)??nw(a,b,tags)??se(a,b,tags)??so(a,b,tags)??options.cross?.match(a,b,tags);
  const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id,frontage:frontage(r.points[i],b,r.tags)})));
  const roadNearEntrance=createRoadIndex(mappedRoads,80);
- const streetFront=data.origin?bataFronts(mappedRoads,data.origin):()=>null;
+ const streetFront=data.origin?bataFronts(mappedRoads,data.origin,data.places):()=>null;
  // A surface is clipped to the actual terrain triangles before applying height.
  function drapedGeometry(triangles,offset,scale=3){
   const positions=[],uv=[];
