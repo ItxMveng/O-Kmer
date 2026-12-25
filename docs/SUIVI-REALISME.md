@@ -33,3 +33,12 @@ Point de départ c0cf22c. Les trois traversées Mvog-Ada – Warda, Mvog-Ada –
 - Deux instrumentaux originaux de 32 secondes, inspirés du makossa et du bikutsi. Si le navigateur refuse la lecture automatique, toucher le bouton musical ou ouvrir la personnalisation. Le départ coupe la musique.
 - Prise en main simulée en vue subjective, messages locaux et réponse conservée, sonnerie à l’arrivée et répétitions limitées lors de l’appel de tante Flo. La main illustrée est provisoire. L’animation du squelette du personnage et la synchronisation des doigts restent à faire.
 - 574 tests réussis, dont la reprise après blocage audio et le rendu sans doublons de la réponse. Le rendu sur téléphone réel et le volume sur haut-parleur restent à vérifier.
+
+### Livraison 3 · quatre secondaires et maison
+
+- Essai sur le site public après la livraison 2. Bascule vers le bikutsi, personnalisation, entrée à la Poste, notification de Junior, réponse dans Les combis, ouverture du vocal et décrochage de tante Flo vérifiés dans le navigateur. Temps d’attente sensible au premier chargement. Le contrôle visuel ne mesure pas le niveau sonore. La sauvegarde utilisée affichait 23 h 59. Vérifier la concordance entre l’heure de la partie et la lumière extérieure.
+- Raccords progressifs aux changements de largeur sur les alignements pavés simples. Contrôle du socle des lampadaires. Les jonctions complexes et les clôtures nécessitent encore un passage terrain.
+- Quatre tracés secondaires, auvents bicolores sur vitrines en retrait, sélection des marchés et des parcelles plantées. Voir le relevé des rues. Contrôle du centre tous les trois mètres et comptage séparé des éléments de chaque côté à moins de 38 m. Ce contrôle ne garantit pas la fidélité de chaque devanture.
+- Maison du mode de vie, avec et sans aménagement. Assises, coussins, textiles, bassine et fruits en volume. Accès aux interactions et à la sortie vérifié. Les intérieurs spécifiques aux missions restent à reprendre.
+- Le décor derrière la conversation est limité à dix rendus par seconde. La lecture des commandes et l’animation du téléphone restent indépendantes de cette limite. Prochaine priorité, mesures en déplacement sur appareils physiques et comparaison visuelle de chaque façade.
+- 579 tests automatiques réussis, dont quatre contrôles des voies locales et un contrôle des raccords.

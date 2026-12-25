@@ -540,6 +540,14 @@ export function avenueLayout(world,areas,origin){
  linkSigns(plan,world,safe,free,occupied);
  corridorLayout(plan,world,safe,free,occupied,grassPatch);
  if(world.stadiumCentre)stadiumGrounds(plan,world,safe,free,occupied);
+ // Include the pedestal and check other lanes at intersections.
+ plan.lamps=plan.lamps.filter(({p:[x,z]})=>{
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4;
+   if(world.roadSurfaceAt(x+.39*Math.cos(a),z+.39*Math.sin(a)))return false;
+  }
+  return !world.roadSurfaceAt(x,z);
+ });
  return plan;
 }
 

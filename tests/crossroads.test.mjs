@@ -196,3 +196,40 @@ test('A steep backyard does not lift the shop above its street',()=>{
  assert.equal(storefrontLevel(b,front,()=>6),6);
  assert.equal(b.baseY,6);
 });
+
+import {sideStreets} from '../dist/local-streets.js';
+import {taperEdges} from '../dist/taper.js';
+test('Raccord progressif sur les deux bords, sans élargir les virages',()=>{
+ const a={id:1,point:[0,0],adjacent:[18,0],width:6,paved:true};
+ const b={...a,id:2,adjacent:[-10,0],width:9};
+ const wedges=taperEdges([b,a]);
+ assert.deepEqual(wedges.map(w=>w.triangle[1][1]),[-4.5,4.5]);
+ assert.deepEqual(wedges.map(w=>w.triangle[2]),[[12,-3],[12,3]]);
+ for(const change of [{adjacent:[0,10]},{paved:false},{width:6}])
+  assert.deepEqual(taperEdges([a,{...b,...change}]),[]);
+});
+for(const street of sideStreets)test(street.from+' · continuité locale et dégagement',()=>{
+ const {world,plan,origin}=sector(street.a);
+ const link=world.links.find(l=>l.id===street.id);
+ assert.ok(linkView(street.a,'rue-'+street.id,origin));
+ assert.equal(linkTransition([link],street.a,point(link,100)),undefined);
+ const lanes=world.roadSegments.filter(r=>r.id===street.way);
+ assert.equal(lanes.filter(r=>r.frontage?.cross===street.id).length,link.points.length-1);
+ for(let m=1;m<link.length;m+=3){
+  const {x,z}=point(link,m);
+  assert.ok(world.roadSurfaceAt(x,z),street.id+' '+m);
+  assert.ok(!world.blocked(x,z),street.id+' obstacle '+m);
+ }
+ const sides=[0,0];
+  for(const [x,z] of [...plan.trees,...plan.stalls.map(a=>a.p),...plan.parking.map(a=>[a.x,a.z]),...plan.palms.map(p=>[p.x,p.z])]){
+   let best=Infinity,side;
+   for(let i=1;i<link.points.length;i++){
+    const u=link.points[i-1],v=link.points[i],d=segmentDistance(x,z,u,v);
+    if(d>=best)continue;
+    best=d;side=Number((v[0]-u[0])*(z-u[1])>(v[1]-u[1])*(x-u[0]));
+   }
+   if(best<38)sides[side]++;
+  }
+ assert.ok(sides.every(c=>c>=3),street.id+' '+sides);
+ for(const {p} of plan.lamps)assert.ok(!world.roadSurfaceAt(...p));
+});

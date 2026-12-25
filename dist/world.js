@@ -1,3 +1,4 @@
+import {taperEdges} from './taper.js';
 import {createChunkVisibilityUpdate} from './chunk-visibility.js';
 import {matchSouth,matchEast,matchWest,matchNortheast,matchNorthwest,matchSoutheast,matchSouthwest} from './south.js';
 import {station} from './bonne-fontaine.js';
@@ -631,7 +632,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   const width=roadWidth(road.tags,roadWidths),paved=isPavedRoad(road.tags),unpaved=!paved;
   const strip=roadStrip(road.points,width),p=strip.points,offset=paved?.075:.035;
   if(p.length<2)continue;
-  for(const q of [p[0],p.at(-1)]){const k=q.map(v=>v.toFixed(2)).join(',');if(!junctions.has(k))junctions.set(k,[]);junctions.get(k).push({point:q,width,id:road.id,paved,unpaved,offset});}
+  for(const [q,adjacent] of [[p[0],p[1]],[p.at(-1),p.at(-2)]]){const k=q.map(v=>v.toFixed(2)).join(',');if(!junctions.has(k))junctions.set(k,[]);junctions.get(k).push({point:q,adjacent,width,id:road.id,paved,unpaved,offset});}
   for(let i=0;i<p.length-1;i++){
    const a=p[i],b=p[i+1];
    if(Math.min(a[0],b[0])>extent||Math.max(a[0],b[0])< -extent||Math.min(a[1],b[1])>extent||Math.max(a[1],b[1])< -extent)continue;
@@ -656,6 +657,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  }
  // Join OSM ways sharing an endpoint without inventing a long new connection.
  for(const group of junctions.values())if(group.length>1){
+  roadCandidates.push(...taperEdges(group));
   const source=group.find(r=>r.paved)||group[0],radius=Math.min(...group.map(r=>r.width))/2,center=source.point;
   for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;roadCandidates.push({...source,triangle:[center,[center[0]+Math.cos(a)*radius,center[1]+Math.sin(a)*radius],[center[0]+Math.cos(b)*radius,center[1]+Math.sin(b)*radius]]});}
  }

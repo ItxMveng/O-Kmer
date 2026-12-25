@@ -400,3 +400,16 @@ Vues Esri World Imagery consultées le long des parcours, regroupées par zone g
 Les noms des enseignes sont issus des points de commerce [OpenStreetMap](https://www.openstreetmap.org/copyright) situés dans les bâtiments relevés. Le jeu sélectionne jusqu’à trois commerces proches de la façade. La position exacte de chaque porte, les couleurs et les panneaux sont reconstitués. Les étals ajoutés pour le décor portent des indications génériques. La [vue de Kennedy](https://tdkuich.mondoblog.org/files/2014/10/Avenue-kennedy-yde.jpg) et la [devanture de Melen EMIA](https://www.peoplefinance.cm/media/agence/media/f990f80e-1e0c-465b-9007-1dc78187502a.jpg) servent de références visuelles. Les relevés ne garantissent pas que les établissements soient toujours en activité.
 
 Vues à hauteur de rue dans le jeu · [Carrefour EMIA](https://o-kmer.vercel.app/?sector=reunification&vue=rue-emia) · [Librairie](https://o-kmer.vercel.app/?sector=reunification&vue=rue-librairie) · [Informatique](https://o-kmer.vercel.app/?sector=pont-gare&vue=rue-informatique) · [Pièces automobiles](https://o-kmer.vercel.app/?sector=ze-mendouga&vue=rue-pieces)
+
+## Rues secondaires de proximité
+
+Les tracés proviennent des extraits OpenStreetMap déjà présents dans les secteurs. Des vues [Esri World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) au niveau 17 ont servi à distinguer les îlots serrés, emprises végétales et grandes toitures. La date de prise de vue est inconnue. Les liens photographiques donnent un contexte de quartier, sans garantie sur les deux faces de chaque rue. Les décors ajoutés sont des estimations. Les images ne sont pas redistribuées.
+
+| Rue et voie OSM | Vue de travail | Tuiles colonne / ligne | Contexte |
+|---|---|---|---|
+| Rue 3.386 · 205344096 | reunification / rue-3386 | 69724 / 64128–29 et 69723 / 64129 | Début dense, puis allée et parcelles végétalisées. [Melen, ONU-Habitat](https://unhabitat.org/news/16-jul-2019/how-one-man-from-the-slums-of-yaounde-turned-waste-into-a-business) |
+| Rue 4.104 · 198744768 | ze-mendouga / rue-4104 | 69734 / 64128–29 et 69735 / 64128 | Petites toitures, étals et commerces. Façades estimées. |
+| Rue du Mfoundi · 199028528 | pont-gare / rue-mfoundi | 69731 / 64127–28 et 69732 / 64126 | Végétation puis zone de vente, [marché en 2025](https://actucameroun.com/2025/07/23/yaounde-fermeture-momentanee-du-marche-du-mfoundi/). Le tracé atteint la limite de l’extrait. |
+| Avenue de France · 229912561 | atemengue / rue-france | 69727 / 64132 | Préservation des grands retraits et des arbres. [Entrée de l’université](https://commons.wikimedia.org/wiki/File:Entr%C3%A9e_universit%C3%A9_de_Yaound%C3%A9_1.jpg) |
+
+Les vues de travail utilisent les paramètres sector et vue. Ces rues enrichissent les quartiers existants sans provoquer de bascule de secteur supplémentaire.

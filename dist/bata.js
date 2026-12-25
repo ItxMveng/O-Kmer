@@ -391,6 +391,16 @@ export function bataFacade(building,front,{rect,panel,materials:m,angle,out,len,
    const key=kind+':'+(kind==='general'?variant:variant%2);
    const stock=front.stock[key]??=shelves(variant,kind);
    const tone=[front.iron,front.rust,front.jade,accent][variant];
+   if(front.frontage?.cross&&front.setback>3.2&&top>2.32&&i!==door&&variant!==2){
+    const cloth=variant===1?front.jade:front.rust;
+    for(let k=0;k<7;k++){
+     const mid=u+((k+.5)/7-.5)*(w-.16);
+     const mat=k%2?front.plaster:cloth;
+     box(mid,top-.12,(w-.16)/7,.045,.58,.94,mat);
+     box(mid,top-.20,(w-.16)/7,.14+(k%2)*.025,1.04,.032,mat);
+    }
+    for(const s of [-1,1])box(u+s*(w/2-.16),top-.16,.045,.052,.56,.94,m.frame);
+   }
    pane(u,top*.49,w-.08,top-.05,.045,m.window);
    pane(u,top*.5,w-.32,top-.25,.07,stock);
    for(const k of [-1,1]){

@@ -2038,6 +2038,7 @@ function updateDriving(actions,dt){
 
 let last=0,frames=0,elapsed=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false,continuousPlayerFrame=false;
 const walkingBlocked=(x,z)=>world.blocked(x,z)||streetLife?.blocked(x,z)||residents?.blocked(x,z);
+let lastDialogFrame=-Infinity;
 function frame(ms){
  requestAnimationFrame(frame);
  const raw=last?(ms-last)/1000:0,dt=Math.min(raw||.016,.05);last=ms;
@@ -2086,6 +2087,14 @@ function frame(ms){
   camera.position.set(position.x,gy+2.4,position.z);camera.rotation.set(-.03,yaw+.12,0,'YXZ');
  }
  previousPadB=b;
+ // The phone is animated in the DOM. Keep input responsive without paying
+ // for a full city render on every refresh behind the blurred conversation.
+ if(playing&&overlay==='dialogPanel'&&!photoActive()){
+  autoQuality.discard();
+  frames=elapsed=0;
+  if(ms-lastDialogFrame<100)return;
+  lastDialogFrame=ms;
+ }else lastDialogFrame=-Infinity;
 
  if(playing&&!overlay&&!document.hidden&&!interior&&!photoActive())tickSector(ms);
  if(playing&&!overlay&&!document.hidden){lifeTick+=dt;if(lifeTick>=1){advanceLife(state.life,lifeTick*1.1);lifeTick=0;syncLifeTime();updateLifeHud();}}
@@ -2171,8 +2180,9 @@ function frame(ms){
   try{renderer.render(scene,camera);}finally{lods?.restore();}
  }
  const renderInfo=renderer.info.render;
- $('scene')?.setAttribute('data-draw-calls',String(renderInfo.calls));
- $('scene')?.setAttribute('data-triangles',String(renderInfo.triangles));
+ const canvas=$('scene');
+ if(canvas.dataset.drawCalls!==String(renderInfo.calls))canvas.dataset.drawCalls=String(renderInfo.calls);
+ if(canvas.dataset.triangles!==String(renderInfo.triangles))canvas.dataset.triangles=String(renderInfo.triangles);
 }
 
 function applyDaylight(){

@@ -1,11 +1,12 @@
 import {planInfill} from './infill-layout.js';
+import {sideStreets} from './local-streets.js';
 import {paths} from './link-paths.js';
 import {progressOn} from './sector-stream.js';
 
 export function crossroads(origin){
  const scale=111320*Math.cos(origin[1]*Math.PI/180);
  const links=[],bins=new Map(),cell=x=>Math.floor(x/32);
- for(const path of paths){
+ for(const path of [...paths,...sideStreets]){
   let length=0;
   const points=path.points.map(([u,v],i)=>{
    if(i)length+=Math.hypot(u-path.points[i-1][0],v-path.points[i-1][1]);
@@ -40,8 +41,8 @@ export function crossroads(origin){
    const style=link.style,garage=style==='pièces'&&at>80;
    const books=style==='librairies',phones=style==='centre'||style==='gare'&&f>.69;
    const park=style==='jardins'&&f>.25||style==='campus'||style==='gare'&&f>.32&&f<.53;
-   const green=park||link.style==='vallée'&&f>.22&&f<.78||link.style==='allée'&&f>.32;
-   const market=!green&&(garage||books||phones||link.style==='marché'||link.style==='étals'||f<.2||f>.78);
+   const green=park||link.id==='mfoundi'&&f<.18||link.style==='vallée'&&f>.22&&f<.78||link.style==='allée'&&f>.32;
+   const market=!green&&(link.id==='3386'&&f<.32||garage||books||phones||link.style==='marché'||link.style==='étals'||f<.2||f>.78);
    // The north side of the final Melen stretch is closely built. Keep
    // the setbacks of the larger plots to the south of the street.
    const gardenSide=books&&f>.53&&Math.abs(ax)>Math.abs(az)?Math.sign(ax):0;
@@ -59,6 +60,7 @@ export function crossroads(origin){
 export function linkTransition(links,id,p,departures=[]){
  let best;
  for(const link of links){
+  if(link.local)continue;
   const {m,distance}=progressOn(link,p);
   if(distance>12||m<15||m>link.length-15||best&&distance>=best.distance)continue;
   best={link,m,distance};
