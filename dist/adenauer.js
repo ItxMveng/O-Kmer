@@ -332,6 +332,22 @@ function extendAvenue(plan,world,areas,origin,safe,free,occupied){
  }
 }
 
+// A single irregular crown shared by all hedge plants. Keep shared edge
+// positions coherent and shade the lower leaves darker than the new growth.
+function hedgeCrown(){
+ const geo=new T.IcosahedronGeometry(1,2),p=geo.attributes.position,colors=[];
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  const noise=Math.sin(23*x+37*y-19*z)*Math.cos(11*x-16*y+28*z);
+  const r=.97+.18*noise;
+  p.setXYZ(i,x*r,y*r,z*r);
+  const value=.55+.27*y+.21*noise;
+  colors.push(.83*value,value,.72*value);
+ }
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geo.computeVertexNormals();
+ return geo;
+}
 function addSquares(scene,world,plan,solids,box){
  const shrubs=[],pots=[];
  const green=['#59692c','#849039','#657e36','#9ca441'];
@@ -367,8 +383,12 @@ function addSquares(scene,world,plan,solids,box){
  for(const {p:[x,z],a,i} of plan.beds){
   for(let j=-2;j<=2;j++){
    const u=x-.47*j*Math.sin(a),v=z+.47*j*Math.cos(a);
-   shrubs.push([u,world.groundY(u,v)+.31,v,.52,.36+.05*Math.sin(i+j),.52,green[(i+j+4)%4]]);
-   if(i%3===0)shrubs.push([u,world.groundY(u,v)+.64,v,.14,.12,.16,j%2?'#dc8555':'#b84048']);
+   const size=.47+.08*Math.sin(17*i+5*j);
+   shrubs.push([u,world.groundY(u,v)+.22,v,size,.39+.1*Math.sin(i+j),size,green[(i+j+4)%4]]);
+   if(i%3===0)for(let k=0;k<4;k++){
+    const t=j*6.7+k*1.65;
+    shrubs.push([u+.23*Math.cos(t),world.groundY(u,v)+.51+.08*Math.sin(t),v+.23*Math.sin(t),.075,.066,.08,j%2?'#ff8b67':'#e34751']);
+   }
   }
  }
  for(const {x,z,ring} of plan.islands){
@@ -402,9 +422,9 @@ function addSquares(scene,world,plan,solids,box){
   }
   pointSolid(x,z,.1);
  }
- for(const [items,geometry] of [[shrubs,()=>new T.IcosahedronGeometry(1,1)],[pots,()=>new T.CylinderGeometry(1,1,1,32)]]){
+ for(const [items,geometry] of [[shrubs,hedgeCrown],[pots,()=>new T.CylinderGeometry(1,1,1,32)]]){
   if(!items.length)continue;
-  const batch=new T.InstancedMesh(geometry(),new T.MeshStandardMaterial({roughness:.91}),items.length);
+  const batch=new T.InstancedMesh(geometry(),new T.MeshStandardMaterial({roughness:.91,vertexColors:items===shrubs}),items.length);
   const o=new T.Object3D();
   items.forEach(([x,y,z,w,h,d,color],i)=>{
    o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.y=i*2.39;o.updateMatrix();

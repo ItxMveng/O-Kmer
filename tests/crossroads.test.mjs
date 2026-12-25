@@ -13,7 +13,7 @@ if(nodeModule.registerHooks){
   return next(specifier,context);
  }});
 }else nodeModule.register('./three-vendor-loader.mjs',import.meta.url);
-const {bataFronts,frontageShops}=await import('../dist/bata.js');
+const {bataFronts,frontageShops,displayKind}=await import('../dist/bata.js');
 const {avenueLayout}=await import('../dist/adenauer.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
@@ -182,5 +182,7 @@ for(const [id,view,osm,title] of [
  const shot=linkView(id,'rue-'+view,origin);
  assert.ok(world.roadSurfaceAt(shot.x,shot.z));
  const front=bataFronts(world.roadSegments,origin,data.places)(data.buildings.find(b=>b.id===osm));
- assert.ok(front.panels.some(t=>t.name===title));
+ const tenant=front.panels.find(t=>t.name===title);
+ assert.ok(tenant);
+ assert.equal(displayKind(tenant),({emia:'general',informatique:'tech',pieces:'motor',librairie:'books'})[view]);
 });

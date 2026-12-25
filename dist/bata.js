@@ -58,7 +58,16 @@ const shops=new Map([
 // Baked sky, opposite roof line and interior blinds. No extra render pass on mobile.
 // Shared, shadowed shelves for open-front shops. Stock varies between
 // bays without introducing a texture or a draw call for every packet.
-function shelves(seed){
+export function displayKind(tenant){
+ if(!tenant)return 'general';
+ const {trade,name}=tenant;
+ if(['computer','electronics','mobile_phone'].includes(trade)||/informatique|cyber/i.test(name))return 'tech';
+ if(['car_parts','car_repair','tyres'].includes(trade)||/auto(mobile)?\b/i.test(name))return 'motor';
+ if(['stationery','books'].includes(trade)||/bookshop|librairie/i.test(name))return 'books';
+ if(['clothes','fashion','boutique','tailor'].includes(trade)||/fashion/i.test(name))return 'clothes';
+ return 'general';
+}
+function shelves(seed,kind){
  if(typeof document==='undefined')return new T.MeshStandardMaterial({color:'#4c352a'});
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=384;
  const ctx=canvas.getContext('2d');
@@ -67,7 +76,59 @@ function shelves(seed){
  const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
  const palette=['#975337','#d69424','#9c3025','#336a51','#c2ad79','#476f87','#b25a2e'];
  rect(0,0,512,384,'#271e19');
- for(let rack=0;rack<3;rack++){
+ if(kind!=='general'){
+  const disc=(x,y,r,color)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
+  rect(0,0,512,384,'#20272b');
+  for(let row=0;row<3;row++){
+   const y=128+row*98;
+   rect(8,y,496,6,'#adaca1');rect(8,y+6,496,6,'#080d10');
+   if(kind==='tech'){
+    for(let i=0;i<4;i++){
+     const x=18+120*i;
+     if((row+i+seed)%3===0){
+      for(let j=0;j<3;j++){
+       const u=x+j*36;
+       rect(u,y-54,31,54,'#dedace');rect(u+4,y-51,23,45,'#0c1012');
+       rect(u+6,y-49,19,39,palette[(seed+j+i)%7]);disc(u+15,y-43,3,'#212122');
+      }
+     }else{
+      rect(x+10,y-73,92,59,'#11161b');
+      const screen=ctx.createLinearGradient(x,y-70,x+85,y-15);
+      screen.addColorStop(0,'#2eaac6');screen.addColorStop(.54,'#4e60a9');screen.addColorStop(1,'#da7882');
+      rect(x+14,y-69,84,51,screen);rect(x+13,y-22,86,4,'#e1e9ed88');
+      rect(x+49,y-14,12,10,'#b1b8bb');rect(x+27,y-5,58,5,'#c7cacf');
+     }
+    }
+   }else if(kind==='motor'){
+    for(let j=0;j<5;j++){
+     const x=57+j*98;
+     if((j+seed+row)%3===1){
+      rect(x-36,y-52,72,52,'#46525c');rect(x-38,y-57,76,10,'#181b20');
+      rect(x-30,y-61,10,5,'#b9412c');rect(x+20,y-61,10,5,'#9b9891');
+      rect(x-30,y-39,60,24,'#dfba52');rect(x-22,y-33,44,5,'#33242a');
+     }else{
+      disc(x,y-39,39,'#0b0d0e');disc(x,y-39,29,'#474949');
+      disc(x,y-39,26,'#c2c6c3');disc(x,y-39,21,'#30363a');
+      ctx.save();ctx.translate(x,y-39);
+      for(let k=0;k<6;k++){ctx.rotate(Math.PI/3);rect(-3,-22,6,22,'#acb8bb');}
+      ctx.restore();disc(x,y-39,7,'#e4e6df');disc(x,y-39,4,'#202328');
+     }
+    }
+   }else if(kind==='books'){
+    for(let x=14;x<480;){
+     const w=9+rand()*12,h=48+rand()*31;
+     rect(x,y-h,w,h,palette[Math.floor(rand()*7)]);
+     rect(x+1,y-h+5,w-2,3,'#f3e5b7');rect(x+2,y-13,w-4,9,'#ebdbb3');x+=w+2;
+    }
+   }else{
+    for(let i=0;i<6;i++)for(let j=0;j<3+i%3;j++){
+     const x=20+i*80+rand()*4;
+     rect(x,y-14*(j+1),69,13,palette[(seed+i+j)%7]);rect(x,y-14*(j+1),69,2,'#d7cdb5');
+    }
+   }
+  }
+  rect(18,45,476,4,'#fff3d4');
+ }else for(let rack=0;rack<3;rack++){
   const left=12+rack*166;
   rect(left,18,5,346,'#795338');
   for(let row=0;row<5;row++){
@@ -192,7 +253,7 @@ export function bataFronts(roads,origin,places=[]){
    }
  }
  const shopsAt=frontageShops(legs.some(r=>r.frontage?.cross)?places:[]);
- const stock=[],paints=new Map(),glass=[glazing(0),glazing(1)];
+ const stock={},paints=new Map(),glass=[glazing(0),glazing(1)];
  function paint(color,title,small=false){
   const key=title||color;
   if(paints.has(key))return paints.get(key);
@@ -311,7 +372,10 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
   }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne||(front.frontage?.nw||front.frontage?.se||front.frontage?.so||front.frontage?.cross)&&front.frontage.market)&&!home&&!front.pharmacy&&
            (seed+i)%4!==0&&(front.market||seed%3===0)){
    const variant=(seed+i)%4;
-   const stock=front.stock[variant]??=shelves(variant);
+   const tenants=front.panels||[];
+   const kind=displayKind(tenants[Math.floor(u*tenants.length/len)]);
+   const key=kind+':'+(kind==='general'?variant:variant%2);
+   const stock=front.stock[key]??=shelves(variant,kind);
    const tone=[front.iron,front.rust,front.jade,accent][variant];
    pane(u,top*.49,w-.08,top-.05,.045,m.window);
    pane(u,top*.5,w-.32,top-.25,.07,stock);
