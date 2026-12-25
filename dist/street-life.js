@@ -25,6 +25,19 @@ export function commerceFootprintClear(x,z,excluded){
 }
 
 // Reconstitution scénique générique, sans enseignes commerciales réelles.
+// A pole can stand off the tarmac and still hide a whole place name.
+export function obscuresRoadSign(signs,x,z){
+ return signs?.some(({p,angle})=>{
+  const dx=x-p[0],dz=z-p[1];
+  if(Math.abs(dx)>21||Math.abs(dz)>21)return false;
+  const u=Math.sin(angle),v=Math.cos(angle),ahead=dx*u+dz*v;
+  if(ahead<-.6||ahead>18)return false;
+  const lateral=dx*v-dz*u;
+  // The driver approaches from the left of the post on the right verge.
+  return lateral<2.1&&lateral> -2.1-.2*Math.max(0,ahead);
+ })??false;
+}
+
 export async function addStreetLife(scene,world,materials,clearZones=[],mappedPlaces=[],{poleDistances,wireProfile,commercialAxis=false,detailAssets=null,genericCommerce=true,excludeCommerce=()=>false}={}){
  const sites=[],chunks=new Map(),obstacles=[],obstacleGrid=new Map(),gridSize=80,signCache=new Map();
  const templates=(genericCommerce?await (detailAssets??loadStreetDetails()):[]).map((asset,i)=>{
@@ -252,6 +265,7 @@ export async function addStreetLife(scene,world,materials,clearZones=[],mappedPl
      for(const along of poleDistances?.(r.id,x0,z0,side,d,len)??[d]){
       const x=r.a[0]+dx*along/len+nx*offset,z=r.a[1]+dz*along/len+nz*offset;
       if(Math.abs(x)>635||Math.abs(z)>635||world.blocked(x,z,.55)||!roadClear(x,z,.95)||[1.2,2.4,3.6,4.8].some(d=>world.roadSurfaceAt(x+nx*side*d,z+nz*side*d))||[...electricNodes,...run].some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;
+      if(obscuresRoadSign(world.roadSigns,x,z))continue;
       if(along!==d&&clearZones.some(p=>Math.hypot(x-p.x,z-p.z)<2.5))continue;
       const root=rootAt(x,z,Math.atan2(-nz,nx));
       const profile=wireProfile?.(r.id,x,z,side)??null;

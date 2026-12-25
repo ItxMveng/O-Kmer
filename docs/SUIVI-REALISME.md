@@ -42,3 +42,8 @@ Point de départ c0cf22c. Les trois traversées Mvog-Ada – Warda, Mvog-Ada –
 - Maison du mode de vie, avec et sans aménagement. Assises, coussins, textiles, bassine et fruits en volume. Accès aux interactions et à la sortie vérifié. Les intérieurs spécifiques aux missions restent à reprendre.
 - Le décor derrière la conversation est limité à dix rendus par seconde. La lecture des commandes et l’animation du téléphone restent indépendantes de cette limite. Prochaine priorité, mesures en déplacement sur appareils physiques et comparaison visuelle de chaque façade.
 - 579 tests automatiques réussis, dont quatre contrôles des voies locales et un contrôle des raccords.
+
+### Relecture visuelle des quatre rues
+
+Les quatre points de vue ont été ouverts dans le jeu en ligne. Rue du Mfoundi, un poteau cachait le panneau. Le support dépassait sur le texte dans les autres vues. Le placement électrique exclut maintenant le champ de lecture en approche et le tube s’arrête au bord inférieur. Test sur quatre orientations. Restent visibles des arbres clairsemés, des motifs de sol répétitifs et des façades simplifiées, particulièrement rue 3.386. La fidélité de chaque commerce doit encore être confirmée sur place ou par photos géolocalisées.
+Suite complète après correction des panneaux, 580 tests réussis.

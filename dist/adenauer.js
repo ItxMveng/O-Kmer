@@ -413,7 +413,7 @@ function addSquares(scene,world,plan,solids,box){
  }
  for(const {p:[x,z],angle,label,link} of plan.signs){
   const y=world.groundY(x,z);
-  pots.push([x,y+1.78,z,.069,3.56,.069,'#666e70']);
+  pots.push([x,y+1.45,z,.069,2.9,.069,'#666e70']);
   box(x,y+3.39,z,3.48,1.02,.105,angle,'#e1dfce');
   const mat=lettering(label+'  ↑','#faf6dd',link?'#16754c':'#215989',link);
   if(mat){
@@ -678,6 +678,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  const bays=plan.parking.filter(p=>!world.blocked(p.x,p.z,2.45));
  // Sample the complete sequence so both one-way streets receive parked vehicles.
  world.avenueParking=bays.length<=20?bays:Array.from({length:20},(_,i)=>bays[Math.floor((i+.5)*bays.length/20)]);
+ world.roadSigns=plan.signs;
  world.shopAccess=plan.shopAccess;
  world.avenueWalks=plan.walks;
  return plan;
