@@ -2,7 +2,7 @@ import * as T from 'three';
 import {addPalms} from './poste-residence-court.js';
 
 // Footprints are mapped. Heights, repeating bays and finishes are estimates.
-export const landmarkHeight=id=>({'37757299':18,'192866062':8.4})[id];
+export const landmarkHeight=id=>({'37757299':18,'192866062':8.4,'207197253':7.6,'971965944':8.8})[id];
 
 function fascia(text){
  if(typeof document==='undefined')return null;
@@ -16,7 +16,8 @@ function fascia(text){
  return new T.MeshStandardMaterial({map,roughness:.8,side:T.DoubleSide});
 }
 
-export function buildLandmark(b,{add,wall,rect,flatPlane}){
+export function buildLandmark(b,{add,wall,rect,flatPlane,registerSolid}){
+ if(b.id==='207197253'||b.id==='971965944')return southwestLandmark(b,add,wall,rect,flatPlane,registerSolid);
  const market=String(b.id)==='192866062',p=b.points,h=b.h;
  const mat=(color,roughness=.85)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
  const stone=mat(market?'#dd9572':'#dec7a6'),trim=mat('#f3e7d0'),frame=mat('#635b55');
@@ -166,4 +167,84 @@ export function boulevardPalms(scene,world,roads){
   world.blocked=(x,z,r=.35)=>before(x,z,r)||palms.some(p=>Math.hypot(x-p.x,z-p.z)<r+.15);
  }
  return palms;
+}
+
+// The north-facing porch and rounded shop entrance are part of the surveyed
+// polygons. Use their local axes so adjoining sectors draw the same facade.
+function southwestLandmark(b,add,wall,rect,flatPlane,registerSolid){
+ const palace=b.id==='207197253',p=b.points,h=b.h;
+ const paint=color=>new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.82});
+ const plaster=paint(palace?'#eddfc9':'#efaa27'),trim=paint(palace?'#fff5dc':'#c72f24');
+ const roof=paint(palace?'#41644c':'#a52629'),shadow=paint('#443431'),glass=paint('#354957'),steel=paint('#c2c7c0');
+ const [x,z]=p[0],[u,v]=p[palace?3:8],len=Math.hypot(u-x,v-z);
+ const c=(u-x)/len,s=(v-z)/len,angle=-Math.atan2(s,c);
+ const at=(a,d)=>[x+(a+len/2)*c+s*d,z+(a+len/2)*s-c*d];
+ function part(a,d,y,w,depth,height,m){
+  const [px,pz]=at(a,d);rect(w,height,depth,px,b.baseY+y,pz,m,angle);
+ }
+ const cap=new T.ShapeGeometry(new T.Shape(p.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+ cap.rotateX(-Math.PI/2);cap.translate(0,b.baseY+h,0);add(cap,roof,x,z);
+ for(let i=1;i<p.length;i++){
+  const a=p[i-1],q=p[i],dx=q[0]-a[0],dz=q[1]-a[1],l=Math.hypot(dx,dz);
+  wall(a,q,b.baseY,h,plaster);
+  const midX=(a[0]+q[0])/2,midZ=(a[1]+q[1])/2,yaw=-Math.atan2(dz,dx);
+  rect(l+.18,.29,1.04,midX,b.baseY+h,midZ,roof,yaw);
+  if(l<11)continue;
+  const n=Math.floor(l/3.6);
+  for(let k=0;k<n;k++)for(const y of [1.85,5.55]){
+   const t=(k+.5)/n;
+   rect(1.46,1.84,.16,a[0]+dx*t,b.baseY+y,a[1]+dz*t,glass,yaw);
+   rect(.065,1.88,.21,a[0]+dx*t,b.baseY+y,a[1]+dz*t,steel,yaw);
+  }
+ }
+ if(palace){
+  const points=[at(-10.9,2.85),at(10.9,2.85),at(10.9,4.52),at(-10.9,4.52),at(-10.9,2.85)];
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+  registerSolid({points,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+  // Hipped roof with a narrow ridge and two symmetric outside staircases.
+  const positions=[],vertex=(a,d,y)=>{const [px,pz]=at(a,d);return [px,b.baseY+y,pz];};
+  const A=vertex(-14.9,1,h),B=vertex(14.9,1,h),C=vertex(14.9,-16.5,h),D=vertex(-14.9,-16.5,h);
+  const L=vertex(-7,-7.75,h+3),R=vertex(7,-7.75,h+3);
+  for(const face of [[A,B,R],[R,L,A],[B,C,R],[C,D,L],[L,R,C],[D,A,L]])positions.push(...face.flat());
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(new Array(36).fill(0),2));g.computeVertexNormals();add(g,roof,x,z);
+  part(0,3.38,5.15,3.2,.12,3,shadow);
+  part(0,3.75,7.53,7.9,2.4,.28,roof);
+  part(0,3.82,3.56,6.6,1.5,.28,plaster);
+  for(const side of [-1,1]){
+   for(let j=0;j<3;j++)for(const y of [.22,3.96]){
+    const a=side*(5.2+3.26*j),r=1.27,arch=new T.Shape();
+    arch.moveTo(-r,0);arch.lineTo(-r,1.48);arch.absarc(0,1.48,r,Math.PI,0,true);arch.lineTo(r,0);arch.closePath();
+    const [px,pz]=at(a,.065),opening=new T.ShapeGeometry(arch);
+    opening.rotateY(angle);opening.translate(px,b.baseY+y,pz);add(opening,shadow,px,pz);
+    for(let k=-4;k<=4;k++)part(a+k*.245,.13,y+.67,.047,.05,1.34,trim);
+    part(a,.14,y+1.31,2.58,.12,.1,trim);
+   }
+   for(let i=0;i<20;i++){
+    const a=side*(3.46+i*.38),top=(20-i)*.185;
+    part(a,3.68,top/2,.39,1.65,top,plaster);
+    part(a,4.46,top+.46,.092,.1,.92,trim);
+    part(a,4.46,top+.92,.41,.15,.13,trim);
+   }
+  }
+ }else{
+  for(const side of [-1,1]){
+   for(let i=0;i<4;i++){
+    const a=side*(5.15+i*2.7);
+    part(a,.15,2.1,2.61,.24,3.45,glass);
+    part(a,.29,2.08,.065,.09,3.48,steel);
+    part(a,.14,6,2.4,.19,2.8,glass);
+   }
+   for(const a of [4.1,13.55])part(side*a,1.1,4.25,.5,.5,8.5,trim);
+  }
+  part(0,3.65,2.1,5.35,.2,3.8,glass);
+  for(let j=-2;j<=2;j++)part(j*1.04,3.79,2.08,.08,.08,3.78,steel);
+  part(0,1.22,4.12,len,2.72,.38,trim);
+  part(0,3.66,4.13,8.6,2.66,.47,trim);
+  part(0,3.65,7,8,.35,1.65,plaster);
+  const sign=fascia('DÔVV MENDONG'),[px,pz]=at(0,3.87);
+  if(sign)flatPlane(7.6,1.03,px,b.baseY+7,pz,angle+Math.PI,sign);
+ }
+ b.visualStatus=palace?'efoulan-palace':'mendong-shop';
 }

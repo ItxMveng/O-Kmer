@@ -1,4 +1,5 @@
 import {localStreets} from './okolo.js';
+import {southwestSigns} from './southwest.js';
 import {southeastSigns} from './southeast.js';
 import {northwestSigns} from './northwest.js';
 import {northeastSigns} from './northeast.js';
@@ -160,7 +161,7 @@ export function bataFronts(roads,origin){
   paints.set(key,m);return m;
  }
  return b=>{
-  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id)||northeastSigns.get(id)||northwestSigns.get(id)||southeastSigns.get(id),p=b.points;
+  const id=String(b.id),shop=shops.get(id)||southSigns.get(id)||eastSigns.get(id)||westSign(id)||northeastSigns.get(id)||northwestSigns.get(id)||southeastSigns.get(id)||southwestSigns.get(id),p=b.points;
   if(b.tags.building==='roof'||b.tags.building==='hangar')return null;
   let best=Infinity,face=-1,setback=0,residential=false,frontage=null;
   for(let i=0;i<p.length-1;i++){
@@ -247,7 +248,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
    for(let j=1;j<12;j++)box(u,j*.19,w-.2,.026,.13,.04,m.frame);
    for(let j=0;j<4;j++)pane(u,2.22+j*.07,w*.6,.034,.15,m.window);
    box(u,.15,w,.3,.16,.09,front.rust);
-  }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne||(front.frontage?.nw||front.frontage?.se)&&front.frontage.market)&&!home&&!front.pharmacy&&
+  }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne||(front.frontage?.nw||front.frontage?.se||front.frontage?.so)&&front.frontage.market)&&!home&&!front.pharmacy&&
            (seed+i)%4!==0&&(front.market||seed%3===0)){
    const variant=(seed+i)%4;
    const stock=front.stock[variant]??=shelves(variant);

@@ -9,9 +9,9 @@ const {buildWorld}=await import('../dist/world.js');
 const {boulevardPalms}=await import('../dist/diagonal-landmarks.js');
 const data=id=>JSON.parse(readFileSync('dist/data/sectors/axe-'+id+'/yaounde-world.json'));
 
-for(const [axis,id,h] of [['no','37757299',18],['se','192866062',8.4]]){
- test('Géométrie et collisions du bâtiment '+id+' dans les deux scènes',()=>{
-  for(const stop of ['05','06']){
+for(const [axis,id,h,stops] of [['no','37757299',18],['se','192866062',8.4],['so','207197253',7.6,['05']],['so','971965944',8.8,['11','12']]]){
+ test('Géométrie et collisions du bâtiment '+id+' dans les secteurs concernés',()=>{
+  for(const stop of stops||['05','06']){
    const scene=new T.Group(),b=data(axis+'-'+stop).buildings.find(b=>b.id===id);
    const world=buildWorld(scene,{buildings:[b],roads:[]},{concrete:new T.MeshStandardMaterial()});
    assert.equal(world.buildings[0].h,h);

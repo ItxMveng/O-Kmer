@@ -335,6 +335,34 @@ function addSquares(scene,world,plan,solids,box){
  const shrubs=[],pots=[];
  const green=['#59692c','#849039','#657e36','#9ca441'];
  const pointSolid=(x,z,r)=>solids.push({a:[x,z],b:[x,z],r});
+ if(world.expressIsland){
+  const [x,z]=world.expressIsland,y=world.groundY(x,z);
+  const steel='#636d66';
+  // Keep the crossing footpaths open between the narrow planted beds.
+  for(let i=0;i<8;i++){
+   const a=(i+.5)*Math.PI/4,u=x+6.6*Math.cos(a),v=z+6.6*Math.sin(a),base=world.groundY(u,v);
+   if(world.roadSurfaceAt(u,v))continue;
+   pots.push([u,base+.5,v,.14,1.3,.14,'#745340']);
+   for(let j=0;j<5;j++){
+    const radius=1.04-j*.146;
+    shrubs.push([u,base+1.6+j*1.1,v,radius,1.55,radius,green[(i+j)%3]]);
+   }
+   pointSolid(u,v,.25);
+  }
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const u=x+a*2.7,v=z+b*2.7;
+   pots.push([u,world.groundY(u,v)+3.86,v,.095,8.05,.095,steel]);
+   pointSolid(u,v,.12);
+   for(const h of [7.6,8.85]){
+    box(x,y+h,v,5.65,.105,.1,0,steel);
+    box(u,y+h,z,.1,.105,5.65,0,steel);
+   }
+   for(let j=0;j<5;j++){
+    box(x+a*j*.6,y+8.23,v,.067,1.27,.065,0,steel);
+    box(u,y+8.23,z+b*j*.6,.065,1.27,.067,0,steel);
+   }
+  }
+ }
  for(const {p:[x,z],a,i} of plan.beds){
   for(let j=-2;j<=2;j++){
    const u=x-.47*j*Math.sin(a),v=z+.47*j*Math.cos(a);
@@ -415,7 +443,8 @@ export function avenueLayout(world,areas,origin){
  const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
  const entrance=shopApron(world,plan.paved);
  plan.shopAccess=entrance;
- const safe=(p,r)=>entrance.every(q=>Math.hypot(p[0]-q.x,p[1]-q.z)>r+2.75)&&Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
+ const safe=(p,r)=>(!world.expressIsland||Math.hypot(p[0]-world.expressIsland[0],p[1]-world.expressIsland[1])>9+r)&&
+  entrance.every(q=>Math.hypot(p[0]-q.x,p[1]-q.z)>r+2.75)&&Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
   !world.blocked(...p,r)&&!green.some(a=>insidePolygon(...p,a.points));
  const gateAt=(side,z)=>side<0?(Math.abs(z-50)<7||Math.abs(z+382)<6):Math.abs(z+217)<6;
  const occupied=avenueOccupancy();
