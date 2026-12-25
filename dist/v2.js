@@ -90,6 +90,7 @@ import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './ma
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
 import {bakeLodGeometry,createDistanceLods,registerDistanceLod} from './distance-lod.js';
+import {staticStreets} from './stage-budget.js';
 import {firstDownloads,pixelBudget,frameReport} from './frame-budget.js';
 import {createInstanceFrustum} from './instance-frustum.js';
 import {playableModels,loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
@@ -814,6 +815,7 @@ function applyQuality(){
  qualityFrame=frame;
  const auto=AUTO_QUALITY[frame],preset=frame==='photo'?'medium':frame;
  range=auto?.range??{low:240,medium:420,high:650}[preset];
+ if(!baseline&&frame==='minimum')range=startup.light?165:190;
  const cap=auto?.pixelCap??{low:1,medium:1.25,high:1.8}[preset];
  const ratio=renderPixelRatio(devicePixelRatio,cap,{sharp:sharpImage&&!photoActive()&&frame!=='minimum',touch:coarse});
  const pixels=baseline?(frame==='minimum'?865000:frame==='fluid'?1470000:Infinity):pixelBudget(frame,startup.light);
@@ -1261,7 +1263,7 @@ function preparePlaces(){
   const merinaEnabled=artEnabled&&photoParams.get('merina')!=='avant';
   if(merinaEnabled)materials.merina=merinaMaterials();
   const boulevard=artEnabled||sectorId==="axe-nord-01"||sectorId==="axe-ouest-01"||sectorId==="axe-no-01";
-  world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{cross,soPoints,sePoints,nwPoints,nePoints,westPoints,eastPoints,southPoints:[...axisRoutes,...forks].find(r=>r.axis==='sud')?.points,boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background||startup.light);
+  world=await assemble(buildWorldSteps(scene,{...data,buildings:[...data.buildings,...infill.buildings]},materials,undefined,{cellSize:baseline||photoParams.has('vue')?160:112,cross,soPoints,sePoints,nwPoints,nePoints,westPoints,eastPoints,southPoints:[...axisRoutes,...forks].find(r=>r.axis==='sud')?.points,boulevardMai:boulevard,elevationAt:elevation.groundY,extent:renderExtent,gridSize:renderGridSize,camtelFacadeId:artEnabled?CAMTEL_TOWER:null,posteHorizon:detailEnabled,posteContext:contextEnabled,posteRight:artEnabled&&photoParams.get('batiments')!=='avant',posteMoulin:millEnabled,posteCaaFront:caaEnabled,posteCaaCanopy:caaEnabled&&photoParams.get('auvent-caa')!=='avant',posteCaaFascia:caaEnabled&&photoParams.get('arcades-caa')!=='avant',posteOffice:officeEnabled,posteOfficeRails:officeEnabled&&photoParams.get('rambardes-ptt')!=='avant',posteOfficeSkyline:photoParams.get("silhouette-ptt")!=="avant",posteOfficeEastFixtures:photoParams.get('details-ptt-est')!=='avant',posteOfficeRoofWings:photoParams.get('toits-ptt')!=='avant',posteOfficeWestGallery:photoParams.get('galerie-ptt')!=='avant',posteOfficeDoubleEntry:photoParams.get('entree-ptt')!=='avant',posteOfficeTiledCanopy:photoParams.get('auvent-ptt')!=='avant',posteOfficeApron:officeApronEnabled,posteCamtelApron:camtelApronEnabled,posteCamtelRoof:camtelRoofEnabled,posteCamtelPorch:camtelPorchEnabled,posteMerina:merinaEnabled,posteMerinaStreet:merinaStreet,posteMerinaWrap:photoParams.get('coin-merina')!=='avant',posteResidences:residencesEnabled,posteResidencePortal:photoParams.get('arcades-residences')!=='avant',posteCathedral:artEnabled&&photoParams.get('cathedrale')!=='avant',posteCathedralPorch:artEnabled&&photoParams.get('seuil-cathedrale')!=='avant',posteCathedralTransept:artEnabled&&photoParams.get('transept')!=='avant',posteCathedralWestWall:artEnabled&&photoParams.get('mur-ouest')!=='avant',posteCathedralForecourt:artEnabled&&photoParams.get('parvis-cathedrale')!=='avant',posteCathedralMasonry:artEnabled&&photoParams.get('marches-pierre')!=='avant',posteCathedralWide:artEnabled&&photoParams.get('largeur-escalier')!=='avant',posteCathedralSteps:artEnabled&&photoParams.get('escalier-cathedrale')!=='avant',posteEmergence:emergenceEnabled,posteEmergenceGrounded:emergenceEnabled&&photoParams.get('assise-emergence')!=='avant',posteEmergenceColonnade:emergenceEnabled&&photoParams.get('colonnade-emergence')!=='avant',posteEmergencePodium:emergenceEnabled&&photoParams.get('socle-emergence')!=='avant',posteEmergenceWingFrame:emergenceEnabled&&photoParams.get('aile-emergence')!=='avant',posteEmergenceFrames:emergenceEnabled&&photoParams.get('vitrage-emergence')!=='avant',posteSni:sniEnabled,posteSniDarkGlass:photoParams.get('vitrage-sni')!=='avant',posteSniRefined:photoParams.get('tour-sni')!=='avant',posteFacades:artEnabled&&photoParams.get('facades')!=='avant',landmarks:visualAssets.expansion.filter(e=>e.role==='landmark'&&e.sector===sectorId)}),background||startup.light);
   if(artEnabled&&photoParams.get('sol-ptt')!=='avant')finishPosteStreets(world.roadSegments,materials,groundMaterial);
   if(boulevard)addBoulevard(scene,world);
   if(artEnabled&&photoParams.get('vue')==='boulevard-mai'){
@@ -1737,7 +1739,7 @@ function preparePlaces(){
   $('scene')?.setAttribute('data-traffic',String(residents.traffic.agents.length));
   if(!background&&window.__quartierDebug){window.__quartierDebug.posteTraffic=residents.traffic;window.__quartierDebug.sniWalkers=residents.people.filter(p=>p.sniLocal);}
 
- return {root:scene,instanceFrustum:createInstanceFrustum(scene),distanceLods:createDistanceLods(scene),forks,spawn,position,yaw,paths,sectorId,currentSector,departures,northRoute,world,data,landscapeData,elevation,materials,infill,landscape,streetLife,groundCover,tropicalGroves,soundSites,residents,updateContacts,hubs,props,places,neighborhoods,lifeSites,refDebug,postePilot,posteStands,posteArt,posteDetails,posteContext,shopfronts,defaultSpawnYaw,posteFrame};
+ return {root:scene,streetBounds:baseline?null:staticStreets(T,world.chunks),instanceFrustum:createInstanceFrustum(scene),distanceLods:createDistanceLods(scene),forks,spawn,position,yaw,paths,sectorId,currentSector,departures,northRoute,world,data,landscapeData,elevation,materials,infill,landscape,streetLife,groundCover,tropicalGroves,soundSites,residents,updateContacts,hubs,props,places,neighborhoods,lifeSites,refDebug,postePilot,posteStands,posteArt,posteDetails,posteContext,shopfronts,defaultSpawnYaw,posteFrame};
 }
 let candidateId=null,candidateSince=0;
 let standby=null,buildingId=null,preferredAxis=null,retryAfter=0,lastCheck=0;
@@ -2060,7 +2062,7 @@ function frame(ms){
  const stats=report?.(ms,activePlayerFrame);
  if(stats){
   meter.hidden=false;
-  meter.textContent='Entrée '+firstFrame+' s · '+stats.fps+' i/s · '+qualityFrame+'\nMédiane '+stats.median+' ms · P95 '+stats.p95+' ms · '+stats.stalls+' > 100 ms';
+  meter.textContent='Entrée '+firstFrame+' s · '+stats.fps+' i/s · '+qualityFrame+'\nMédiane '+stats.median+' ms · P95 '+stats.p95+' ms · '+stats.stalls+' > 100 ms'+'\n'+renderer.info.render.calls+' dessins · '+Math.round(renderer.info.render.triangles/1000)+' k triangles';
  }
  const actions=input.sample(!!driving);
  if(document.hidden)return;
@@ -2106,10 +2108,10 @@ function frame(ms){
  previousPadB=b;
  // The phone is animated in the DOM. Keep input responsive without paying
  // for a full city render on every refresh behind the blurred conversation.
- if(playing&&overlay==='dialogPanel'&&!photoActive()){
+ if(playing&&['dialogPanel','pausePanel','sourcesPanel'].includes(overlay)&&!photoActive()){
   autoQuality.discard();
   frames=elapsed=0;
-  if(ms-lastDialogFrame<100)return;
+  if(ms-lastDialogFrame<(overlay==='dialogPanel'?100:200))return;
   lastDialogFrame=ms;
  }else lastDialogFrame=-Infinity;
 
@@ -2184,6 +2186,7 @@ function frame(ms){
   if(refreshShadow)stats.refreshed++;
  }
  document.body.classList.toggle('postePhoto',framing);
+ currentStage?.streetBounds?.(camera,quality==='auto'&&shadowMode==='off'&&!framing&&!interior);
  currentStage?.instanceFrustum.update(camera,quality==='auto'&&shadowMode==='off'&&!framing&&!interior);
  if(framing){
   const v=posteFrame;

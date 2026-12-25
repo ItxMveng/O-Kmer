@@ -54,3 +54,9 @@ Suite complète après correction des panneaux, 580 tests réussis.
 - Les végétaux statiques réutilisent leur découpage lorsque la caméra ne bouge pas. Contrôle du retour des groupes masqués, de la rotation et de la restauration en mode photo. Les modèles lointains sont simplifiés dès le niveau fluide. La définition maximale est recalculée après rotation de l’écran.
 - Diagnostic local sur cinq secondes de jeu actif avec [compteur](https://o-kmer.vercel.app/?perf=1) et [profil léger](https://o-kmer.vercel.app/?perf=1&mobile=leger). Le paramètre perf=temoin désactive les nouveaux plafonds, la simplification anticipée et le préchargement. Le cache de végétation reste commun. L’entrée correspond au délai entre le clic et la soumission de la première image. Les pauses et dialogues sont exclus. Aucune mesure transmise.
 - 584 tests réussis. Vérifier séparément le coût des téléchargements au menu, le temps de rendu réel et la qualité sur écran étroit.
+
+### Sprint 2B · rues hors champ et animation
+
+- Première lecture en ligne après 2A à la Poste, sans déplacement, dans le navigateur de bureau. Format ordinateur, entrée en 17 s, 7,7 i/s et P95 de 134 ms. Format 390 × 844 avec profil léger, entrée en 16,5 s, 9,7 i/s et P95 de 134 ms. Une fenêtre suivante atteint 26,8 i/s avec un P95 de 117 ms. Essais courts et non reproductibles à l’identique, appareil mobile physique non testé.
+- Réduction des cellules de rendu de 160 à 112 m en jeu normal, portée en mode automatique minimal de 190 m ou 165 m en profil léger. Masquage des cellules entièrement hors vue, sans toucher à la carte ni aux bâtiments. Arrêt de la propagation des transformations des squelettes masqués. Ralentissement du décor sous les menus.
+- 586 tests réussis. Vérifications de la réapparition des rues, de la restauration de la pose des personnages et du passage en mode photo. Surveiller les apparitions à l’horizon et les temps de compilation initiaux.

@@ -9,7 +9,8 @@ export function createChunkVisibilityUpdate(chunks,padding){
   const radius=range+padding;
   for(const c of chunks.values()){
    const dx=c.x-x,dz=c.z-z;
-   c.group.visible=Math.abs(dx)<radius&&Math.abs(dz)<radius&&Math.hypot(dx,dz)<radius;
+   c.inRange=Math.abs(dx)<radius&&Math.abs(dz)<radius&&Math.hypot(dx,dz)<radius;
+   c.group.visible=c.inRange&&c.inView!==false;
   }
   return true;
  };

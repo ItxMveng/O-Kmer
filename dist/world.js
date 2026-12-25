@@ -72,7 +72,7 @@ export function buildWorld(...args){
 }
 export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  let batch=0;
- const chunks=new Map(),colliders=new Map(),size=160;
+ const chunks=new Map(),colliders=new Map(),size=options.cellSize??160;
  const groundY=typeof options.elevationAt==='function'?options.elevationAt:()=>0;
  const roadWidths=options.roadWidths||DEFAULT_ROAD_WIDTHS;
  const extent=options.extent||650,gridSize=options.gridSize||25;

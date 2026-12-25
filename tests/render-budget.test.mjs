@@ -61,3 +61,24 @@ test('far Auto reduces vehicle and stall triangles, then restores originals befo
   for(const {mesh,high} of cars)assert.equal(mesh.geometry,high);
  }finally{delete globalThis.document;delete globalThis.Image;delete globalThis.createImageBitmap;delete globalThis.self;}
 });
+
+const {staticStreets,skipHiddenPose}=await import('../dist/stage-budget.js');
+const {createChunkVisibilityUpdate}=await import('../dist/chunk-visibility.js');
+test('Le rayon de chargement reste indépendant du champ de vision',()=>{
+ const camera=new T.PerspectiveCamera(60,1,.1,1000),group=new T.Group();
+ const mesh=new T.Mesh(new T.BoxGeometry(1,2,1));mesh.position.z=-20;group.add(mesh);
+ const chunks=new Map([[0,{group,x:0,z:-20}]]),mask=staticStreets(T,chunks),range=createChunkVisibilityUpdate(chunks,0);
+ range(0,0,100);mask(camera,true);assert.ok(group.visible);
+ camera.rotation.y=Math.PI;mask(camera,true);assert.ok(!group.visible);
+ range(0,1,100);assert.ok(!group.visible);
+ range(0,1,5);mask(camera,false);assert.ok(!group.visible);
+ range(0,1,100);assert.ok(group.visible);
+ mask(camera,true);assert.ok(!group.visible);
+ mask(camera,false);assert.ok(group.visible);
+});
+test('Un passant masqué retrouve sa pose au premier rendu visible',()=>{
+ const g=new T.Group(),joint=new T.Bone();g.add(joint);
+ skipHiddenPose(g);g.visible=false;g.position.x=7;joint.position.x=2;
+ g.updateMatrixWorld(true);assert.equal(joint.matrixWorld.elements[12],0);
+ g.visible=true;g.updateMatrixWorld();assert.equal(joint.matrixWorld.elements[12],9);
+});
