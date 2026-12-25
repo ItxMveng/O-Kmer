@@ -101,7 +101,7 @@ export function linkSigns(plan,world,safe,free,occupied){
   for(const dir of flow?[flow]:[1,-1]){
    const line=dir>0?points:[...points].reverse();
    for(const mark of length>760?[30,length*.54]:[24]){
-    for(let d=mark;d<mark+110;d+=6){
+    placement: for(let d=mark;d<mark+110;d+=6){
      const i=line.findIndex(p=>Math.abs(p[2]-line[0][2])>=d);
      if(i<1)break;
      const [x,z,m]=line[i-1],[u,v,n]=line[i],len=Math.hypot(u-x,v-z);
@@ -111,10 +111,17 @@ export function linkSigns(plan,world,safe,free,occupied){
      if(Math.max(Math.abs(a),Math.abs(b))>620)continue;
      const road=world.roadSurfaceAt(a,b);
      if(!road)continue;
-     const offset=(road.width||8)/2+2.55,p=[a-dz*offset,b+dx*offset];
-     if(!safe(p,.48)||!free(p,3)||![-1.55,1.55].every(k=>safe([p[0]-dz*k,p[1]+dx*k],.16)))continue;
-     plan.signs.push({p,angle:Math.atan2(-dx,-dz),label:dir>0?to:from,link:true});
-     occupied.push(p);break;
+     for(const verge of [2.55,3.35,4.2]){
+      const offset=(road.width||8)/2+verge,p=[a-dz*offset,b+dx*offset];
+      if(!safe(p,.48)||!free(p,3))continue;
+      // Only the mast touches the ground. The panel clears the sidewalk by 2.88 m.
+      if(![-1.74,1.74].every(k=>{
+       const x=p[0]-dz*k,z=p[1]+dx*k;
+       return !world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.16);
+      }))continue;
+      plan.signs.push({p,angle:Math.atan2(-dx,-dz),label:dir>0?to:from,link:true});
+      occupied.push(p);break placement;
+     }
     }
    }
   }

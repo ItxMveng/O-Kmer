@@ -109,6 +109,8 @@ export function southView(id,view){
 export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
  plan.kiosks=[];plan.covers=[];plan.enclosure=[];plan.westStands=[];
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
+ // The rendered road surface retains the way ID but no frontage metadata.
+ const returnWays=new Set(world.roadSegments.filter(r=>r.frontage?.cross==='ouest-no1r').map(r=>r.id));
  for(const road of world.roadSegments){
   if(!road.frontage)continue;
   const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,nw,se,so,cross,south,stadium,produce}}=road;
@@ -129,7 +131,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      let gap=1;
      while(gap<17&&!world.roadSurfaceAt(...left(gap)))gap+=.5;
      const other=world.roadSurfaceAt(...left(gap));
-     if(gap<3||gap>=17||other?.frontage?.cross!=='ouest-no1r')continue;
+     if(gap<3||gap>=17||!other||!returnWays.has(other.id))continue;
      const mid=-width-gap/2,p=at(s,mid);
      if(!free(p,3.8)||![-1.6,0,1.6].every(u=>[-.75,0,.75].every(v=>safe(at(s+u,mid+v),.25))))continue;
      plan.beds.push({p,a:Math.atan2(-dx,dz),i:plan.beds.length});

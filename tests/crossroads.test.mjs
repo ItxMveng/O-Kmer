@@ -39,7 +39,10 @@ function sector(id){
  const extra={buildings:[],parcels:[]},landscape=file('landscape');
  fillLinks(cross,d,roads,landscape,extra);
  const near=index(roads),homes=index([...d.buildings,...extra.buildings]);
- const world={links:cross.links,roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
+ const world={links:cross.links,roadSegments:roads,roadSurfaceAt:(x,z)=>{
+  const r=near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2);
+  return r?{width:r.width,id:r.id}:null;
+ },
   blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
  const plan=avenueLayout(world,landscape.areas,d.origin);
  if(id==='axe-ouest-03'){
