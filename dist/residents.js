@@ -31,6 +31,24 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  for(const t of [...utilityTemplates,...compactTemplates])normalizeContact(t);
  const sizes=new Map([...utilityTemplates,...compactTemplates].map(t=>[t,new T.Box3().setFromObject(t).getSize(new T.Vector3())]));
  const occupied=[];
+ // Rotate the templates independently of the parking pass. Avoid a run
+ // of the same model in one row even when most bays are taxi stands.
+ const lastParked=new Map();
+ function parkingModel(list,taxi,x,z){
+  const key=Math.floor(x/65)+','+Math.floor(z/65)+(list===utilityTemplates?'b':'c');
+  const previous=lastParked.get(key);
+  let index=Math.abs(Math.round(x*13+z*37))%list.length;
+  if(taxi)index=0;
+  if(previous!==undefined){
+   for(let j=0;j<list.length;j++){
+    if(list[index].userData.assetId!==list[previous].userData.assetId||
+       (!list[index].userData.assetId&&index%5!==previous%5))break;
+    index=(index+1)%list.length;
+   }
+  }
+  lastParked.set(key,index);
+  return list[index];
+ }
  const clear=(x,z,r)=>!world.blocked(x,z,r)&&!streetLife?.blocked(x,z,r)&&![spawn,...hubs,...(world.shopAccess||[])].some(p=>Math.hypot(x-p.x,z-p.z)<r+2)&&!occupied.some(p=>Math.hypot(x-p.x,z-p.z)<r+p.r+.8);
  // Several passes cover the road network before adding extra parked vehicles locally.
  const parking=world.boulevardParking||[];
@@ -47,7 +65,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
   if(!clear(x,z,radius)||world.roadSurfaceAt(x,z)||world.surfaceAt?.(x,z)?.sidewalk)continue;
   // Hauteur : surface de route lissée, pas terrain brut
   const groundHeight=world.surfaceY(x,z);
-  const template=isBike?utilityTemplates[(i+pass)%utilityTemplates.length]:compactTemplates[bay?.taxi||marketBays&&routeRoads.includes(r)&&pass===0?0:Math.abs(i+pass)%compactTemplates.length];
+  const template=parkingModel(isBike?utilityTemplates:compactTemplates,!isBike&&(bay?.taxi||marketBays&&routeRoads.includes(r)&&pass===0),x,z);
   const g=template.clone(true);
   g.position.set(x,groundHeight,z);
   const yaw=isBike?Math.atan2(dx,dz)+side*.45:-Math.atan2(dz,dx)+(side<0?Math.PI:0);
@@ -65,7 +83,7 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
   // Conservative support at four contact estimates; avoids penetration across surface changes.
   const lift=Math.max(...[-1,1].flatMap(a=>[-1,1].map(b=>sample(a*hx,b*hz)-groundHeight-a*hx*slopeX-b*hz*slopeZ)));
   if(lift>.16)continue;g.position.y=groundHeight+Math.max(0,lift)+.015;
-  g.userData.radius=radius;scene.add(g);(isBike?motorcycles:cars).push(g);occupied.push({x,z,r:radius});
+  g.userData.radius=radius;g.userData.bike=isBike;scene.add(g);(isBike?motorcycles:cars).push(g);occupied.push({x,z,r:radius});
  }
  // Small cast while broader locally appropriate character assets are still being prepared.
  // Personnages : pivot corrigé au niveau des pieds, hauteur sur surface marchable
@@ -73,7 +91,13 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  function walker(a,b,i,sniLocal=false){
   const outfit=sniLocal&&trafficFocus.sniWardrobe?sniOutfit(i):null;
   const role=outfit?.role??(sniLocal?['woman','man']:['man','woman','child'])[i%(sniLocal?2:3)];
-  const procedural=realPerson((sniLocal?322:13)+i,{role,...outfit},personAsset);
+  const seed=Math.abs(Math.round(a[0]*7+b[1]*13)+17*i);
+  const casual={style:['red','green','grey','cream','blue','violet','ochre'][seed%7]};
+  const procedural=realPerson(sniLocal?322+i:seed,{role,...(outfit||casual)},personAsset);
+  if(!sniLocal){
+   const h=.955+(seed%13)*.007,width=.95+((seed>>4)%11)*.01;
+   procedural.g.scale.set(width,h,width);
+  }
   const model=procedural.g;prepare(model);
   const g=new T.Group();g.add(model);normalizeContact(g);scene.add(g);
   g.position.set(a[0],world.surfaceY(...a),a[1]);
@@ -147,7 +171,7 @@ const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),nx=dz/l
   if(world.streamingBuild&&i%8===0)await nextSlice();
   const x=site.x-Math.sin(site.angle)*1.15,z=site.z-Math.cos(site.angle)*1.15;
   if(world.blocked(x,z,.3)||world.roadSurfaceAt(x,z))continue;
-  const procedural=realPerson(i+200,{role:i%2?'woman':'man',stationary:true},personAsset),g=new T.Group();g.add(procedural.g);normalizeContact(g);g.position.set(x,world.surfaceY(x,z),z);g.rotation.y=site.angle;scene.add(g);people.push({id:'vendor-'+i,name:residentName(i%2?'woman':'man',Math.floor(i/2)),role:i%2?'woman':'man',g,procedural,phase:i*.5,stationary:true,shopType:site.type,mode:'idle'});
+  const procedural=realPerson(i+200,{style:['green','red','cream','blue','grey','violet','ochre'][i%7],role:i%2?'woman':'man',stationary:true},personAsset),g=new T.Group();g.add(procedural.g);normalizeContact(g);g.position.set(x,world.surfaceY(x,z),z);g.rotation.y=site.angle;scene.add(g);people.push({id:'vendor-'+i,name:residentName(i%2?'woman':'man',Math.floor(i/2)),role:i%2?'woman':'man',g,procedural,phase:i*.5,stationary:true,shopType:site.type,mode:'idle'});
  }
  const parked=[...cars,...motorcycles];
  const walkers=people.filter(p=>!p.stationary);
@@ -166,8 +190,8 @@ const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),nx=dz/l
  document.querySelector('#fps')?.setAttribute('data-population',JSON.stringify(scene.userData.population));
  let budgetTime=1,previousView=null;
  return {people,cars,motorcycles,traffic,fauna,
- detachCar(car){for(const list of [cars,parked]){const i=list.indexOf(car);if(i>=0)list.splice(i,1);}car.removeFromParent();},
- attachCar(car){cars.push(car);parked.push(car);scene.add(car);},
+ detachCar(car){for(const list of [car.userData.bike?motorcycles:cars,parked]){const i=list.indexOf(car);if(i>=0)list.splice(i,1);}car.removeFromParent();},
+ attachCar(car){(car.userData.bike?motorcycles:cars).push(car);parked.push(car);scene.add(car);},
  blocked(x,z){return traffic.blocked(x,z)||motorcycles.some(c=>Math.hypot(x-c.position.x,z-c.position.z)<1.05)||cars.some(c=>{const dx=x-c.position.x,dz=z-c.position.z,a=c.rotation.y;return Math.abs(dx*Math.cos(a)-dz*Math.sin(a))<2.35&&Math.abs(dx*Math.sin(a)+dz*Math.cos(a))<1.17;});},update(dt,pos,range,paused,minute=720,view=pos){
  fauna.update(pos,range,dt,paused);traffic.update(dt,pos,range,paused,minute,people.filter(p=>p.g.visible),(p,at)=>{
   let node=-1,dist=5;for(let i=0;i<walkGraph.nodes.length;i++){const n=walkGraph.nodes[i],d=Math.hypot(n[0]-at.x,n[1]-at.z);if(d<dist&&!walkers[i>>1].officeLocal&&!walkers[i>>1].sniLocal&&walkGraph.edges[i].length&&!world.blocked(...n,.35)&&!world.roadSurfaceAt(...n)){node=i;dist=d;}}

@@ -20,7 +20,7 @@ export class InputController {
   }
   // Touch widgets feed normalized axes; pointerup and pointercancel must reset them.
   setTouch(actions) { for(const key of ['interact','pause']) if(actions[key]&&!this.touch[key])this.pending.add(key); Object.assign(this.touch, actions); }
-  sample() {
+  sample(driving=false) {
     const has = (...codes) => codes.some(c => this.keys.has(c));
     const state = { moveX: +has('KeyD') - +has('KeyA'),
       moveY: +has('KeyW','ArrowUp') - +has('KeyS','ArrowDown'), lookX: 0, lookY: 0,
@@ -33,6 +33,10 @@ export class InputController {
       if (!(key in state)) continue;
       if (typeof state[key] === 'boolean') state[key] ||= !!value;
       else if (Number.isFinite(value) && Math.abs(value) > Math.abs(state[key])) state[key] = Math.max(-1,Math.min(1,value));
+    }
+    if(driving){
+      const arrows=Number(has('ArrowRight'))-Number(has('ArrowLeft'));
+      state.steer=arrows||state.moveX;
     }
     const length = Math.hypot(state.moveX,state.moveY);
     if (length > 1) { state.moveX /= length; state.moveY /= length; }

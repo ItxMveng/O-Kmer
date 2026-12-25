@@ -1,0 +1,29 @@
+# Quartier Libre · carnet de production
+
+Commencer chaque reprise par ce fichier et la dernière version de main. Départ par défaut à la Poste centrale. Préserver les parties existantes, les choix et la circulation libre. Travailler une rue dans les deux sens, y compris les arrière-plans. Les vues de contrôle restent hors des menus du joueur.
+
+## Règle de validation
+
+Chaque sprint se termine par une vérification du risque indiqué, des tests ciblés, la suite complète, une publication GitHub et une vérification du site. Distinguer les contrôles automatiques, les essais réellement effectués et les vérifications restant à faire. Toute anomalie visible doit être consignée. Une fonction livrée reste à éprouver sur les appareils non disponibles.
+
+| Sprint | Travail | Point de vigilance | Vérification | Test de sortie |
+|---|---|---|---|---|
+| 1 · conduite | Braquage, marche arrière, moto, commandes tactiles | Collision avec son propre véhicule, chevauchement en sortie | Suivre les roues, la caméra et le passager, changer de secteur | Virage gauche et droit en marche avant et arrière, arrêt, descente, clavier, tactile et manette |
+| 2 · fluidité | Temps par image, rendu adaptatif, piétons et chargement anticipé | À-coups pendant le chargement, appareils modestes | Comparer le même trajet Poste – Kennedy, cache froid puis chaud | Relever médiane et 95e centile des temps d’image sur ordinateur, téléphone et tablette, viser 30 images/s |
+| 3 · accueil | Musique locale originale et choix du personnage | Démarrage sonore soumis au navigateur, double lecture | Premier geste, sourdine, changement d’onglet et départ | Deux pistes, bascule puis arrêt en entrant en ville |
+| 4 · téléphone | Notification, prise en main, groupe, réponse, vocal, appel | Aucun faux envoi extérieur, respecter le volume | Revoir la scène de Junior et tante Flo en nouvelle partie et en reprise | Ranger, rouvrir, répondre, décrocher, vérifier la sauvegarde et les gestes |
+| 5 · diversité | Voitures, taxis, deux-roues, morphologies, vêtements, visages | Répétitions voisines et coût des modèles | Comparer les véhicules successifs et les passants par quartier | Compter les variantes visibles, préserver les textures de peau et les animations. Utiliser des personnages originaux en attendant les références fournies pour les personnalités |
+| 6 · voirie | Poteaux, maisons, clôtures, jonctions de largeurs différentes | Ne pas déplacer arbitrairement un bâtiment relevé ni bloquer une rue | Vérifier le gabarit et les accès de part et d’autre | Échantillonner les raccords et rouler dans les deux sens |
+| 7 · quartiers | Routes secondaires, arbres, façades et commerces | Distinguer photo datée, relevé et décor estimé | Comparer les vues satellite et de rue, conserver les sources | Captures gauche et droite, vérifier portes, vitrines, continuité et transitions |
+| 8 · intérieurs | Mobilier détaillé, matériaux, éclairage, seuils et interactions | Éviter les meubles traversés et les sorties bloquées | Comparer salon, boutique et maison de tante Flo | Entrer, interagir, ressortir, reprendre la mission |
+| 9 · intégration | Histoire complète et jeu libre | Sauvegarde, mémoire, autonomie sur mobile | Parcours long sur les huit axes, changements de quartier, dialogues et audio | Tester une partie neuve et une ancienne sauvegarde, publier les mesures et les écarts |
+
+## Journal
+
+Point de départ c0cf22c. Les trois traversées Mvog-Ada – Warda, Mvog-Ada – Nkolndongo et Olézoa – Melen existent. Voir [références et angles de vue](AXES-DEPUIS-LA-POSTE.md). Les 567 tests initiaux ne mesurent ni la fluidité réelle ni la fidélité photographique.
+
+### Livraison 1 · conduite et charge de rendu
+
+- 572 tests réussis, dont cinq nouveaux contrôles de trajectoire et de commandes. Les flèches pilotent maintenant la direction, le stick tactile peut tourner en maintenant Accélérer et la moto utilise son propre gabarit. Le pilote de moto porte un casque et utilise une silhouette compatible avec la pose assise. Sa tenue ne reprend pas encore tous les avatars.
+- La définition automatique est plafonnée en mode dégradé et les mises à jour extérieures coûteuses sont suspendues en intérieur. Les sélections de modèles et de tenues sont moins répétitives. Les modèles proviennent du catalogue existant.
+- Restent à tester sur appareils physiques la tenue de route en circulation, la reprise entre secteurs et les temps par image. Ne pas conclure sur la fluidité depuis les seuls tests de trajectoire.

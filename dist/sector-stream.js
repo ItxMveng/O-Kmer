@@ -50,7 +50,8 @@ export function available(stage,p,car,yaw){
  if(!clear(p.x,p.z))return false;
  if(!car)return true;
  const sin=Math.sin(yaw),cos=Math.cos(yaw);
- for(const u of [-1.75,0,1.75])for(const v of [-.8,.8]){
+ const axle=car.userData?.bike?.72:1.75,half=car.userData?.bike?.29:.8;
+ for(const u of [-axle,0,axle])for(const v of [-half,half]){
   if(!clear(p.x+sin*u+cos*v,p.z+cos*u-sin*v))return false;
  }
  return true;
