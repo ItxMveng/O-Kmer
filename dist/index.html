@@ -7,6 +7,7 @@
   <title>Quartier Libre · Yaoundé</title>
   <link rel="stylesheet" href="v2.css">
   <link rel="stylesheet" href="start.css">
+  <link rel="stylesheet" href="mobile-life.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -31,11 +32,12 @@
         <span id="balance">2 000 FCFA</span>
         <span id="respect">Respect · 0</span>
       </div>
-      <button id="openingPhone" hidden>Téléphone</button>
+
       <button id="menuButton">Menu</button>
     </div>
   </header>
 
+  <button id="openingPhone" aria-live="polite" hidden>Téléphone</button>
   <aside id="mission" hidden>
     <span class="eyebrow" id="missionType">PRENDRE SES REPÈRES</span>
     <h2 id="missionTitle">La ville est à toi.</h2>
@@ -101,6 +103,10 @@
         <button id="play" class="gold">Entrer en ville <span aria-hidden="true">→</span></button>
         <button id="editAvatar" aria-controls="wardrobe" aria-expanded="false">Personnaliser mon personnage</button>
       </div>
+      <div id="startSound" role="group" aria-label="Musique de l’accueil">
+        <button id="titleMusic" aria-pressed="false">♫ Makossa</button>
+        <button id="nextMusic" aria-label="Morceau suivant">⏭</button>
+      </div>
       <section id="wardrobe" hidden aria-labelledby="outfitTitle">
         <div class="outfitHead"><h2 id="outfitTitle">Ton personnage</h2><button id="outfitDone">Valider ✓</button></div>
         <div class="outfitFields">
@@ -156,7 +162,7 @@
       <label>Volume de l’ambiance
         <input id="soundVolume" type="range" min="0" max="100" value="55" aria-label="Volume de l’ambiance">
       </label>
-      <label>Musique des bars<input id="musicVolume" type="range" min="0" max="100" value="25"></label><p class="fine" id="audioStatus">Ambiance activée · effets synthétisés</p>
+      <label>Musique · accueil et bars<input id="musicVolume" type="range" min="0" max="100" value="25"></label><p class="fine" id="audioStatus">Ambiance activée · effets synthétisés</p>
       <label class="toggleRow">Diagnostic en jeu (FPS, vitesse)
         <input id="diagToggle" type="checkbox" aria-label="Afficher le diagnostic en jeu">
       </label>

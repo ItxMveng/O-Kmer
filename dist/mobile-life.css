@@ -1,0 +1,31 @@
+
+#startSound{position:absolute;z-index:4;right:5%;top:max(4%,env(safe-area-inset-top));display:flex;align-items:center;background:#08282de6;border:1px solid #fff4;border-radius:28px;padding:2px}
+#welcome #startSound button{background:transparent;color:#ffe9b0;border:0;border-radius:24px;padding:8px 11px;font:700 14px system-ui;min-width:0;min-height:38px;margin:0;width:auto}
+#welcome #startSound button:is(:hover,:focus-visible){background:#ffffff24}
+@media(max-width:600px){.cityBrand span{display:none}.cityBrand{max-width:42%;letter-spacing:.07em}}
+#openingPhone:not([hidden]){position:fixed;z-index:14;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;pointer-events:auto;background:#102625f5;border:1px solid #fff3;border-radius:18px;padding:10px 18px;font:600 14px/1.35 system-ui;color:white;text-align:left;box-shadow:0 6px 24px #0004}
+#openingPhone:before{content:'WhatsApp  ·  Les combis';display:block;color:#78edaf;font-size:12px}
+#openingPhone[data-stage=call]:before{content:'Appel entrant'}
+#dialogPanel[data-radio][data-phone]{align-items:center;overflow:hidden;padding:5px;background:#051b224d}
+#dialogPanel[data-radio][data-phone] .panel{position:relative;z-index:1;box-sizing:border-box;width:min(362px,94vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;border:8px solid #101818;border-radius:34px;background:linear-gradient(145deg,#faf5e8,#e6dccb);padding:0 14px 18px;color:#16332d;box-shadow:0 0 0 2px #838786,0 30px 60px #091c22a8}
+#dialogPanel[data-radio][data-phone] .panel:before{content:'●   ●   ●                                  ▰';white-space:pre;letter-spacing:1px;font-size:9px;color:#b5eddb;background:#00584f;margin:0 -14px;padding:8px 18px 4px}
+#dialogPanel[data-phone][data-radio] #speaker{display:block;color:#b0f9d6;background:#00584f;margin:0 -14px;padding:6px 18px 0;font:700 11px system-ui}
+#dialogPanel[data-phone][data-radio] h2{color:white;background:#00584f;margin:0 -14px;padding:4px 18px 15px;font-size:20px}
+#dialogPanel[data-phone][data-radio] #dialogText{color:inherit;font:450 15px/1.36 system-ui;margin:16px 0}
+#dialogPanel[data-phone] #dialogText span{display:block;padding:7px 11px;background:white;border-radius:0 13px 13px;box-shadow:0 1px 2px #0002;width:fit-content;max-width:89%;margin:7px 0}
+#dialogPanel[data-phone] #dialogText strong{display:block;color:#00705d;font-size:13px}
+#dialogPanel[data-phone] #dialogText span:nth-child(even) strong{color:#98522e}
+#dialogPanel[data-phone] #dialogText span.sent{background:#d3ffd2;border-radius:13px 0 13px 13px;margin-left:auto}
+#dialogPanel[data-radio][data-phone] #dialogChoices button{border-radius:24px;text-align:center;background:#006e59;color:white;font:650 14px system-ui}
+#dialogPanel[data-radio][data-phone] #dialogChoices button:last-child{background:#ffffffda;color:#135449}
+#dialogPanel[data-radio][data-phone]:is([data-phone=call],[data-phone=talk]) .panel{background:linear-gradient(#00584f,#0a242d);color:white;text-align:center}
+#dialogPanel[data-radio][data-phone] #dialogChoices button:is(:hover,:focus-visible){background:#ffcf80;color:#16332d}
+/* A wrist and thumb behind the lifted screen, away from the touch targets. */
+#dialogPanel[data-phone]:before,#dialogPanel[data-phone]:after{content:'';position:absolute;pointer-events:none;top:51%;left:calc(50% - 205px);width:170px;height:68vh;border-radius:45% 28% 0 0;background:linear-gradient(105deg,#603422,#a15c39 38%,#592d20 80%);transform-origin:top;transform:rotate(21deg)}
+#dialogPanel[data-phone]:after{top:47%;width:43px;height:140px;border-radius:50px;background:linear-gradient(90deg,#663525,#b37050 70%,#814932);transform:rotate(-8deg)}
+@media(prefers-reduced-motion:no-preference){
+ #dialogPanel[data-phone]:before,#dialogPanel[data-phone]:after,#dialogPanel[data-phone] .panel{animation:liftPhone .38s ease-out}
+ #dialogPanel[data-phone] .sent{animation:sendText .24s ease-out}
+}
+@keyframes liftPhone{from{translate:0 66vh;rotate:-9deg}}
+@keyframes sendText{from{opacity:0;translate:0 12px}}

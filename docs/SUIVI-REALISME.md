@@ -27,3 +27,9 @@ Point de départ c0cf22c. Les trois traversées Mvog-Ada – Warda, Mvog-Ada –
 - 572 tests réussis, dont cinq nouveaux contrôles de trajectoire et de commandes. Les flèches pilotent maintenant la direction, le stick tactile peut tourner en maintenant Accélérer et la moto utilise son propre gabarit. Le pilote de moto porte un casque et utilise une silhouette compatible avec la pose assise. Sa tenue ne reprend pas encore tous les avatars.
 - La définition automatique est plafonnée en mode dégradé et les mises à jour extérieures coûteuses sont suspendues en intérieur. Les sélections de modèles et de tenues sont moins répétitives. Les modèles proviennent du catalogue existant.
 - Restent à tester sur appareils physiques la tenue de route en circulation, la reprise entre secteurs et les temps par image. Ne pas conclure sur la fluidité depuis les seuls tests de trajectoire.
+
+### Livraison 2 · accueil et téléphone
+
+- Deux instrumentaux originaux de 32 secondes, inspirés du makossa et du bikutsi. Si le navigateur refuse la lecture automatique, toucher le bouton musical ou ouvrir la personnalisation. Le départ coupe la musique.
+- Prise en main simulée en vue subjective, messages locaux et réponse conservée, sonnerie à l’arrivée et répétitions limitées lors de l’appel de tante Flo. La main illustrée est provisoire. L’animation du squelette du personnage et la synchronisation des doigts restent à faire.
+- 574 tests réussis, dont la reprise après blocage audio et le rendu sans doublons de la réponse. Le rendu sur téléphone réel et le volume sur haut-parleur restent à vérifier.

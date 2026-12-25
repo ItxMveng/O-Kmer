@@ -56,6 +56,7 @@ import {addMerinaLink,merinaStreetCamera} from './poste-merina-link.js';
 import {addMerinaApron} from './poste-merina-apron.js';
 import {merinaCamera,merinaMaterials} from './poste-merina.js';
 import {sniPoleDistances,sniWireProfile} from './poste-sni-street.js';
+import {titlePlayer} from './mobile-life.js';
 import {driveStep,vehicleSpace} from './driving.js';
 import {orientTrafficBike,seatMotorcyclist} from './traffic-visuals.js';
 import {realVehicle} from './real-assets.js';
@@ -224,6 +225,12 @@ if(towerView){
 const photoActive=()=>postePhoto&&(sectorId===POSTE_PILOT.sector||(towerView&&sectorId===requestedSector))&&!interior;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='third'?'third':'first',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
+const titleAudio=new Audio();
+const titlePlaylist=titlePlayer(titleAudio,$('titleMusic'),$('nextMusic'),()=>ambience.musicVolume);
+$('welcome').addEventListener('pointerdown',e=>{
+ if(!e.target.closest('#startSound,#play'))titlePlaylist.play();
+});
+$('editAvatar').addEventListener('click',titlePlaylist.play);
 let soundSites=[];
 let dayHour=10.5,dayMode='sunny',lastDay=-1;
 const lightHours={morning:8,sunny:10.5,afternoon:14,evening:18.5};
@@ -342,6 +349,7 @@ function closeActiveOverlay(){
 }
 
 function dialog(speaker,title,text,choices,returnTarget=null){
+ delete $('dialogPanel').dataset.phone;
  delete $('dialogPanel').dataset.radio;
  $('dialogChoices').classList.remove('drumKeys');
  $('speaker').textContent=speaker;$('dialogTitle').textContent=title;$('dialogText').textContent=text;
@@ -644,10 +652,24 @@ $('cancelErrand').onclick=()=>{
 };
 
 
+let ringCount=0,previousOpening=null;
+setInterval(()=>{
+ const stage=state.radio?.opening;
+ if(previousOpening!==stage){ringCount=0;previousOpening=stage;}
+ if(!playing||document.hidden||photoActive()||!openingPending(state.radio))return;
+ if(stage==='call'&&ringCount<5&&(!overlay||overlay==='dialogPanel'&&$('dialogPanel').dataset.phone==='call')){
+  ambience.phoneSignal(true);ringCount++;
+ }
+},2400);
 function syncOpeningPhone(){
  const b=$('openingPhone'),active=playing&&!overlay&&!photoActive()&&openingPending(state.radio);
  b.hidden=!active;
- b.textContent=state.radio?.opening==='call'?'☎ Tante Flo appelle':'● Téléphone · nouveau message';
+ if(active){
+  const stage=state.radio.opening;
+  const label=stage==='call'?'☎  Tante Flo appelle':stage==='notification'?'Junior · Asso, tu es déjà à la Poste ?':'Les combis · ouvrir la discussion';
+  if(b.textContent!==label)b.textContent=label;
+  b.dataset.stage=stage;
+ }
 }
 function hud(){
  updateLifeHud();
@@ -903,7 +925,7 @@ async function welcomeInit(){
   const view=linkView(sectorId,photoParams.get('vue'),start.origin);
   if(view){towerView=posteFrame=view;postePhoto=true;}
   $('startPlace').textContent=placeName(start);
-  $('loading').hidden=true;setOverlay('welcome');
+  $('loading').hidden=true;setOverlay('welcome');titlePlaylist.play();
   if(startup.lazyStudio)$('studioStatus').textContent='L’aperçu ne se charge que si tu personnalises le personnage.';
   else void prepareStudio();
 
@@ -2186,7 +2208,7 @@ function toggleView(){viewMode=viewMode==='third'?'first':'third';state.viewMode
 $('cameraToggle').onclick=()=>{toggleView();setOverlay(null);};$('lifeJournal').onclick=showLifeJournal;
 $('play').onclick=async()=>{
  if(starting||playing)return;
- starting=true;$('play').disabled=true;ambience.start().catch(()=>{});
+ starting=true;titlePlaylist.close();$('play').disabled=true;ambience.start().catch(()=>{});
  const requestedModel=studio?$('modelChoice').value:(state.modelId||'auto');
  studio?.dispose();studio=null;
  state.appearance=$('appearanceChoice').value;
@@ -2207,7 +2229,9 @@ $('play').onclick=async()=>{
  playing=true;document.body.classList.add('inGame');setOverlay(null);const ride=career(state.life).ride;if(ride?.sector===sectorId)locateSite(ride.destination);
  updateView(0,0);
  if(postePilot&&!photoActive()&&!state.radio&&!state.active&&!ride&&!activeStory(state)){
-  radio.start();
+  radio.start();syncOpeningPhone();
+ }else if(openingPending(state.radio)&&!photoActive()){
+  syncOpeningPhone();ambience.phoneSignal(state.radio.opening==='call');
  }else if(!northRoute&&!postePilot&&!state.introSeen&&!state.active&&hubs.length>1){const first=[...hubs].sort((a,b)=>Math.hypot(a.x-position.x,a.z-position.z)-Math.hypot(b.x-position.x,b.z-position.z))[0];dialog('JUNIOR','Trouver sa place','Salut ! Moi, c’est Junior. Bienvenue au quartier. Ici, il faut apprendre à connaître les gens, trouver de quoi vivre et se faire une place. Viens, je vais te présenter quelqu’un qui connaît bien le coin.',[['Rencontrer les habitants',()=>{state.introSeen=true;state.tutorialSeen=true;save();offerStory(first);showHints();}],['Explorer librement',()=>{state.introSeen=true;save();showHints();}]]);}else if(!state.tutorialSeen){showHints();state.tutorialSeen=true;save();}
  updateLocalContext(true);
 };

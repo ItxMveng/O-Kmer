@@ -1,3 +1,4 @@
+import {chatBubbles} from './mobile-life.js';
 import {OUTING_TITLE,openingMessages,outingObjective,openingPending,advanceOpening,combiVoice} from './combi-outing.js';
 import {WEDDING_TITLE,weddingPrologue,weddingObjective,weddingRecap,weddingItem} from './wedding-story.js';
 import {COMEDY_TITLE} from './neighborhood-comedy.js';
@@ -34,6 +35,10 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
  function show(who,title,text,buttons,chapter){
   dialog(who,title,text,buttons);
   panel.dataset.radio=chapter||'Le son de la Poste';
+  if(chapter==='Poste centrale · Début de journée'){
+   panel.dataset.phone=who.includes('au téléphone')?'talk':stateOf().radio.opening;
+   if(who==='WHATSAPP')chatBubbles(panel.querySelector('#dialogText'),openingMessages,stateOf().radio.reply);
+  }
   const box=panel.querySelector('.panel');
   box.dataset.chapter=panel.dataset.radio;
   box.scrollTop=0;
@@ -44,7 +49,7 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
   if(format==='outing')s.radio.opening='notification';
   save();
   if(format==='outing'){
-   ambience.phoneSignal?.();
+   ambience.phoneSignal?.(true);
    return;
   }
   show('Ma Flo · boutique de la Poste',titleOf(format),
@@ -62,6 +67,10 @@ export function radioDirector({stateOf,sectorOf,dialog,save,toast,ambience,after
    ['Ouvrir le groupe',()=>go(stage,'group')],['Ranger le téléphone']
   ],chapter);
   if(stage==='group')show('WHATSAPP','Les combis',openingMessages.map(([name,line])=>name+' : '+line).join('\n'),[
+   ...(!r.reply?[['Envoyer « Oui, je suis à la Poste. »',()=>{
+    r.reply='Oui, je suis à la Poste. Garde-moi la place, asso !';
+    save();ambience.phoneSignal?.();opening();
+   }]]:[]),
    ['▶ Écouter le vocal de Junior',()=>go(stage,'voice')],['Ranger le téléphone']
   ],chapter);
   if(stage==='voice'){
