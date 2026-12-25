@@ -30,6 +30,7 @@ export function planInfill(data,roads,landscape,fronts=null){
   // The left shoulder of a divided street can be the central reservation.
   const sides=road.crossOnly&&road.tags.oneway==='yes'?[1]:[-1,1];
   for(let d=road.crossOnly?8:11;d<len-(road.crossOnly?5:8);d+=road.crossOnly?17:23)for(const side of sides){
+   if(side===road.gardenSide)continue;
    const seed=Math.abs(Math.round(road.a[0]*13+road.a[1]*7+d*19+row*11)),w=7+seed%4,depth=7+seed%3,h=seed%5===0?6.2:3.1+(seed%3)*.25;
    const offset=road.width/2+(fronts?14:9)+row*19,cx=road.a[0]+ux*d+nx*offset*side,cz=road.a[1]+uz*d+nz*offset*side,r=Math.hypot(w/2,depth/2);
    if(Math.abs(cx)>620||Math.abs(cz)>620||blocked(cx,cz,r)||landscape.trees.some(p=>{const x=p[0]-cx,z=p[1]-cz;return Math.abs(x*ux+z*uz)<w/2+1&&Math.abs(x*nx+z*nz)<depth/2+1;}))continue;

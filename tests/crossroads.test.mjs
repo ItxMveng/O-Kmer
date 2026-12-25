@@ -124,3 +124,37 @@ test('Short one-way frontages only add buildings on the outer shoulder',()=>{
  assert.ok(infill.parcels.length>0);
  assert.ok(infill.parcels.every(p=>p.cz>0));
 });
+
+for(const [prefix,stops] of [
+ ['ne-est',['axe-ne-02','ze-mendouga','axe-est-02']],
+ ['ne-nord',['axe-ne-02','pont-gare','axe-nord-02']],
+ ['so-ouest',['axe-so-03','atemengue','reunification','axe-ouest-05']]
+])for(const reverse of [false,true])test(prefix+' continuous '+(reverse?'return':'outbound'),()=>{
+ const order=reverse?[...stops].reverse():stops;
+ let current=order[0],last;
+ const visits=[current];
+ for(let i=1;i<order.length;i++){
+  const id=prefix+(reverse?order.length-i-1:i-1)+(reverse?'r':'');
+  const path=paths.find(p=>p.id===id);
+  const pts=reverse?[...path.points].reverse():path.points;
+  if(last)assert.deepEqual(pts[0],last);
+  last=pts.at(-1);
+  const start=sector(current),link=start.world.links.find(l=>l.id===id);
+  for(let d=1;d<link.length;d+=3){
+   const {origin,world}=sector(current);
+   const p=reproject(point(link,reverse?link.length-d:d),start.origin,origin);
+   const next=linkTransition(world.links,current,p);
+   if(next?.enter){current=next.id;visits.push(current);}
+  }
+ }
+ assert.deepEqual(visits,order);
+});
+
+test('Local trades and the public square stay visible along the connectors',()=>{
+ for(const [id,key] of [['ze-mendouga','garage'],['pont-gare','phones'],['reunification','books']]){
+  assert.ok(sector(id).plan.westStands.some(s=>s[key]),id+' '+key);
+ }
+ const {world,origin}=sector('atemengue'),v=linkView('atemengue','rue-monument',origin);
+ assert.ok(world.roadSurfaceAt(v.x,v.z));
+ assert.ok(!world.blocked(v.targetX,v.targetZ));
+});

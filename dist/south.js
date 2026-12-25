@@ -112,14 +112,15 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
  // The rendered road surface retains the way ID but no frontage metadata.
  const returnWays=new Set(world.roadSegments.filter(r=>r.frontage?.cross==='ouest-no1r').map(r=>r.id));
  for(const road of world.roadSegments){
-  if(!road.frontage)continue;
+  if(!road.frontage||road.tags?.deck)continue;
   const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,nw,se,so,cross,south,stadium,produce}}=road;
   const [a,b]=span||[road.a,road.b];
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<1.6)continue;
   const angle=-Math.atan2(dz,dx),seed=Math.round(m);
   for(const side of one?[1]:[-1,1]){
-   const {market,green,grove,field}=so?southwestBank(road.frontage,side*dx>0):se?southeastBank(road.frontage,side*dx>0):west?westBank(road.frontage,side*dx<0):nw?northwestBank(road.frontage,side*dx>0):road.frontage;
+   const garden=side===road.frontage.gardenSide;
+   const {market,green,grove,field}=garden?{green:true,grove:true}:so?southwestBank(road.frontage,side*dx>0):se?southeastBank(road.frontage,side*dx>0):west?westBank(road.frontage,side*dx<0):nw?northwestBank(road.frontage,side*dx>0):road.frontage;
    const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
    if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
    const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
@@ -193,7 +194,10 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    for(let s=3;s<len-2;s+=market?8.3:green?27:16){
     const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
     if(m<300||south&&m>1850&&m<3290||stadium||compound||green&&!market&&!garage||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
-    if(cross&&market&&road.frontage.grill&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>48))
+    const {books,phones}=road.frontage;
+    if((books||phones)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>25))
+     plan.westStands.push({p,angle,side,seed,books,phones});
+    else if(cross&&market&&road.frontage.grill&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>48))
      plan.westStands.push({p,angle,side,seed,textiles:true});
     else if((west||(ne||nw||se||so||cross)&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
      plan.westStands.push({p,angle,side,seed,garage,grill:road.frontage.grill&&seed%4!==0});

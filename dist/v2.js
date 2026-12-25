@@ -1167,7 +1167,7 @@ function preparePlaces(){
    sePoints&&/^axe-se-(0[3-9]|1[0-2])$/.test(sectorId)?southeastInfill(data,roads,landscapeData,matchSoutheast(sePoints)):
    nwPoints&&/^axe-no-0[3-5]$/.test(sectorId)?northwestInfill(data,roads,landscapeData,matchNorthwest(nwPoints)):{buildings:[],parcels:[]};
   if(!infill.buildings.length)infill.buildings.push(...fochBlocks(data,roads));
-  if(sectorId.startsWith('axe-'))fillLinks(cross,data,roads,landscapeData,infill);
+  if(sectorId.startsWith('axe-')||cross.links.some(l=>l.a===sectorId||l.b===sectorId))fillLinks(cross,data,roads,landscapeData,infill);
   const artEnabled=sectorId===POSTE_PILOT.sector&&!originalPoste;
   const sniStreetEnabled=artEnabled&&photoParams.get('flux-sni')!=='avant';
   if(sniStreetEnabled)materials.sniSidewalk=new T.MeshStandardMaterial({map:sidewalkTex,color:'#aaa095',roughness:1,side:T.DoubleSide});
@@ -1254,6 +1254,7 @@ function preparePlaces(){
   }
   if(northRoute?.axis==='ne')addOmnisports(scene,world,data.places);
   world.links=cross.links;
+  world.reunion=data.places.find(p=>p.id==='way-188121375')?.point;
   if(soPoints)world.expressIsland=data.places.find(p=>p.id==='node-2178449700')?.point;
   addAdenauer(scene,world,landscapeData.areas,data.origin,sidewalkTex,grassTex);
   addDiagonalDetails(world);

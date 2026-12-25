@@ -35,10 +35,18 @@ export function crossroads(origin){
    if(t<0||t>1||Math.hypot(x-u-t*dx,z-v-t*dz)>.65)continue;
    if(Math.abs(ax*dz-az*dx)>.12*Math.hypot(ax,az)*Math.hypot(dx,dz))continue;
    const at=m+(n-m)*t,f=at/link.length;
-   const green=link.style==='vallée'&&f>.22&&f<.78||link.style==='allée'&&f>.32;
-   const market=!green&&(link.style==='marché'||link.style==='étals'||f<.2||f>.78);
-   return {cross:link.id,m:at+11000,one:tags.oneway==='yes'||tags.junction==='roundabout',
-    green,grove:green&&link.style==='vallée',market,drain:market&&tags.highway!=='residential',
+   // The two directions can share a road. Use street position, not the
+   // player's direction, to keep the same commercial frontage on return.
+   const style=link.style,garage=style==='pièces'&&at>80;
+   const books=style==='librairies',phones=style==='centre'||style==='gare'&&f>.69;
+   const park=style==='jardins'&&f>.25||style==='campus'||style==='gare'&&f>.32&&f<.53;
+   const green=park||link.style==='vallée'&&f>.22&&f<.78||link.style==='allée'&&f>.32;
+   const market=!green&&(garage||books||phones||link.style==='marché'||link.style==='étals'||f<.2||f>.78);
+   // The north side of the final Melen stretch is closely built. Keep
+   // the setbacks of the larger plots to the south of the street.
+   const gardenSide=books&&f>.53&&Math.abs(ax)>Math.abs(az)?Math.sign(ax):0;
+   return {cross:link.id,gardenSide,m:at+11000,one:tags.oneway==='yes'||tags.junction==='roundabout',
+    green,garage,books,phones,grove:green&&(link.style==='vallée'||park),market,drain:market&&tags.highway!=='residential',
     produce:market&&link.style==='marché',grill:link.style==='étals'};
   }
   return null;
@@ -63,7 +71,7 @@ export function linkTransition(links,id,p,departures=[]){
  const target=id===a?b:id===b?a:m<at?a:b;
  const advance=target===b?m-at:at-m;
  if((id===a||id===b)&&advance< -320)return null;
- return {id:target,axis:target.split('-')[1],enter:advance>22||id!==a&&id!==b};
+ return {id:target,axis:target.startsWith('axe-')?target.split('-')[1]:undefined,enter:advance>22||id!==a&&id!==b};
 }
 
 export function paintLinks(ctx,links,scale){
@@ -78,6 +86,8 @@ export function paintLinks(ctx,links,scale){
 
 export function linkView(id,name,origin){
  if(!name?.startsWith('rue-')||!origin)return;
+ if(id==='atemengue'&&name==='rue-monument')
+  return {x:213.69,z:114.84,targetX:156.31,targetZ:116.38,eye:2.1,rise:11,fov:57,minAspect:1.28};
  const all=crossroads(origin).links;
  const main=all.find(l=>l.id===name.slice(4)&&(l.a===id||l.b===id));
  const link=main?.dir===1&&id===main.b?all.find(l=>l.id===main.id+'r'):main;
@@ -130,10 +140,12 @@ export function linkSigns(plan,world,safe,free,occupied){
 
 export function fillLinks(cross,data,roads,landscape,infill){
  if(!cross.links.length)return;
- const fronts=roads.filter(r=>{
+ const fronts=[];
+ for(const r of roads){
   const f=cross.match(r.a,r.b,r.tags);
-  return f?.market&&r.tags.junction!=='roundabout';
- }).map(r=>({...r,crossOnly:true}));
+  if(f?.market&&!r.tags.deck&&r.tags.junction!=='roundabout')
+   fronts.push({...r,crossOnly:true,gardenSide:f.gardenSide});
+ }
  if(!fronts.length)return;
  const occupied={...data,buildings:[...data.buildings,...infill.buildings]};
  const extra=planInfill(occupied,roads,landscape,fronts);

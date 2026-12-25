@@ -444,7 +444,8 @@ export function avenueLayout(world,areas,origin){
  const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
  const entrance=shopApron(world,plan.paved);
  plan.shopAccess=entrance;
- const safe=(p,r)=>(!world.expressIsland||Math.hypot(p[0]-world.expressIsland[0],p[1]-world.expressIsland[1])>9+r)&&
+ const safe=(p,r)=>(!world.reunion||Math.hypot(p[0]-world.reunion[0],p[1]-world.reunion[1])>19+r)&&
+  (!world.expressIsland||Math.hypot(p[0]-world.expressIsland[0],p[1]-world.expressIsland[1])>9+r)&&
   entrance.every(q=>Math.hypot(p[0]-q.x,p[1]-q.z)>r+2.75)&&Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
   !world.blocked(...p,r)&&!green.some(a=>insidePolygon(...p,a.points));
  const gateAt=(side,z)=>side<0?(Math.abs(z-50)<7||Math.abs(z+382)<6):Math.abs(z+217)<6;
@@ -582,6 +583,21 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  addGroundcover(scene,world,plan.grassClumps);
  addCourtyards(plan.courtside,world,box,solids,scene);
  addSquares(scene,world,plan,solids,box);
+ if(world.reunion)addReunion(scene,world,solids);
+ for(const {a,b,tags,width} of world.roadSegments){
+  if(tags?.deck!=='yes')continue;
+  const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),n=Math.ceil(len/2.5);
+  for(const side of [-1,1]){
+   const offset=(width/2+1.6)*side;
+   for(let j=0;j<n;j++){
+    const x=a[0]+dx*(j+.5)/n-dz*offset/len,z=a[1]+dz*(j+.5)/n+dx*offset/len;
+    if(world.roadSurfaceAt(x,z))continue;
+    const y=world.groundY(x,z),angle=-Math.atan2(dz,dx);
+    box(x,y+.58,z,.13,1.22,.13,angle,'#827c71');
+    for(const h of [.46,1.08])box(x,y+h,z,len/n+.02,.092,.088,angle,'#dcd3bd');
+   }
+  }
+ }
  bananaStand(scene,world,plan.bananas,solids);
  addWestStands(scene,world,plan.westStands,box,solids);
  addEastEdges(plan,world,box,solids);
@@ -664,6 +680,39 @@ function fabricRack(count){
  return new T.InstancedMesh(strip,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.95}),count);
 }
 
+// Approximate the silhouette at the centre of OSM plaza 188121375.
+// Two tapered concrete ribbons share a spine and converge at the summit.
+function addReunion(scene,world,solids){
+ const [x,z]=world.reunion,y=world.groundY(x,z);
+ const stone=new T.MeshStandardMaterial({color:'#ded2b8',roughness:.94,side:T.DoubleSide});
+ const bronze=new T.MeshStandardMaterial({color:'#695241',roughness:.76});
+ function add(geo,mat,h){
+  const m=new T.Mesh(geo,mat);
+  m.position.set(x,y+h,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);
+ }
+ for(let i=0;i<5;i++)add(new T.CylinderGeometry(11-i*.62,11.3-i*.62,i?.25:1.55,64),stone,i?.32+i*.25:-.3);
+ add(new T.CylinderGeometry(.76,3.8,20,48),bronze,11.5);
+ add(new T.CylinderGeometry(.06,1.1,7,32),stone,24.5);
+ const pos=[],faces=[];
+ for(const start of [0,Math.PI]){
+  for(let i=0;i<=144;i++){
+   const t=i/144,a=start+t*Math.PI*4.5,r=1.05+7.9*(1-t)**1.35;
+   const k=pos.length/3;
+   for(const [w,h] of [[.45,0],[1,0],[.96,2.2],[.44,2.68]])
+    pos.push(r*w*Math.cos(a),1.27+t*19.7+h*(1-.38*t),r*w*Math.sin(a));
+   if(!i)continue;
+   for(let j=0;j<4;j++){
+    const u=k+j,v=k+(j+1)%4;
+    faces.push(u-4,v-4,v,u-4,v,u);
+   }
+  }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ geo.setIndex(faces);geo.computeVertexNormals();add(geo,stone,0);
+ solids.push({a:[x,z],b:[x+.01,z],r:11.3});
+}
+
 function addWestStands(scene,world,stands,box,solids){
  const count=stands.filter(s=>s.garage).length;
  const tyres=count&&new T.InstancedMesh(new T.TorusGeometry(.298,.099,9,24),new T.MeshStandardMaterial({color:'#262327',roughness:.89}),count*8);
@@ -674,7 +723,7 @@ function addWestStands(scene,world,stands,box,solids){
  const clothCount=stands.filter(s=>s.textiles).length;
  const fabrics=clothCount&&fabricRack(clothCount*6);
  let fabricIndex=0,braziers=0;
- for(const {p:[x,z],angle,side,seed,garage,grill,textiles} of stands){
+ for(const {p:[x,z],angle,side,seed,garage,grill,textiles,books,phones} of stands){
   const c=Math.cos(angle),s=Math.sin(angle),ground=world.groundY(x,z);
   const at=(u,v)=>[x+c*u-s*side*v,z-s*u-c*side*v];
   function part(u,y,v,w,h,d,color){
@@ -688,7 +737,31 @@ function addWestStands(scene,world,stands,box,solids){
    part(0,h,i*.46-.92,2.97,.055,.5,metal);
    for(let j=-5;j<=5;j++)part(j*.26,h+.043,i*.46-.92,.04,.05,.5,metal);
   }
-  if(textiles){
+  if(books||phones){
+   const palette=['#eac259','#418384','#db6b4c','#4f5593','#d5d9c9'];
+   part(0,.84,.42,2.38,.085,.77,beam);
+   for(const u of [-1.03,1.03])part(u,.42,.42,.08,.84,.66,beam);
+   part(0,1.44,-.64,2.34,1.48,.074,'#473a32');
+   for(let j=0;j<3;j++){
+    const y=.86+j*.42;
+    part(0,y,-.47,2.31,.048,.36,beam);
+    for(let i=0;i<8;i++){
+     const u=(i-3.5)*.274,col=palette[(seed+i+j*3)%5];
+     if(books){
+      part(u,y+.19,-.45,.245,.31,.06,col);
+      part(u,y+.25,-.414,.196,.03,.01,'#f5eace');
+     }else{
+      part(u,y+.19,-.45,.15,.28,.05,col);
+      part(u,y+.19,-.42,.12,.23,.012,'#1d2831');
+     }
+    }
+   }
+   for(let j=0;j<5;j++)for(let k=0;k<1+(seed+j)%4;k++){
+    const u=(j-2)*.428,y=.916+k*.079;
+    part(u,y,.44,.36,.076,.46,palette[(seed+j+k)%5]);
+    if(books)part(u,y,.672,.34,.058,.01,'#ded4b6');
+   }
+  }else if(textiles){
    part(0,1.58,-.32,2.4,.048,.045,'#463934');
    part(0,.84,.42,2.26,.084,.84,beam);
    for(const u of [-.98,.98])part(u,.42,.42,.075,.84,.69,beam);
