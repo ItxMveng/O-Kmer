@@ -60,3 +60,18 @@ Suite complète après correction des panneaux, 580 tests réussis.
 - Première lecture en ligne après 2A à la Poste, sans déplacement, dans le navigateur de bureau. Format ordinateur, entrée en 17 s, 7,7 i/s et P95 de 134 ms. Format 390 × 844 avec profil léger, entrée en 16,5 s, 9,7 i/s et P95 de 134 ms. Une fenêtre suivante atteint 26,8 i/s avec un P95 de 117 ms. Essais courts et non reproductibles à l’identique, appareil mobile physique non testé.
 - Réduction des cellules de rendu de 160 à 112 m en jeu normal, portée en mode automatique minimal de 190 m ou 165 m en profil léger. Masquage des cellules entièrement hors vue, sans toucher à la carte ni aux bâtiments. Arrêt de la propagation des transformations des squelettes masqués. Ralentissement du décor sous les menus.
 - 586 tests réussis. Vérifications de la réapparition des rues, de la restauration de la pose des personnages et du passage en mode photo. Surveiller les apparitions à l’horizon et les temps de compilation initiaux.
+
+### Vérification en ligne du sprint 2B
+
+| Format dans le navigateur de bureau | Entrée | Premier relevé | Dernier relevé sur 5 s après commande de marche | P95 sur cette fenêtre |
+|---|---|---|---|---|
+| 1280 × 720 | 16,3 s | 3,5 i/s | 36,7 i/s | 33 ms |
+| 390 × 844 léger | 14,7 s | 10,6 i/s | 42,9 i/s | 33 ms |
+
+Sur les dernières fenêtres, aucune image au-dessus de 100 ms. Le premier relevé ordinateur inclut un P95 de 3033 ms. Les résultats stabilisés n’excluent pas les blocages à l’entrée. Le navigateur a repris une sauvegarde à la Poste. Essais de marche courts, sans validation thermique, réseau cellulaire, appareil tactile ou trajet complet vers Kennedy. Le cache du navigateur n’a pas été vidé entre essais. Ne pas attribuer les écarts à une optimisation isolée.
+
+### Sprint 5A · population et véhicules
+
+- Empêcher la marche à travers un passant visible, en laissant une sortie si une sauvegarde est déjà en chevauchement. Rotation des tenues dans un voisinage de 32 m de chaque côté. Textures recolorées des passants limitées à 512 px, tenue du joueur préservée.
+- Six peintures de carrosserie sur le break Corolla, limitées au matériau de tôle. Les deux Corolla du catalogue complet disposent de versions simplifiées au-delà de 25 et 28 m. Le fichier supplémentaire est chargé seulement avec les extensions automobiles, absentes en profil léger. Pas de nouveau modèle humain ou automobile dans ce lot.
+- 589 tests réussis, avec contrôle du dégagement, de la variété des tenues, des matériaux protégés, de la réduction des triangles et du retour aux modèles d’origine. Surveiller les passages étroits et les changements de détail durant les virages.

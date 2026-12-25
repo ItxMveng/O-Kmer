@@ -1,3 +1,4 @@
+import {vehiclePaint} from './crowd-space.js';
 import {gaitPose,cycleLength,gaitProfile,footPath,solveLeg} from './gait.js';
 import {sniJacketPixel} from './poste-sni-wardrobe.js';
 import {canonicalBoneName} from './avatar-rig.js';
@@ -41,13 +42,14 @@ const bodyMasks={
  m102_body:(x,y,r,g,b)=>y<.80&&b>r*1.6&&b>g*1.13&&b>45,
  m016_body:(x,y,r,g,b)=>y<.78&&Math.max(r,g,b)<105&&Math.max(r,g,b)-Math.min(r,g,b)<18&&Math.max(r,g,b)>18
 };
-function clothingTexture(map,name,style){
+function clothingTexture(map,name,style,crowd=false){
+ const key=(crowd?"street-":"")+style;
  const mask=bodyMasks[name],color={blue:[80,125,185],cream:[186,170,135],green:[77,123,82],red:[155,65,57],violet:[120,85,155],grey:[92,98,105],ochre:[209,157,48]}[style];
  if(!mask||!color||!map?.image||typeof document==='undefined')return null;
- let cached=clothingCache.get(map);if(!cached){cached=new Map();clothingCache.set(map,cached);}if(cached.has(style))return cached.get(style);
- try{const img=map.image,w=img.width,h=img.height,canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
+ let cached=clothingCache.get(map);if(!cached){cached=new Map();clothingCache.set(map,cached);}if(cached.has(key))return cached.get(key);
+ try{const img=map.image,scale=crowd?Math.min(1,512/Math.max(img.width,img.height)):1,w=Math.round(img.width*scale),h=Math.round(img.height*scale),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,w,h);const pixels=ctx.getImageData(0,0,w,h),d=pixels.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(!mask(x/w,y/h,r,g,b))continue;const luminance=(.2126*r+.7152*g+.0722*b)/100,l=name==='f007_body'?Math.min(1.08,.46+luminance*1.22):luminance;for(let k=0;k<3;k++)d[i+k]=Math.min(255,Math.round(.22*d[i+k]+.78*color[k]*l));}
- ctx.putImageData(pixels,0,0);const tex=map.clone();tex.source=new T.Source(canvas);tex.needsUpdate=true;cached.set(style,tex);return tex;}catch{return null;}
+ ctx.putImageData(pixels,0,0);const tex=map.clone();tex.source=new T.Source(canvas);tex.needsUpdate=true;cached.set(key,tex);return tex;}catch{return null;}
 }
 // Rocketbox assets have Bip01/Bip02 bones but no embedded clips.
 export function playableModels(){return (library?.expansion||[]).filter(e=>e.asset&&(e.proceduralWalk===true||(!e.stationaryOnly&&['man','woman','child'].includes(e.role)&&['Idle','Walk'].every(n=>e.asset.animations.some(a=>a.name===n)))));}
@@ -201,7 +203,7 @@ export function realPerson(seed,options={},asset=library?.person){
  tint(model,null,extra?null:library?.textures['person-'+(style==='ochre'?'cream':style)]);
  // Preserve skin, face and baked details. Only separately identified garment materials can be tinted.
  let garmentCount=0;const palette={blue:'#739bd5',cream:'#e9d8b7',green:'#80a87a',red:'#ca7777',violet:'#a68abf',grey:'#858990'};
- if(extra){const seen=new Set();model.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);if(bodyMasks[m.name]){garmentCount++;if(options.style){const tex=clothingTexture(m.map,m.name,style);if(tex)m.map=tex;}continue;}if(!/(shirt|trouser|pants|jacket|clothing|garment|uniform|dress|skirt|vest|jeans)/i.test(m.name||''))continue;if(/skin|face|head|body|atlas/i.test(m.name||''))continue;garmentCount++;if(options.style&&palette[style])m.color.multiply(new T.Color(palette[style]));}});}
+ if(extra){const seen=new Set();model.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(seen.has(m))continue;seen.add(m);if(bodyMasks[m.name]){garmentCount++;if(options.style){const tex=clothingTexture(m.map,m.name,style,options.crowd);if(tex)m.map=tex;}continue;}if(!/(shirt|trouser|pants|jacket|clothing|garment|uniform|dress|skirt|vest|jeans)/i.test(m.name||''))continue;if(/skin|face|head|body|atlas/i.test(m.name||''))continue;garmentCount++;if(options.style&&palette[style])m.color.multiply(new T.Color(palette[style]));}});}
 
  const g=normalize(model,extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025,'y',extra?.yaw||0);
  g.userData.avatarHeight=extra?.height||options.height||1.65+(Math.abs(seed)%7)*.025;
@@ -209,4 +211,12 @@ export function realPerson(seed,options={},asset=library?.person){
  const mixer=procedural?null:new T.AnimationMixer(model),action=n=>{const clip=mixer&&asset.animations.find(a=>a.name===n);return clip?mixer.clipAction(clip):null;},idle=action('Idle'),walk=action('Walk');let current=idle||walk,last=null;current?.play();
  return {g,get stepLength(){return procedural?.stepLength;},modelId:extra?.id||'original',customizable:!extra||garmentCount>0,animate(time,moving,activity='walk',speed=1.48){if(procedural){procedural(time,moving,activity,speed);return;}const next=moving?walk||idle:idle||walk;if(next&&next!==current){next.reset().play();current?.crossFadeTo(next,.2,false);current=next;}if(walk)walk.timeScale=Math.max(.55,Math.min(2.2,speed/1.48));mixer.update(last===null?0:Math.min(.1,Math.max(0,time-last)));last=time;}};
 }
-export function realVehicle(seed,bike=false,asset=bike?library?.bike:library?.car,options={}){const extra=(bike||seed%3!==0)?selectAsset((library?.expansion||[]).filter(e=>(!e.parkedOnly||options.parked)&&(!options.traffic||e.id!=='2008_toyota_corolla_photoscan')),bike?'utility-bike':'car',bike?Math.abs(seed):Math.max(0,Math.abs(seed)-Math.floor(Math.abs(seed)/3)-1)):null;if(extra?.asset)asset=extra.asset;const custom=asset===extra?.asset;if(!asset)throw Error('Véhicule GLB non chargé');const model=asset.scene.clone(true);const color=['taxi','silver','white','blue','red'][seed%5];tint(model,null,bike||custom?null:library?.textures['sedan-'+color]);const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());const axis=bike?'z':'x';const rotate=(axis==='x'&&s.z>s.x)||(axis==='z'&&s.x>s.z)?Math.PI/2:0;const root=normalize(model,custom&&extra.length?extra.length:bike?2.05:4.25+(seed%3)*.10,axis,rotate+(custom?(extra.yaw||0):0));if(custom){root.userData.assetId=extra.id;root.userData.parkedOnly=!!extra.parkedOnly;}return root;}
+export function realVehicle(seed,bike=false,asset=bike?library?.bike:library?.car,options={}){const extra=(bike||seed%3!==0)?selectAsset((library?.expansion||[]).filter(e=>(!e.parkedOnly||options.parked)&&(!options.traffic||e.id!=='2008_toyota_corolla_photoscan')),bike?'utility-bike':'car',bike?Math.abs(seed):Math.max(0,Math.abs(seed)-Math.floor(Math.abs(seed)/3)-1)):null;if(extra?.asset)asset=extra.asset;const custom=asset===extra?.asset;if(!asset)throw Error('Véhicule GLB non chargé');const model=asset.scene.clone(true);const color=['taxi','silver','white','blue','red'][seed%5];tint(model,null,bike||custom?null:library?.textures['sedan-'+color]);
+ if(custom)model.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const mat of Array.isArray(o.material)?o.material:[o.material]){
+   const paint=vehiclePaint(extra.id,mat.name,seed);
+   if(paint)mat.color.set(paint);
+  }
+ });
+ const b=new T.Box3().setFromObject(model),s=b.getSize(new T.Vector3());const axis=bike?'z':'x';const rotate=(axis==='x'&&s.z>s.x)||(axis==='z'&&s.x>s.z)?Math.PI/2:0;const root=normalize(model,custom&&extra.length?extra.length:bike?2.05:4.25+(seed%3)*.10,axis,rotate+(custom?(extra.yaw||0):0));if(custom){root.userData.assetId=extra.id;root.userData.parkedOnly=!!extra.parkedOnly;}return root;}

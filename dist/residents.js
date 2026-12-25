@@ -14,6 +14,7 @@ import {spatialOrder} from './sector-distribution.js';
 import * as T from 'three';
 import {clone} from './vendor/utils/SkeletonUtils.js';
 // Imported detailed meshes replace all primitive placeholder people and cars.
+import {wardrobe} from './crowd-space.js';
 import {skipHiddenPose} from './stage-budget.js';
 export async function addResidents(scene,world,hubs,spawn,streetLife,destinations=[],trafficFocus=null){
  const namesByRole={woman:['Estelle','Nadine','Sandrine','Mireille','Aïcha','Carine','Grâce','Linda'],man:['Alain','Junior','Fabrice','Brice','Patrick','Serge','Emmanuel','Yannick'],child:['Camille','Alex','Dominique','Sacha']};
@@ -89,11 +90,12 @@ export async function addResidents(scene,world,hubs,spawn,streetLife,destination
  // Small cast while broader locally appropriate character assets are still being prepared.
  // Personnages : pivot corrigé au niveau des pieds, hauteur sur surface marchable
  const sniWalkable=(x,z)=>{const surface=world.surfaceAt?.(x,z);return !!surface?.sidewalk&&isSniCarriageway(surface.id)&&!world.roadSurfaceAt(x,z)&&!world.blocked(x,z,.38)&&!streetLife?.blocked(x,z,.38);};
+ const nextStyle=wardrobe();
  function walker(a,b,i,sniLocal=false){
   const outfit=sniLocal&&trafficFocus.sniWardrobe?sniOutfit(i):null;
   const role=outfit?.role??(sniLocal?['woman','man']:['man','woman','child'])[i%(sniLocal?2:3)];
   const seed=Math.abs(Math.round(a[0]*7+b[1]*13)+17*i);
-  const casual={style:['red','green','grey','cream','blue','violet','ochre'][seed%7]};
+  const casual={style:nextStyle(a[0],a[1],role,seed),crowd:true};
   const procedural=realPerson(sniLocal?322+i:seed,{role,...(outfit||casual)},personAsset);
   if(!sniLocal){
    const h=.955+(seed%13)*.007,width=.95+((seed>>4)%11)*.01;
@@ -172,7 +174,7 @@ const r=roads[i],dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz),nx=dz/l
   if(world.streamingBuild&&i%8===0)await nextSlice();
   const x=site.x-Math.sin(site.angle)*1.15,z=site.z-Math.cos(site.angle)*1.15;
   if(world.blocked(x,z,.3)||world.roadSurfaceAt(x,z))continue;
-  const procedural=realPerson(i+200,{style:['green','red','cream','blue','grey','violet','ochre'][i%7],role:i%2?'woman':'man',stationary:true},personAsset),g=new T.Group();g.add(procedural.g);normalizeContact(g);g.position.set(x,world.surfaceY(x,z),z);g.rotation.y=site.angle;scene.add(g);people.push({id:'vendor-'+i,name:residentName(i%2?'woman':'man',Math.floor(i/2)),role:i%2?'woman':'man',g,procedural,phase:i*.5,stationary:true,shopType:site.type,mode:'idle'});
+  const procedural=realPerson(i+200,{style:nextStyle(x,z,i%2?'woman':'man',i),crowd:true,role:i%2?'woman':'man',stationary:true},personAsset),g=new T.Group();g.add(procedural.g);normalizeContact(g);g.position.set(x,world.surfaceY(x,z),z);g.rotation.y=site.angle;scene.add(g);people.push({id:'vendor-'+i,name:residentName(i%2?'woman':'man',Math.floor(i/2)),role:i%2?'woman':'man',g,procedural,phase:i*.5,stationary:true,shopType:site.type,mode:'idle'});
  }
  const parked=[...cars,...motorcycles];
  const walkers=people.filter(p=>!p.stationary);

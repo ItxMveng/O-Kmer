@@ -1,8 +1,8 @@
 import * as T from 'three';
 
-let definitions;
+let definitions,carDefinitions;
 const variants=new WeakMap();
-const thresholds={'taxi-sedan':38,motorcycle:34,'plastic-stacking-chair':24,'patio-umbrella':34,'tree-lod':40,'shrub-lod':30};
+const thresholds={'expansion/toyota_corolla_ke80':25,'expansion/2008_toyota_corolla_photoscan':28,'taxi-sedan':38,motorcycle:34,'plastic-stacking-chair':24,'patio-umbrella':34,'tree-lod':40,'shrub-lod':30};
 
 export function preloadDistanceLods(){
  if(typeof document==='undefined')return Promise.resolve(null);
@@ -20,7 +20,10 @@ function lowGeometry(high,index){
 export async function registerDistanceLod(name,asset){
  const distance=thresholds[name];
  if(!distance)return asset;
- const specs=(await preloadDistanceLods())?.[name];
+ const manifest=name.startsWith('expansion/')&&typeof document!=='undefined'
+  ?await (carDefinitions??=fetch('data/car-lod.json',{signal:AbortSignal.timeout(8000)}).then(r=>r.ok?r.json():null).catch(()=>null))
+  :await preloadDistanceLods();
+ const specs=manifest?.[name];
  if(!specs)return asset;
  const candidates=Array.isArray(specs)?specs:[specs];
  asset.scene.traverse(mesh=>{

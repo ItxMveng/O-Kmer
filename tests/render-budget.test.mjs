@@ -32,17 +32,18 @@ test('auto mode draws only in-frustum vegetation copies; photo restores all inst
 
 test('far Auto reduces vehicle and stall triangles, then restores originals before gameplay',async t=>{
  const raw=await fs.readFile(new URL('../dist/data/vehicle-prop-lod.json',import.meta.url));
- t.mock.method(globalThis,'fetch',async()=>new Response(raw));
+ const extra=await fs.readFile(new URL('../dist/data/car-lod.json',import.meta.url));
+ t.mock.method(globalThis,'fetch',async url=>new Response(url.endsWith('car-lod.json')?extra:raw));
  globalThis.self=globalThis;globalThis.document={};
  globalThis.Image=class {constructor(){this.height=1;queueMicrotask(()=>this.onload?.());}};
  globalThis.createImageBitmap=async()=>({width:1024,height:1024,close(){}});
  const scene=new T.Scene(),cars=[];
  try{
-  for(const name of ['taxi-sedan','motorcycle','plastic-stacking-chair','patio-umbrella']){
+  for(const name of ['taxi-sedan','motorcycle','plastic-stacking-chair','patio-umbrella','expansion/toyota_corolla_ke80','expansion/2008_toyota_corolla_photoscan']){
    const file=await fs.readFile(new URL('../dist/assets/'+name+'.glb',import.meta.url));
    const obj=await new GLTFLoader().parseAsync(new Uint8Array(file).buffer,'');
    const {scene:car}=await registerDistanceLod(name,obj);
-   let mesh;car.traverse(o=>{if(o.isMesh)mesh=o;});
+   let mesh;car.traverse(o=>{if(o.isMesh&&(!mesh||o.geometry.index.count>mesh.geometry.index.count))mesh=o;});
    cars.push({car,mesh,high:mesh.geometry});scene.add(car);
   }
   const camera=new T.PerspectiveCamera(),lods=createDistanceLods(scene);

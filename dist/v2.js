@@ -90,6 +90,7 @@ import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './ma
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
 import {bakeLodGeometry,createDistanceLods,registerDistanceLod} from './distance-lod.js';
+import {pedestrianInWay} from './crowd-space.js';
 import {staticStreets} from './stage-budget.js';
 import {firstDownloads,pixelBudget,frameReport} from './frame-budget.js';
 import {createInstanceFrustum} from './instance-frustum.js';
@@ -2051,7 +2052,8 @@ function updateDriving(actions,dt){
 }
 
 let last=0,frames=0,elapsed=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false,continuousPlayerFrame=false;
-const walkingBlocked=(x,z)=>world.blocked(x,z)||streetLife?.blocked(x,z)||residents?.blocked(x,z);
+const walkingBlocked=(x,z)=>world.blocked(x,z)||streetLife?.blocked(x,z)||residents?.blocked(x,z)||
+ (residents&&pedestrianInWay(residents.people,position,x,z));
 let lastDialogFrame=-Infinity;
 function frame(ms){
  requestAnimationFrame(frame);
