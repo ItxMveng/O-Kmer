@@ -385,6 +385,31 @@ function addSquares(scene,world,plan,solids,box){
  }
 }
 
+export function avenueOccupancy(cell=24){
+ const bins=new Map();
+ const push=(...points)=>{
+  for(const p of points){
+   const x=Math.floor(p[0]/cell),z=Math.floor(p[1]/cell);
+   if(!bins.has(x))bins.set(x,new Map());
+   const row=bins.get(x);
+   if(!row.has(z))row.set(z,[]);
+   row.get(z).push(p);
+  }
+ };
+ const free=(p,d)=>{
+  const maxX=Math.floor((p[0]+d)/cell),maxZ=Math.floor((p[1]+d)/cell);
+  for(let x=Math.floor((p[0]-d)/cell);x<=maxX;x++){
+   const row=bins.get(x);if(!row)continue;
+   for(let z=Math.floor((p[1]-d)/cell);z<=maxZ;z++){
+    const points=row.get(z);if(!points)continue;
+    for(const q of points)if(Math.hypot(q[0]-p[0],q[1]-p[1])<=d)return false;
+   }
+  }
+  return true;
+ };
+ return {push,free};
+}
+
 export function avenueLayout(world,areas,origin){
  const plan={walks:[],parking:[],palms:[],trees:[],fences:[],lamps:[],paved:[],lawn:[],courts:courtsFor(areas)};
  const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
@@ -393,8 +418,8 @@ export function avenueLayout(world,areas,origin){
  const safe=(p,r)=>entrance.every(q=>Math.hypot(p[0]-q.x,p[1]-q.z)>r+2.75)&&Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
   !world.blocked(...p,r)&&!green.some(a=>insidePolygon(...p,a.points));
  const gateAt=(side,z)=>side<0?(Math.abs(z-50)<7||Math.abs(z+382)<6):Math.abs(z+217)<6;
- const occupied=[];
- const free=(p,d)=>occupied.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>d);
+ const occupied=avenueOccupancy();
+ const free=occupied.free;
  for(const r of world.roadSegments){
   if(!avenue.has(r.id))continue;
   const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],len=Math.hypot(dx,dz);

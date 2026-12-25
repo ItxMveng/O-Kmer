@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {register} from 'node:module';
-import {POSTE_PILOT, posteSpawn, posteStops, nextPilotStep} from '../dist/poste-pilot.js';
+import {POSTE_PILOT, posteSpawn, posteArrivalYaw, posteStops, nextPilotStep} from '../dist/poste-pilot.js';
 
 register('./three-vendor-loader.mjs', import.meta.url);
 const {createPosteInterior} = await import('../dist/poste-interior.js');
@@ -69,3 +69,5 @@ test('the gas drop-off lies on a walkable path after entering Ma Flo’s shop',(
  assert.equal(room.stations.some(s=>s.id==='gas-dropoff'),false);
  room.dispose();
 });
+
+test('arrival camera looks toward the landscaped island from the same spawn',()=>{const p={x:-6.22,z:-25.63};const yaw=posteArrivalYaw(p);assert.ok(-Math.sin(yaw)*(-4-p.x)-Math.cos(yaw)*(-85-p.z)>0);});

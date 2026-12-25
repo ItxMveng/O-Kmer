@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {register} from 'node:module';
+import * as nodeModule from 'node:module';
 import {readFileSync} from 'node:fs';
 import {sectorRoute} from '../dist/north-route.js';
 import {clearRouteEdges,joinKondengui,eastView,eastViews} from '../dist/east.js';
@@ -9,7 +9,12 @@ import {shopApron,joinFoe,northeastView,northeastViews} from '../dist/northeast.
 import {northwestInfill,northwestView,northwestViews} from '../dist/northwest.js';
 import {southeastView,southeastViews,southeastInfill} from '../dist/southeast.js';
 import {matchSoutheast,matchNorthwest,matchNortheast,matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
-register('./three-vendor-loader.mjs',import.meta.url);
+if(nodeModule.registerHooks){
+ nodeModule.registerHooks({resolve(specifier,context,next){
+  if(specifier==='three')return {url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true};
+  return next(specifier,context);
+ }});
+}else nodeModule.register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
@@ -225,4 +230,12 @@ test('Ekounou arcades follow both mapped street fronts',async()=>{
   assert.ok(g.attributes.position.array.every(Number.isFinite));
   g.dispose();
  }
+});
+
+test('District occupancy registers every point of walls and vegetation',async()=>{
+ const {avenueOccupancy}=await import('../dist/adenauer.js');
+ const occupied=avenueOccupancy();
+ occupied.push([0,0],[24,-25],[-25,24],[47,-48]);
+ for(const p of [[0,0],[24,-25],[-25,24],[47,-48]])assert.equal(occupied.free(p,.1),false);
+ assert.equal(occupied.free([120,120],.1),true);
 });

@@ -54,7 +54,8 @@ export function addTraffic(scene,world,streetLife,parked,spawn,assets,focus=null
  a.occupants?.update(distanceSq,!!a.passenger);
  if(a.rider)a.rider.visible=g.visible&&distanceSq<120**2;
  if(paused)continue;const l=lanes[a.lane];if(!l)continue;let targetSpeed=(g.userData.bike?7:i%5===0?4:6)*(.65+.35*trafficIntensity(minute));let p=l.p,q=l.q,len=l.len;if(a.turn){p=a.turn.p;q=a.turn.q;len=a.turn.len;}if(len<.001){a.turn=null;continue;}const dx=(q[0]-p[0])/len,dz=(q[1]-p[1])/len;if(taxiStep(a,people,dt,{dx,dz,release})){a.speed=0;continue;}if(a.taxiApproach)targetSpeed=Math.min(targetSpeed,2.4);const lookX=g.position.x+dx*4,lookZ=g.position.z+dz*4;const blocked=near(lookX,lookZ,parked,3.3)||nearAgent(lookX,lookZ,3.7,a)||close(lookX,lookZ,pos,3.3)||people.some(p=>!p.inTaxi&&p.activity!=='closed'&&close(lookX,lookZ,p.g.position,2.1));a.speed=Math.max(0,Math.min(targetSpeed,a.speed+(blocked?-8:2)*dt));if(blocked)continue;const t=Math.min(len,a.t+a.speed*dt),x=p[0]+dx*t,z=p[1]+dz*t;if(!valid(x,z)){a.speed=0;continue;}const moved=Math.hypot(x-g.position.x,z-g.position.z);
- pose(g,x,z,dx,dz);a.t=t;
+ // Preserve heading while stopped; changing lanes without displacement must not spin the chassis.
+ if(moved>1e-4)pose(g,x,z,dx,dz);a.t=t;
  a.roll+=moved;
  if(detailed&&a.wheels.length)setWheelDistance(a.wheels,a.roll);if(t>=len-.001){if(a.turn){a.lane=a.turn.to;a.turn=null;a.t=0;}else if(l.next.length){const index=i+a.step++;
  const next=lanes[a.feeder&&!a.passenger?approachTurn(l,approaches.steps,index):l.next[index%l.next.length]],d=Math.hypot(next.p[0]-l.q[0],next.p[1]-l.q[1]);if(d<.001){a.lane=next.id;a.t=0;}else{a.turn={p:l.q,q:next.p,len:d,to:next.id};a.t=0;}}else a.speed=0;}}}

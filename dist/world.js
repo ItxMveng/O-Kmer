@@ -1,3 +1,4 @@
+import {createChunkVisibilityUpdate} from './chunk-visibility.js';
 import {matchSouth,matchEast,matchWest,matchNortheast,matchNorthwest,matchSoutheast} from './south.js';
 import {station} from './bonne-fontaine.js';
 import {bataFronts,bataFacade} from './bata.js';
@@ -783,5 +784,5 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  const surfaceY=(x,z)=>{const entry=stepLookup(x,z);
   const step=entry?.heights?stairTriangleHeight(entry.triangle,entry.heights,x,z):entry?.height;
   return Math.max(groundY(x,z)+(surfaceLookup(x,z)?.offset||0),step??-Infinity);};
- return{buildings:buildingRecords,chunks,roadSegments,groundY,surfaceY,surfaceAt:(x,z)=>surfaceLookup(x,z),drapedGeometry,blocked,roadSurfaceAt,diagnostics:{roadTriangles:roadsFinal.length,sidewalkTriangles:sidewalksFinal.length,shoulderTriangles:shouldersFinal.length,stairTreads:stepEntries.length/2,roadBuildingOverlapRemovedM2:Math.round(overlapArea)},update(x,z,range){for(const c of chunks.values())c.group.visible=Math.hypot(c.x-x,c.z-z)<range+size;},nearestRoad};
+ return{buildings:buildingRecords,chunks,roadSegments,groundY,surfaceY,surfaceAt:(x,z)=>surfaceLookup(x,z),drapedGeometry,blocked,roadSurfaceAt,diagnostics:{roadTriangles:roadsFinal.length,sidewalkTriangles:sidewalksFinal.length,shoulderTriangles:shouldersFinal.length,stairTreads:stepEntries.length/2,roadBuildingOverlapRemovedM2:Math.round(overlapArea)},update:createChunkVisibilityUpdate(chunks,size),nearestRoad};
 }

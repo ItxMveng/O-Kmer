@@ -7,7 +7,7 @@ export const AUTO_QUALITY={
 };
 // A sharpness preference affects only the drawing buffer, not visibility or LOD.
 export function renderPixelRatio(native, cap, {sharp=false,touch=false}={}){
- return Math.min(native,sharp?Math.max(cap,touch?1.25:1):cap);
+ return Math.min(native,sharp?Math.max(cap,1):cap);
 }
 export function createAutoQuality(){
  let mode='fluid',seconds=0,frames=0,fast=0;

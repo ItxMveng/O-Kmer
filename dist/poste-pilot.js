@@ -50,6 +50,13 @@ export function posteSpawn(world,blocked) {
   return point && {...point, yaw: Math.atan2(point.x - x, point.z - z)+(world.surfaceAt?.(point.x,point.z)?.sidewalk?-.42:0)};
 }
 
+// Arrival composition: stand on the same validated sidewalk, but look
+// toward the open landscaped roundabout rather than into the nearby facade.
+export function posteArrivalYaw(point,target=[-4,-85]){
+ if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.z))return 0;
+ return Math.atan2(point.x-target[0],point.z-target[1]);
+}
+
 export function posteStops(world, spawn, blocked) {
   const shop = pilotRoadside(world, [-47, -58], {roadId: POSTE_PILOT.roundabout, avoid: [spawn], blocked});
   if (!shop) return null;

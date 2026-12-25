@@ -44,8 +44,28 @@ export function roadStrip(points,width){
  return {points:p,left,right,triangles};
 }
 export function createSurfaceIndex(entries,cell=40){
- const grid=new Map();for(const e of entries){const xs=e.triangle.map(p=>p[0]),zs=e.triangle.map(p=>p[1]);for(let i=Math.floor(Math.min(...xs)/cell);i<=Math.floor(Math.max(...xs)/cell);i++)for(let j=Math.floor(Math.min(...zs)/cell);j<=Math.floor(Math.max(...zs)/cell);j++){const k=`${i},${j}`;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(e);}}
- return (x,z)=>{let best=null;for(const e of grid.get(`${Math.floor(x/cell)},${Math.floor(z/cell)}`)||[]){const t=e.triangle;if(cross(t[0],t[1],[x,z])<=1e-6&&cross(t[1],t[2],[x,z])<=1e-6&&cross(t[2],t[0],[x,z])<=1e-6&&(!best||e.offset>best.offset))best=e;}return best;};
+ const grid=new Map();
+ for(const e of entries){
+  const [a,b,c]=e.triangle,edges=[[a[0],a[1],b[0]-a[0],b[1]-a[1]],[b[0],b[1],c[0]-b[0],c[1]-b[1]],[c[0],c[1],a[0]-c[0],a[1]-c[1]]];
+  const item={e,edges};
+  const endX=Math.floor(Math.max(a[0],b[0],c[0])/cell),endZ=Math.floor(Math.max(a[1],b[1],c[1])/cell);
+  for(let i=Math.floor(Math.min(a[0],b[0],c[0])/cell);i<=endX;i++){
+   if(!grid.has(i))grid.set(i,new Map());
+   const row=grid.get(i);
+   for(let j=Math.floor(Math.min(a[1],b[1],c[1])/cell);j<=endZ;j++){
+    if(!row.has(j))row.set(j,[]);
+    row.get(j).push(item);
+   }
+  }
+ }
+ const crossAt=(edge,x,z)=>edge[2]*(z-edge[1])-edge[3]*(x-edge[0]);
+ return (x,z)=>{
+  let best=null;
+  for(const {e,edges} of grid.get(Math.floor(x/cell))?.get(Math.floor(z/cell))||[]){
+   if(crossAt(edges[0],x,z)<=1e-6&&crossAt(edges[1],x,z)<=1e-6&&crossAt(edges[2],x,z)<=1e-6&&(!best||e.offset>best.offset))best=e;
+  }
+  return best;
+ };
 }
 export function foundationForFootprint(min,max){const baseY=max+.08;return {baseY,depth:Math.max(.15,baseY-min+.12)};}
 
