@@ -25,9 +25,11 @@ export function planInfill(data,roads,landscape,fronts=null){
  const blocked=(x,z,r)=>roadBlocked(x,z,r)||waterBlocked(x,z,r)||landscape.areas.some(a=>inPolygon(x,z,a.points)||a.points.slice(1).some((b,i)=>distanceToSegment(x,z,a.points[i],b)<r+1));
  let id=8000000000;
  for(let row=0;row<2;row++)for(const road of fronts||roads){
-  if(road.width<4)continue;const dx=road.b[0]-road.a[0],dz=road.b[1]-road.a[1],len=Math.hypot(dx,dz);if(len<22)continue;
+  if(road.width<4)continue;const dx=road.b[0]-road.a[0],dz=road.b[1]-road.a[1],len=Math.hypot(dx,dz);if(len<(road.crossOnly?14:22))continue;
   const ux=dx/len,uz=dz/len,nx=-uz,nz=ux,angle=-Math.atan2(dz,dx);
-  for(let d=11;d<len-8;d+=23)for(const side of [-1,1]){
+  // The left shoulder of a divided street can be the central reservation.
+  const sides=road.crossOnly&&road.tags.oneway==='yes'?[1]:[-1,1];
+  for(let d=road.crossOnly?8:11;d<len-(road.crossOnly?5:8);d+=road.crossOnly?17:23)for(const side of sides){
    const seed=Math.abs(Math.round(road.a[0]*13+road.a[1]*7+d*19+row*11)),w=7+seed%4,depth=7+seed%3,h=seed%5===0?6.2:3.1+(seed%3)*.25;
    const offset=road.width/2+(fronts?14:9)+row*19,cx=road.a[0]+ux*d+nx*offset*side,cz=road.a[1]+uz*d+nz*offset*side,r=Math.hypot(w/2,depth/2);
    if(Math.abs(cx)>620||Math.abs(cz)>620||blocked(cx,cz,r)||landscape.trees.some(p=>{const x=p[0]-cx,z=p[1]-cz;return Math.abs(x*ux+z*uz)<w/2+1&&Math.abs(x*nx+z*nz)<depth/2+1;}))continue;

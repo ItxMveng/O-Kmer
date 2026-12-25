@@ -42,6 +42,11 @@ function sector(id){
  const world={links:cross.links,roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
   blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
  const plan=avenueLayout(world,landscape.areas,d.origin);
+ if(id==='axe-ouest-03'){
+  assert.ok(extra.parcels.length>0);
+  assert.ok(plan.beds.length>0);
+  assert.ok(plan.signs.some(s=>s.link&&s.label==='Briqueterie'));
+ }
  const result={world,plan,origin:d.origin};
  cache.set(id,result);
  return result;
@@ -106,4 +111,13 @@ test('Travelling straight on a radial route does not divert into an overlapping 
    assert.ok(!linkTransition(links,id,{x,z},[route])?.enter,id+' '+m);
   }
  }
+});
+
+test('Short one-way frontages only add buildings on the outer shoulder',()=>{
+ const road={a:[0,0],b:[18,0],tags:{oneway:'yes'},width:8};
+ const infill={buildings:[],parcels:[]};
+ const cross={links:[{}],match:()=>({market:true,one:true})};
+ fillLinks(cross,{buildings:[]},[road],{areas:[],trees:[],waterways:[]},infill);
+ assert.ok(infill.parcels.length>0);
+ assert.ok(infill.parcels.every(p=>p.cz>0));
 });

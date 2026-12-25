@@ -83,8 +83,14 @@ export function linkView(id,name,origin){
  const link=main?.dir===1&&id===main.b?all.find(l=>l.id===main.id+'r'):main;
  if(!link)return;
  const points=link.a===id?link.points:[...link.points].reverse();
- const [x,z]=points.find(p=>Math.abs(p[2]-points[0][2])>45)||points[0];
- const [targetX,targetZ]=points.find(p=>Math.hypot(p[0]-x,p[1]-z)>36&&Math.abs(p[2]-points[0][2])>70)||points.at(-1);
+ const at=d=>{
+  const i=points.findIndex(p=>Math.abs(p[2]-points[0][2])>=d);
+  if(i<1)return points.at(-1);
+  const [x,z,m]=points[i-1],[u,v,n]=points[i];
+  const t=(d-Math.abs(m-points[0][2]))/Math.abs(n-m);
+  return [x+t*(u-x),z+t*(v-z)];
+ };
+ const [x,z]=at(10),[targetX,targetZ]=at(44);
  return {x,z,targetX,targetZ,eye:2.05,rise:3.2,fov:66,minAspect:1.28};
 }
 
@@ -119,8 +125,8 @@ export function fillLinks(cross,data,roads,landscape,infill){
  if(!cross.links.length)return;
  const fronts=roads.filter(r=>{
   const f=cross.match(r.a,r.b,r.tags);
-  return f?.market&&!f.one;
- });
+  return f?.market&&r.tags.junction!=='roundabout';
+ }).map(r=>({...r,crossOnly:true}));
  if(!fronts.length)return;
  const occupied={...data,buildings:[...data.buildings,...infill.buildings]};
  const extra=planInfill(occupied,roads,landscape,fronts);

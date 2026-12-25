@@ -25,11 +25,11 @@ export function avenuePlan(b){
  const s=specs.get(String(b.id));
  return s&&s[1]===b.points.length?{name:s[0],height:s[2],title:s[3],face:s[4]}:null;
 }
-function lettering(title,ink,paper){
+function lettering(title,ink,paper,compact=false){
  if(!title||typeof document==='undefined')return null;
- const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=112;
- const ctx=canvas.getContext('2d');ctx.fillStyle=paper;ctx.fillRect(0,0,1024,112);
- ctx.fillStyle=ink;ctx.font='bold 84px Arial';ctx.textAlign='center';ctx.fillText(title,512,86,970);
+ const canvas=document.createElement('canvas');canvas.width=compact?412:1024;canvas.height=112;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=paper;ctx.fillRect(0,0,canvas.width,112);
+ ctx.fillStyle=ink;ctx.font=compact?'bold 50px Arial':'bold 84px Arial';ctx.textAlign='center';ctx.fillText(title,canvas.width/2,compact?74:86,compact?388:970);
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
  return new T.MeshStandardMaterial({map,side:T.DoubleSide});
 }
@@ -395,7 +395,7 @@ function addSquares(scene,world,plan,solids,box){
   const y=world.groundY(x,z);
   pots.push([x,y+1.78,z,.069,3.56,.069,'#666e70']);
   box(x,y+3.39,z,3.48,1.02,.105,angle,'#e1dfce');
-  const mat=lettering(label+'  ↑','#faf6dd',link?'#16754c':'#215989');
+  const mat=lettering(label+'  ↑','#faf6dd',link?'#16754c':'#215989',link);
   if(mat){
    const face=new T.Mesh(new T.PlaneGeometry(3.38,.92),mat);
    face.rotation.y=angle;face.position.set(x+.06*Math.sin(angle),y+3.39,z+.06*Math.cos(angle));scene.add(face);

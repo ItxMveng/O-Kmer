@@ -121,6 +121,21 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    const at=(s,d)=>[a[0]+(dx*s-side*dz*(width/2+d))/len,a[1]+(dz*s+side*dx*(width/2+d))/len];
    if(Math.max(...at(len/2,1).map(Math.abs))>641)continue;
    const clear=(s,d,w,h)=>[-w,0,w].every(u=>[-h,h].every(v=>safe(at(s+u,d+v),.25)));
+   // Rue 2.011 splits around a reservation. Follow the opposing carriageway
+   // and leave breaks for turns, footpaths and side streets.
+   if(cross==='ouest-no1'&&one){
+    for(let s=2;s<len-1.6;s+=4.2){
+     const left=d=>at(s,-width-d);
+     let gap=1;
+     while(gap<17&&!world.roadSurfaceAt(...left(gap)))gap+=.5;
+     const other=world.roadSurfaceAt(...left(gap));
+     if(gap<3||gap>=17||other?.frontage?.cross!=='ouest-no1r')continue;
+     const mid=-width-gap/2,p=at(s,mid);
+     if(!free(p,3.8)||![-1.6,0,1.6].every(u=>[-.75,0,.75].every(v=>safe(at(s+u,mid+v),.25))))continue;
+     plan.beds.push({p,a:Math.atan2(-dx,dz),i:plan.beds.length});
+     occupied.push(p);
+    }
+   }
    if(east||drain)eastEdge(plan,road.frontage,at,len,angle,side,safe,free,occupied);
    // Keep the central welcome scene and the paved pedestrian route free.
    for(let s=0;s<len;s+=3){
@@ -186,9 +201,9 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
     occupied.push(p);
    }
    // Enclose some of the deeper plots, leaving driveways and junctions open.
-   if((!market||grove)&&(!west||m>2060)&&!stadium&&!compound&&(m>1880||!south)){
+   if((!market||grove||cross)&&(!west||m>2060)&&!stadium&&!compound&&(m>1880||!south)){
     for(let s=1.5;s<len-7;s+=16.8){
-     const reach=(grove?11:green?5.7:8.8)+Math.sin(seed+s),end=Math.min(s+10,len-1);
+     const reach=(grove?11:green?5.7:cross&&market?14:8.8)+Math.sin(seed+s),end=Math.min(s+10,len-1);
      const line=Array.from({length:11},(_,i)=>at(s+(end-s)*i/10,reach));
      if(!line.every(q=>take(q,.6)))continue;
      plan.courtside.push({a:line[0],b:line[10],angle,seed:Math.round(seed+s+side)});
@@ -216,7 +231,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      else if(k%5===1)plan.palms.push({x:p[0],z:p[1],h:5.6+Math.sin(k),seed:k,crown:2,full:true});
      else plan.trees.push(p);
      occupied.push(p);
-     if(!green)break;
+     if(!green&&(!cross||d>14))break;
     }
    }
   }
