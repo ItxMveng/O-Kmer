@@ -16,6 +16,10 @@ for(const [axis,id,h,stops] of [['no','37757299',18],['se','192866062',8.4],['so
    const world=buildWorld(scene,{buildings:[b],roads:[]},{concrete:new T.MeshStandardMaterial()});
    assert.equal(world.buildings[0].h,h);
    assert.ok(world.buildings[0].visualStatus);
+   if(id==='971965944'){
+    const {x,z,nx,nz}=world.buildings[0].shopDoor;
+    assert.ok(Number.isFinite(x+z)&&nz<0&&Math.abs(Math.hypot(nx,nz)-1)<1e-6);
+   }
    const box=new T.Box3().setFromObject(scene);
    assert.ok(Number.isFinite(box.max.y)&&box.max.y>=h);
    const [x,z]=b.points[0];

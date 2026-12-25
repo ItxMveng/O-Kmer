@@ -71,7 +71,7 @@ export function stadiumGrounds(plan,world,safe,free,occupied){
 }
 
 export function shopApron(world,faces){
- const door=world.buildings?.find(b=>b.id==='527204580')?.entry;
+ const door=world.buildings?.find(b=>b.shopDoor)?.shopDoor??world.buildings?.find(b=>b.id==='527204580')?.entry;
  if(!door)return [];
  const {x,z,nx,nz}=door;
  const at=(u,d)=>[x+nx*d+nz*u,z+nz*d-nx*u];

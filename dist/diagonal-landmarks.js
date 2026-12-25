@@ -16,8 +16,8 @@ function fascia(text){
  return new T.MeshStandardMaterial({map,roughness:.8,side:T.DoubleSide});
 }
 
-export function buildLandmark(b,{add,wall,rect,flatPlane,registerSolid}){
- if(b.id==='207197253'||b.id==='971965944')return southwestLandmark(b,add,wall,rect,flatPlane,registerSolid);
+export function buildLandmark(b,{add,wall,rect,flatPlane,registerSolid,groundY}){
+ if(b.id==='207197253'||b.id==='971965944')return southwestLandmark(b,add,wall,rect,flatPlane,registerSolid,groundY);
  const market=String(b.id)==='192866062',p=b.points,h=b.h;
  const mat=(color,roughness=.85)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
  const stone=mat(market?'#dd9572':'#dec7a6'),trim=mat('#f3e7d0'),frame=mat('#635b55');
@@ -171,11 +171,12 @@ export function boulevardPalms(scene,world,roads){
 
 // The north-facing porch and rounded shop entrance are part of the surveyed
 // polygons. Use their local axes so adjoining sectors draw the same facade.
-function southwestLandmark(b,add,wall,rect,flatPlane,registerSolid){
+function southwestLandmark(b,add,wall,rect,flatPlane,registerSolid,groundY){
  const palace=b.id==='207197253',p=b.points,h=b.h;
  const paint=color=>new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.82});
  const plaster=paint(palace?'#eddfc9':'#efaa27'),trim=paint(palace?'#fff5dc':'#c72f24');
  const roof=paint(palace?'#41644c':'#a52629'),shadow=paint('#443431'),glass=paint('#354957'),steel=paint('#c2c7c0');
+ const tread=paint('#a08468'),edge=paint('#725641');
  const [x,z]=p[0],[u,v]=p[palace?3:8],len=Math.hypot(u-x,v-z);
  const c=(u-x)/len,s=(v-z)/len,angle=-Math.atan2(s,c);
  const at=(a,d)=>[x+(a+len/2)*c+s*d,z+(a+len/2)*s-c*d];
@@ -210,6 +211,13 @@ function southwestLandmark(b,add,wall,rect,flatPlane,registerSolid){
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(new Array(36).fill(0),2));g.computeVertexNormals();add(g,roof,x,z);
   part(0,3.38,5.15,3.2,.12,3,shadow);
+  for(const a of [-2.7,-1.7,1.7,2.7])part(a,3.55,5.55,.18,.18,3.78,trim);
+  for(const a of [-.77,.77]){
+   part(a,3.48,5.15,1.39,.1,2.88,edge);
+   for(const y of [4.51,5.8])part(a,3.55,y,1.14,.1,1.08,shadow);
+  }
+  part(0,3.84,3.72,6.65,1.55,.08,tread);
+  part(0,3.74,7.34,7.92,2.45,.12,edge);
   part(0,3.75,7.53,7.9,2.4,.28,roof);
   part(0,3.82,3.56,6.6,1.5,.28,plaster);
   for(const side of [-1,1]){
@@ -224,8 +232,10 @@ function southwestLandmark(b,add,wall,rect,flatPlane,registerSolid){
    for(let i=0;i<20;i++){
     const a=side*(3.46+i*.38),top=(20-i)*.185;
     part(a,3.68,top/2,.39,1.65,top,plaster);
+    part(a,3.68,top,.41,1.77,.055,tread);
+    part(a,4.52,top-.036,.405,.06,.063,edge);
     part(a,4.46,top+.46,.092,.1,.92,trim);
-    part(a,4.46,top+.92,.41,.15,.13,trim);
+    part(a,4.46,top+.92,.41,.15,.13,tread);
    }
   }
  }else{
@@ -238,13 +248,34 @@ function southwestLandmark(b,add,wall,rect,flatPlane,registerSolid){
    }
    for(const a of [4.1,13.55])part(side*a,1.1,4.25,.5,.5,8.5,trim);
   }
+  const [doorX,doorZ]=at(0,3.83);
+  b.shopDoor={x:doorX,z:doorZ,nx:s,nz:-c};
+  // Match the visible plinth to local terrain, including on the downhill side.
+  const drop=Math.max(.24,b.baseY+.24-groundY(...at(0,6.8)));
+  const steps=Math.min(10,Math.ceil(drop/.17));
+  for(let j=0;j<steps;j++){
+   const d=3.98+2.9*(j+.5)/steps,top=.24-j*drop/steps;
+   const low=Math.min(top-.1,groundY(...at(-3,d))-b.baseY-.1,groundY(...at(3,d))-b.baseY-.1);
+   part(0,d,(top+low)/2,6.5,2.9/steps+.015,top-low,steel);
+   part(0,d,top,6.55,2.9/steps+.025,.045,tread);
+   for(const a of [-3.15,3.15]){
+    part(a,d,top+.45,.06,.06,.9,steel);
+    part(a,d,top+.91,.075,2.9/steps+.03,.075,trim);
+   }
+  }
   part(0,3.65,2.1,5.35,.2,3.8,glass);
   for(let j=-2;j<=2;j++)part(j*1.04,3.79,2.08,.08,.08,3.78,steel);
   part(0,1.22,4.12,len,2.72,.38,trim);
   part(0,3.66,4.13,8.6,2.66,.47,trim);
-  part(0,3.65,7,8,.35,1.65,plaster);
+  for(const a of [-2.4,-.92,.92,2.4]){
+   const [px,pz]=at(a,3.53);
+   const pane=new T.CircleGeometry(1,28);
+   pane.scale(.55,Math.abs(a)<1?1.18:.82,1);pane.rotateY(angle);
+   pane.translate(px,b.baseY+5.88,pz);add(pane,glass,px,pz);
+  }
+  part(0,3.65,7.68,8,.35,1.26,plaster);
   const sign=fascia('DÔVV MENDONG'),[px,pz]=at(0,3.87);
-  if(sign)flatPlane(7.6,1.03,px,b.baseY+7,pz,angle+Math.PI,sign);
+  if(sign)flatPlane(7.6,1.03,px,b.baseY+7.68,pz,angle+Math.PI,sign);
  }
  b.visualStatus=palace?'efoulan-palace':'mendong-shop';
 }

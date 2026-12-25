@@ -229,7 +229,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   }
   if(!splitEmergence)addFoundation(p,baseY,foundationBottom);
   registerSolid(building);
-  if(landmarkHeight(b.id)){buildLandmark(building,{add,wall,rect,flatPlane,registerSolid});continue;}
+  if(landmarkHeight(b.id)){buildLandmark(building,{add,wall,rect,flatPlane,registerSolid,groundY});continue;}
   if(String(b.id)==='609952992'&&p.length===5){melenShop(building,add);continue;}
   if(options.boulevardMai&&String(b.id)==='192838372'&&p.length===14){buildPavilion(building,add);continue;}
   const stand=options.boulevardMai&&grandstandPlan(b);
