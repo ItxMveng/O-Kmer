@@ -19,8 +19,8 @@ function fascia(text){
 export function buildLandmark(b,{add,wall,rect,flatPlane}){
  const market=String(b.id)==='192866062',p=b.points,h=b.h;
  const mat=(color,roughness=.85)=>new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide});
- const stone=mat(market?'#e1bd88':'#dec7a6'),trim=mat('#f3e7d0'),frame=mat('#635b55');
- const glass=mat('#385361',.32),roof=mat(market?'#884753':'#bcb8ac'),blind=mat('#aaa69e'),brick=mat('#a5654e');
+ const stone=mat(market?'#dd9572':'#dec7a6'),trim=mat('#f3e7d0'),frame=mat('#635b55');
+ const glass=mat('#385361',.32),roof=mat(market?'#80394b':'#bcb8ac'),blind=mat('#aaa69e'),brick=mat('#c87856');
  const sign=fascia(market?'MARCHÉ D’EKOUNOU':'PALAIS DES CONGRÈS DE YAOUNDÉ');
  const winding=Math.sign(p.slice(1).reduce((sum,[x,z],i)=>sum+p[i][0]*z-p[i][1]*x,0));
  const cap=new T.ShapeGeometry(new T.Shape(p.map(([x,z])=>new T.Vector2(x,-z))));
@@ -39,7 +39,7 @@ export function buildLandmark(b,{add,wall,rect,flatPlane}){
   band(len/2,h,.16,len+.12,.48,.68,roof);
   if(len<6)continue;
   const n=Math.floor(len/(market?3.7:5)),span=len/n;
-  const entrance=market?i===0:i===3;
+  const entrance=market?i===0||len>25&&nz>.7:i===3;
   if(market&&len>13){
    // Folded sheet-metal eaves. Extend inward so they don't cover the street.
    const [mx,mz]=at(len/2,-1.55);
@@ -49,15 +49,14 @@ export function buildLandmark(b,{add,wall,rect,flatPlane}){
    for(let j=0;j<n;j++){
     const u=(j+.5)*span;
     band(j*span+.1,1.87,.45,.37,3.74,.44,brick);
-    for(let k=0;k<8;k++){
-     const a=Math.PI*k/8,c=Math.PI*(k+1)/8;
-     const r=span/2,dx=r*(Math.cos(c)-Math.cos(a)),dy=.78*(Math.sin(c)-Math.sin(a));
-     const [px,pz]=at(u+r*Math.cos(a)+dx/2,.46);
-     const arch=new T.BoxGeometry(Math.hypot(dx,dy)+.05,.21,.35);
-     arch.rotateZ(Math.atan2(dy,dx));arch.rotateY(angle);
-     arch.translate(px,b.baseY+2.86+.78*Math.sin(a)+dy/2,pz);
-     add(arch,brick,px,pz);
-    }
+    // A continuous soffit casts shade over the roller shutters.
+    const r=span/2,profile=new T.Shape();
+    profile.moveTo(-r,3.8);profile.lineTo(-r,2.52);
+    profile.quadraticCurveTo(0,4.7,r,2.52);
+    profile.lineTo(r,3.8);profile.closePath();
+    const arch=new T.ExtrudeGeometry(profile,{depth:.33,bevelEnabled:false,curveSegments:12});
+    const [px,pz]=at(u,.46+.165*winding);
+    arch.rotateY(angle);arch.translate(px,b.baseY,pz);add(arch,brick,px,pz);
    }
   }
   const floors=market?2:3;
@@ -67,12 +66,14 @@ export function buildLandmark(b,{add,wall,rect,flatPlane}){
     const shutter=market&&!f&&j%4!==1;
     const y=f*h/floors+(market?1.77:2.55);
     if(market&&f===1){
-     for(const q of [-1,1])band(u+q*span*.23,y,.21,.064,2.4,.11,trim);
-     for(const q of [-1,0,1])band(u,y+q*.6,.21,span-.44,.06,.11,trim);
+     for(const q of [-2,-1,0,1,2])band(u+q*(span-.44)/4,y,.21,.064,2.4,.11,trim);
+     for(const q of [-2,-1,0,1,2])band(u,y+q*.59,.21,span-.44,.06,.11,trim);
     }
     band(u,y,.08,span-.44,market?(f?2.36:3):4.6,.12,shutter?blind:glass);
     if(shutter){
-     for(let k=1;k<7;k++)band(u,.28+k*.43,.16,span-.45,.045,.045,frame);
+     const lift=j%3===0?.68:0;
+     for(let k=1;k<14;k++)band(u,.28+k*.21,.16,span-.45,.024,.035,frame);
+     if(lift)band(u,.28+lift/2,.17,span-.46,lift,.06,frame);
     }else{
      band(u,y,.2,.11,market?(f?2.36:3):4.6,.12,trim);
      band(u,y+.64,.2,span-.44,.09,.13,frame);

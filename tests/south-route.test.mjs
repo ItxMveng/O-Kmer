@@ -7,7 +7,8 @@ import {clearRouteEdges,joinKondengui,eastView,eastViews} from '../dist/east.js'
 import {joinWest,westViews,westView} from '../dist/west-verges.js';
 import {shopApron,joinFoe,northeastView,northeastViews} from '../dist/northeast.js';
 import {northwestInfill,northwestView,northwestViews} from '../dist/northwest.js';
-import {matchNorthwest,matchNortheast,matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
+import {southeastView,southeastViews,southeastInfill} from '../dist/southeast.js';
+import {matchSoutheast,matchNorthwest,matchNortheast,matchWest,matchEast,matchSouth,southViews,southView} from '../dist/south.js';
 register('./three-vendor-loader.mjs',import.meta.url);
 const {avenueLayout}=await import('../dist/adenauer.js'),{bataFronts}=await import('../dist/bata.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
@@ -25,18 +26,26 @@ function index(items){
  }
  return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
 }
-for(const direction of ['est','sud','ouest','ne','no']){
-const nw=direction==='no',ne=direction==='ne',east=direction==='est',west=direction==='ouest';
+for(const direction of ['est','sud','ouest','ne','no','se']){
+const se=direction==='se',nw=direction==='no',ne=direction==='ne',east=direction==='est',west=direction==='ouest';
 const axis=read('axe-'+direction);
 assert.equal(axis.points.at(-1)[2],10000);
 for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>{
  const file=f=>read('sectors/'+id+'/'+f),raw=joinKondengui(file('yaounde-world'));
- const {points}=sectorRoute(axis,id,raw.origin),mark=nw?matchNorthwest(points):ne?matchNortheast(points):west?matchWest(points):east?matchEast(points):matchSouth(points);
- const d=east||west||ne||nw?clearRouteEdges(west?joinWest(raw):ne?joinFoe(raw):raw,mark):raw;
+ const {points}=sectorRoute(axis,id,raw.origin);
+ const shared=se&&n<=2?matchSouth(sectorRoute(read('axe-sud'),id.replace('axe-se-','axe-sud-'),raw.origin).points):()=>null;
+ const branch=se&&matchSoutheast(points);
+ const seMark=(...args)=>shared(...args)??branch(...args);
+ const mark=se?seMark:nw?matchNorthwest(points):ne?matchNortheast(points):west?matchWest(points):east?matchEast(points):matchSouth(points);
+ const d=east||west||ne||nw||se?clearRouteEdges(west?joinWest(raw):ne?joinFoe(raw):raw,mark):raw;
  const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,tags:r.tags,width:roadWidth(r.tags),frontage:mark(r.points[i],b,r.tags)})));
  if(nw&&n>=3&&n<=5){
   const extra=northwestInfill(d,roads,file('landscape'),mark);
   assert.ok(extra.buildings.length>0&&extra.buildings.every(b=>b.reconstructed));
+  d.buildings.push(...extra.buildings);
+ }
+ if(se&&n>=3){
+  const extra=southeastInfill(d,roads,file('landscape'),mark);
   d.buildings.push(...extra.buildings);
  }
  const near=index(roads),homes=index(d.buildings);
@@ -68,7 +77,7 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
   if(best<50&&Math.abs(at-m)<=410)sides[side]++;
  }
  assert.deepEqual([...blocked],[]);
- if(east||west||ne||nw){
+ if(east||west||ne||nw||se){
   const hit=new Set();
   for(const r of roads.filter(r=>r.frontage)){
    const [x,z]=r.a,dx=r.b[0]-x,dz=r.b[1]-z,len=Math.hypot(dx,dz);
@@ -83,6 +92,22 @@ for(const [n,{id,m}] of axis.stops.entries())test(direction+' corridor '+id,()=>
   assert.deepEqual([...hit],[]);
  }
  assert.deepEqual(gaps,[]);
+ if(se){
+  assert.ok(sides.every(count=>count>=(n?30:10)));
+  if(n>=2)assert.ok(fronts.some(f=>f.frontage.se));
+  if(n>=3)assert.ok(d.buildings.some(b=>b.reconstructed));
+  if(n===5){
+   assert.ok(plan.stalls.some(s=>s.produce));
+   const market=d.buildings.find(b=>b.id==='192866062');
+   assert.ok(market&&market.points.length>10);
+  }
+  if(n===12)assert.ok(roads.some(r=>r.frontage?.span&&r.frontage.m===10000));
+  if(n){
+   const view=southeastView(id,southeastViews[n-1][0]);
+   assert.ok(!world.blocked(view.x,view.z)&&world.roadSurfaceAt(view.x,view.z));
+  }
+  return;
+ }
  if(nw){
   if(n){
    assert.ok(sides.every(count=>count>=(n===1?5:60)));
@@ -188,4 +213,16 @@ test('Ngousso shop approach stops before the roadway and avoids walls',()=>{
  assert.ok(access.length>2&&faces.length>10);
  assert.ok(access.every(p=>p.x<18&&p.z===20));
  assert.ok(faces.flat().every(([x,z])=>x<18&&z>=18));
+});
+
+test('Ekounou arcades follow both mapped street fronts',async()=>{
+ const {buildLandmark}=await import('../dist/diagonal-landmarks.js');
+ const market=read('sectors/axe-se-05/yaounde-world').buildings.find(b=>b.id==='192866062');
+ const parts=[],panes=[];
+ buildLandmark({...market,h:8.4,baseY:0},{add:g=>parts.push(g),rect:(...args)=>panes.push(args),wall:()=>{},flatPlane:()=>{}});
+ assert.ok(parts.length>30&&panes.length>300);
+ for(const g of parts){
+  assert.ok(g.attributes.position.array.every(Number.isFinite));
+  g.dispose();
+ }
 });
