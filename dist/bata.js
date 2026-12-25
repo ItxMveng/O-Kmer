@@ -312,7 +312,20 @@ export function bataFronts(roads,origin,places=[]){
  };
 }
 
-export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
+// A deep plot can rise several metres behind the shop. Only lower the
+// street-facing fit-out, keeping the surveyed foundation and roof intact.
+export function storefrontLevel(b,front,groundY){
+ if(!front.frontage?.cross||!groundY)return b.baseY;
+ const [x,z]=b.points[front.face],[u,v]=b.points[front.face+1];
+ const count=Math.ceil(Math.hypot(u-x,v-z)/2)||1;
+ let level=-Infinity;
+ for(let i=0;i<=count;i++)
+  level=Math.max(level,groundY(x+(u-x)*i/count,z+(v-z)*i/count));
+ return Math.min(b.baseY,level+.12);
+}
+export function bataFacade(building,front,{rect,panel,materials:m,angle,out,len,add,groundY}){
+ const baseY=storefrontLevel(building,front,groundY);
+ const b={...building,baseY,h:building.h+(building.baseY-baseY)};
  const {face,seed,accent,sign}=front,[x,z]=b.points[face],nx=Math.sin(angle),nz=Math.cos(angle);
  const at=(u,d)=>[x+nz*u+nx*out*d,z-nx*u+nz*out*d];
  const box=(u,y,w,h,d,depth,mat)=>{
@@ -323,11 +336,11 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  };
  const n=Math.max(1,Math.round(len/3.65)),w=len/n,door=Math.floor(n/2);
  const [ex,ez]=at(w*(door+.5),0);
- b.entry={x:ex,z:ez,nx:nx*out,nz:nz*out};
+ building.entry={x:ex,z:ez,nx:nx*out,nz:nz*out,threshold:baseY};
  const top=Math.min(2.62,b.h-.47);
  if(front.blue&&sign){
   const [x,z]=at(len/2,0);
-  b.entry={x,z,nx:nx*out,nz:nz*out};
+  building.entry={x,z,nx:nx*out,nz:nz*out,threshold:baseY};
   // Blue curtain wall, inset entry, projecting sunshade and cream piers.
   const cream=front.plaster,h=b.h,cols=Math.ceil(len/1.82),step=len/cols;
   pane(len/2,h/2,len,h,.052,front.blue);
@@ -362,6 +375,8 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
  box(len/2,.095,len,.19,.2,.53,m.concrete);
  for(let i=0;i<n;i++){
   const u=w*(i+.5);
+  const tenant=front.panels?.[Math.floor(u*front.panels.length/len)];
+  const office=tenant&&(/bank|banque|credit union|finance|assurance/i.test(tenant.name)||tenant.trade==='bank');
   const home=!sign&&(front.residential||!front.market&&front.tongolo&&seed%5<2);
   if(front.frontage?.south&&front.frontage.m>1800&&front.frontage.m<4000&&!sign&&len>11&&i!==door){
    // Industrial frontage: steel loading shutters, vents and a painted kick plate.
@@ -370,10 +385,9 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
    for(let j=0;j<4;j++)pane(u,2.22+j*.07,w*.6,.034,.15,m.window);
    box(u,.15,w,.3,.16,.09,front.rust);
   }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne||(front.frontage?.nw||front.frontage?.se||front.frontage?.so||front.frontage?.cross)&&front.frontage.market)&&!home&&!front.pharmacy&&
-           (seed+i)%4!==0&&(front.market||seed%3===0)){
+           (seed+i)%4!==0&&(front.market||seed%3===0)&&!office){
    const variant=(seed+i)%4;
-   const tenants=front.panels||[];
-   const kind=displayKind(tenants[Math.floor(u*tenants.length/len)]);
+   const kind=displayKind(tenant);
    const key=kind+':'+(kind==='general'?variant:variant%2);
    const stock=front.stock[key]??=shelves(variant,kind);
    const tone=[front.iron,front.rust,front.jade,accent][variant];

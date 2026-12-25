@@ -511,7 +511,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    const angle=-Math.atan2(end[1]-a[1],end[0]-a[0]),nx0=Math.sin(angle),nz0=Math.cos(angle);
    const out=insidePolygon((a[0]+end[0])/2+nx0*.2,(a[1]+end[1])/2+nz0*.2,visual)?-1:1;
    if(bata?.face===i){
-    bataFacade(building,bata,{rect,panel,materials,angle,out,len,add});continue;
+    bataFacade(building,bata,{rect,panel,materials,angle,out,len,add,groundY});continue;
    }
    if(design){
     for(const m of facadeModules(design.kind,len,h,{caaStreet:options.posteCaaFront})){
@@ -697,14 +697,15 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
   if(++batch%32===0)yield;
   const entry=building.entry;if(!entry)continue;const {nx,nz}=entry,w=entry.width??1.10;
   if(Math.abs(entry.x)>645||Math.abs(entry.z)>645)continue;
-  const near=groundY(entry.x+nx*.7,entry.z+nz*.7),rise=building.baseY-near;
+  const threshold=entry.threshold??building.baseY;
+  const near=groundY(entry.x+nx*.7,entry.z+nz*.7),rise=threshold-near;
   if(rise<.18||rise>2.8)continue;
   let spec=null;
   for(let n=1;n<=16;n++){
    const end=.65+n*.30,lastD=.65+(n-.5)*.30,lastX=entry.x+nx*lastD,lastZ=entry.z+nz*lastD;
-   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,w,.30).map(([x,z])=>groundY(x,z)))+.025,delta=building.baseY-bottom;
+   const bottom=Math.max(groundY(entry.x+nx*(end+.20),entry.z+nz*(end+.20)),...stepCorners(lastX,lastZ,nx,nz,w,.30).map(([x,z])=>groundY(x,z)))+.025,delta=threshold-bottom;
    if(delta<=.1||delta/n>.21||delta/n<.09)continue;
-   const steps=[{d:.35,depth:.60,top:building.baseY},...Array.from({length:n},(_,i)=>({d:.65+(i+.5)*.30,depth:.30,top:building.baseY-delta*(i+1)/n}))];
+   const steps=[{d:.35,depth:.60,top:threshold},...Array.from({length:n},(_,i)=>({d:.65+(i+.5)*.30,depth:.30,top:threshold-delta*(i+1)/n}))];
    let ok=true;for(const st of steps){const x=entry.x+nx*st.d,z=entry.z+nz*st.d,cs=stepCorners(x,z,nx,nz,w,st.depth);if(cs.some(([x,z])=>roadLookup(x,z)||buildingBlocked(x,z,.015)||groundY(x,z)>st.top+.035)){ok=false;break;}}
    if(ok){spec=steps;break;}
   }

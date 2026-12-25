@@ -13,7 +13,7 @@ if(nodeModule.registerHooks){
   return next(specifier,context);
  }});
 }else nodeModule.register('./three-vendor-loader.mjs',import.meta.url);
-const {bataFronts,frontageShops,displayKind}=await import('../dist/bata.js');
+const {bataFronts,frontageShops,displayKind,storefrontLevel}=await import('../dist/bata.js');
 const {avenueLayout}=await import('../dist/adenauer.js');
 const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
 const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
@@ -185,4 +185,14 @@ for(const [id,view,osm,title] of [
  const tenant=front.panels.find(t=>t.name===title);
  assert.ok(tenant);
  assert.equal(displayKind(tenant),({emia:'general',informatique:'tech',pieces:'motor',librairie:'books'})[view]);
+});
+
+test('A steep backyard does not lift the shop above its street',()=>{
+ const b={baseY:6,points:[[0,0],[12,0],[12,30],[0,30],[0,0]]};
+ const front={face:0,frontage:{cross:'so-ouest2'}};
+ const ground=(x,z)=>z*.2+(x===6?.35:0);
+ assert.equal(storefrontLevel(b,front,ground),.47);
+ assert.equal(storefrontLevel(b,{face:0},ground),6);
+ assert.equal(storefrontLevel(b,front,()=>6),6);
+ assert.equal(b.baseY,6);
 });
