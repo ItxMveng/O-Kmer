@@ -75,3 +75,8 @@ Sur les dernières fenêtres, aucune image au-dessus de 100 ms. Le premier relev
 - Empêcher la marche à travers un passant visible, en laissant une sortie si une sauvegarde est déjà en chevauchement. Rotation des tenues dans un voisinage de 32 m de chaque côté. Textures recolorées des passants limitées à 512 px, tenue du joueur préservée.
 - Six peintures de carrosserie sur le break Corolla, limitées au matériau de tôle. Les deux Corolla du catalogue complet disposent de versions simplifiées au-delà de 25 et 28 m. Le fichier supplémentaire est chargé seulement avec les extensions automobiles, absentes en profil léger. Pas de nouveau modèle humain ou automobile dans ce lot.
 - 589 tests réussis, avec contrôle du dégagement, de la variété des tenues, des matériaux protégés, de la réduction des triangles et du retour aux modèles d’origine. Surveiller les passages étroits et les changements de détail durant les virages.
+
+### Sprint 4B · téléphone en troisième personne
+
+- Pour les cinq personnages articulés, le téléphone accompagne la main droite en lecture et pendant l’appel. Le coude s’adapte aux longueurs de bras du personnage. Caméra rapprochée si la vue est libre. Les contrôles et les messages restent disponibles à droite dès 840 px de largeur. La vue subjective, les écrans étroits et l’avatar original conservent le panneau centré.
+- 590 tests réussis. Mesure sur les cinq squelettes de la hauteur de la main, du rapprochement vers la tête, de la longueur d’avant-bras et du retour à la pose de repos. À surveiller, les doigts, l’orientation du poignet et les obstacles à la caméra en situation réelle. Les échanges restent simulés localement.

@@ -29,3 +29,9 @@
 }
 @keyframes liftPhone{from{translate:0 66vh;rotate:-9deg}}
 @keyframes sendText{from{opacity:0;translate:0 12px}}
+
+@media(min-width:840px){
+ #dialogPanel[data-radio][data-phone].handheld{justify-content:flex-end;padding-right:3vw;backdrop-filter:none;background:linear-gradient(90deg,transparent 35%,#001b25aa)}
+ #dialogPanel[data-radio][data-phone].handheld .panel{margin:0}
+ #dialogPanel[data-phone].handheld:before,#dialogPanel[data-phone].handheld:after{display:none}
+}

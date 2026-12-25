@@ -90,6 +90,7 @@ import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './ma
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
 import {bakeLodGeometry,createDistanceLods,registerDistanceLod} from './distance-lod.js';
+import {phonePose} from './phone-pose.js';
 import {pedestrianInWay} from './crowd-space.js';
 import {staticStreets} from './stage-budget.js';
 import {firstDownloads,pixelBudget,frameReport} from './frame-budget.js';
@@ -236,6 +237,7 @@ if(towerView){
  posteFrame=towerView;
 }
 const photoActive=()=>postePhoto&&(sectorId===POSTE_PILOT.sector||(towerView&&sectorId===requestedSector))&&!interior;
+let playerPhone,phoneView;
 let studio=null,avatar=null,avatarRoot=null,viewMode=state.viewMode==='third'?'third':'first',nearLife=null,lifeSites=[],walkToday=0,lifeTick=0,moveClock=0;
 const ambience=new Ambience();
 const titleAudio=new Audio();
@@ -318,6 +320,9 @@ function syncDiagUI(){
 }
 
 function setOverlay(id,returnTarget=null){
+ if(phoneView&&id!=='dialogPanel'){
+  camera.position.copy(phoneView.position);camera.quaternion.copy(phoneView.rotation);phoneView=null;
+ }
  if(id)footVelocity.x=footVelocity.z=0;
  if(overlay==='dialogPanel'&&id!=='dialogPanel'){ambience.stopVoice();radio.silence();}
  overlay=id;
@@ -421,10 +426,25 @@ function setDeliveredBottle(){
 }
 carriedBottle.position.set(.35,.03,.02);
 carriedBottle.visible=false;
-function refreshAvatar(){if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;avatarRoot.add(carriedBottle);scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
+function framePhone(){
+ if(phoneView?.actor===avatarRoot)return;
+ const side=new T.Vector3(-1,0,0).applyQuaternion(avatarRoot.quaternion);
+ const forward=new T.Vector3(0,0,1).applyQuaternion(avatarRoot.quaternion);
+ const target=position.clone();target.y+=avatar.g.userData.avatarHeight*.78;
+ const eye=target.clone().addScaledVector(side,1.55).addScaledVector(forward,1.32);
+ eye.y+=.32;
+ for(let i=1;i<=12;i++){
+  const p=target.clone().lerp(eye,i/12);
+  if(world.blocked(p.x,p.z,.18)||world.surfaceY(p.x,p.z)>p.y-.18)return;
+ }
+ phoneView={actor:avatarRoot,position:camera.position.clone(),rotation:camera.quaternion.clone()};
+ camera.position.copy(eye);
+ camera.lookAt(target.addScaledVector(forward,.14));
+}
+function refreshAvatar(){playerPhone?.dispose();playerPhone=null;if(avatarRoot)scene.remove(avatarRoot);const seed=state.appearance!=null&&state.appearance!=='auto'&&Number.isFinite(Number(state.appearance))?Number(state.appearance):PROFILES[state.profileId].appearance;if(!realAssets())return;avatar=realPerson(seed,{baseOnly:state.modelId==='original',modelId:state.modelId,hero:true,role:state.profileId==='lyceen'?'child':'man',style:({'2':'blue','7':'cream','11':'green','8':'red','19':'violet','20':'grey'})[state.appearance]},realAssets().hero);avatarRoot=new T.Group();avatarRoot.add(avatar.g);avatarRoot.updateMatrixWorld(true);const box=new T.Box3().setFromObject(avatar.g);avatar.g.position.y-=box.min.y;playerPhone=avatar.modelId!=='original'?phonePose(avatarRoot):null;avatarRoot.add(carriedBottle);scene.add(avatarRoot);avatarRoot.rotation.y=yaw+Math.PI;avatarRoot.visible=false;}
 let avatarFacing=0;
 const footVelocity={x:0,z:0};
-function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*(1-Math.exp(-dt*12));avatarRoot.visible=playing&&viewMode==='third'&&!driving;carriedBottle.visible=state.radio?.format==='outing'&&state.radio.step==='gas-return'&&!interior;moveClock+=dt;avatar.animate(moveClock,moved>.001,'walk',moved/Math.max(.001,dt));}
+function updateAvatar(moved,dt){if(!avatarRoot)return;avatarRoot.position.copy(position);const target=moved&&Number.isFinite(avatarFacing)?avatarFacing:avatarRoot.rotation.y;avatarRoot.rotation.y+=Math.atan2(Math.sin(target-avatarRoot.rotation.y),Math.cos(target-avatarRoot.rotation.y))*(1-Math.exp(-dt*12));avatarRoot.visible=playing&&viewMode==='third'&&!driving;carriedBottle.visible=state.radio?.format==='outing'&&state.radio.step==='gas-return'&&!interior;moveClock+=dt;avatar.animate(moveClock,moved>.001,'walk',moved/Math.max(.001,dt));playerPhone?.step(null,dt);}
 function updateView(moved,dt){const gy=position.y;updateAvatar(moved,dt);camera.rotation.set(pitch,yaw,0,'YXZ');if(viewMode==='first'&&!driving){camera.position.set(position.x,gy+1.72+(moved?Math.sin(walkTime*2)*.018:0),position.z);
  if(heldBottle.visible){
   heldOffset.set(.42,-.65+(moved?Math.sin(walkTime)*.016:0),-.76).applyQuaternion(camera.quaternion);
@@ -2054,7 +2074,7 @@ function updateDriving(actions,dt){
 let last=0,frames=0,elapsed=0,lastSave=0,lastMap=0,menuAxis=false,previousPadB=false,continuousPlayerFrame=false;
 const walkingBlocked=(x,z)=>world.blocked(x,z)||streetLife?.blocked(x,z)||residents?.blocked(x,z)||
  (residents&&pedestrianInWay(residents.people,position,x,z));
-let lastDialogFrame=-Infinity;
+let lastDialogFrame=-Infinity,gestureStart=0,lastStage;
 function frame(ms){
  requestAnimationFrame(frame);
  const raw=last?(ms-last)/1000:0,dt=Math.min(raw||.016,.05);last=ms;
@@ -2108,14 +2128,29 @@ function frame(ms){
   camera.position.set(position.x,gy+2.4,position.z);camera.rotation.set(-.03,yaw+.12,0,'YXZ');
  }
  previousPadB=b;
- // The phone is animated in the DOM. Keep input responsive without paying
+ const stage=overlay==='dialogPanel'&&$('dialogPanel').dataset.phone;
+ const holding=!!(stage&&playerPhone&&avatarRoot.visible&&!interior&&!driving&&innerWidth>=840);
+ if(holding)framePhone();
+ else if(phoneView){
+  camera.position.copy(phoneView.position);camera.quaternion.copy(phoneView.rotation);phoneView=null;
+ }
+ $('dialogPanel').classList.toggle('handheld',holding);
+ // Keep input responsive without paying
  // for a full city render on every refresh behind the blurred conversation.
  if(playing&&['dialogPanel','pausePanel','sourcesPanel'].includes(overlay)&&!photoActive()){
   autoQuality.discard();
   frames=elapsed=0;
-  if(ms-lastDialogFrame<(overlay==='dialogPanel'?100:200))return;
+  const delta=ms-lastDialogFrame;
+  if(stage!==lastStage){gestureStart=ms;lastStage=stage;}
+  if(delta<(holding&&ms-gestureStart<850?40:overlay==='dialogPanel'?100:200))return;
+  if(holding){
+   const elapsed=Math.min(.1,delta/1000);
+   moveClock+=elapsed;
+   avatar.animate(moveClock,false,'idle');
+   playerPhone.step(stage,elapsed);
+  }
   lastDialogFrame=ms;
- }else lastDialogFrame=-Infinity;
+ }else{lastDialogFrame=-Infinity;lastStage=null;}
 
  if(playing&&!overlay&&!document.hidden&&!interior&&!photoActive())tickSector(ms);
  if(playing&&!overlay&&!document.hidden){lifeTick+=dt;if(lifeTick>=1){advanceLife(state.life,lifeTick*1.1);lifeTick=0;syncLifeTime();updateLifeHud();}}

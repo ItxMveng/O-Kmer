@@ -43,3 +43,30 @@ test('both hands swing behind the shoulder and forward on every playable rig',as
   for(const s of samples)assert.ok(Math.min(...s)<-.06&&Math.max(...s)>.1,id);
  }
 });
+
+const {phonePose}=await import('../dist/phone-pose.js');
+test('Lire puis décrocher sans étirer le bras sur les cinq squelettes',async()=>{
+ for(const id of ['Male_Adult_12','Female_Adult_07','Construction_Male_03','Business_Male_05','Male_Child_02']){
+  const raw=await readFile(new URL('../dist/assets/expansion/'+id+'.glb',import.meta.url));
+  const {scene}=await (await expansionLoader()).parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'');
+  const root=new T.Group();root.add(scene);root.rotation.y=.72;
+  const bones={};scene.traverse(b=>{if(b.isBone)bones[canonicalBoneName(b.name)]=b;});
+  const walk=rocketboxWalk(scene),rig=phonePose(root);
+  assert.ok(rig,id);
+  const at=name=>bones[name].getWorldPosition(new T.Vector3());
+  let time=0;
+  const pose=stage=>{for(let i=0;i<32;i++){walk(time+=.04,false);rig.step(stage,.04);}};
+  pose(null);
+  const length=()=>at('R Forearm').distanceTo(at('R Hand'));
+  const forearm=length(),height=at('R Hand').y;
+  pose('group');
+  assert.ok(rig.phone.visible&&at('R Hand').y>height+.16,id);
+  const before=at('Head').distanceTo(at('R Hand'));
+  pose('talk');
+  assert.ok(at('Head').distanceTo(at('R Hand'))<before,id);
+  assert.ok(Math.abs(length()-forearm)<.001,id);
+  pose(null);assert.ok(!rig.phone.visible);
+  assert.ok(Math.abs(at('R Hand').y-height)<.05,id);
+  rig.dispose();assert.equal(rig.phone.parent,null);
+ }
+});
