@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as nodeModule from 'node:module';
+import {readFileSync} from 'node:fs';
+import {fillLinks,crossroads,linkTransition,linkView} from '../dist/crossroads.js';
+import {paths} from '../dist/link-paths.js';
+import {clearRouteEdges} from '../dist/east.js';
+import {sectorRoute} from '../dist/north-route.js';
+import {reproject} from '../dist/sector-stream.js';
+if(nodeModule.registerHooks){
+ nodeModule.registerHooks({resolve(specifier,context,next){
+  if(specifier==='three')return {url:new URL('../dist/vendor/three.module.js',import.meta.url).href,shortCircuit:true};
+  return next(specifier,context);
+ }});
+}else nodeModule.register('./three-vendor-loader.mjs',import.meta.url);
+const {avenueLayout}=await import('../dist/adenauer.js');
+const {roadWidth,segmentDistance,insidePolygon}=await import('../dist/world.js');
+const read=f=>JSON.parse(readFileSync('dist/data/'+f+'.json'));
+
+
+function index(items){
+ const cells=new Map(),cell=x=>Math.floor(x/32);
+ for(const item of items){
+  const p=item.points||[item.a,item.b],x=p.map(q=>q[0]),z=p.map(q=>q[1]),r=item.width||0;
+  for(let i=cell(Math.min(...x)-r);i<=cell(Math.max(...x)+r);i++)
+   for(let j=cell(Math.min(...z)-r);j<=cell(Math.max(...z)+r);j++){
+    const k=i+','+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
+   }
+ }
+ return (x,z)=>cells.get(cell(x)+','+cell(z))||[];
+}
+
+const cache=new Map();
+function sector(id){
+ if(cache.has(id))return cache.get(id);
+ const file=f=>read('sectors/'+id+'/'+f),raw=file('yaounde-world'),cross=crossroads(raw.origin);
+ const d=clearRouteEdges(raw,cross.match);
+ const roads=d.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,id:r.id,width:roadWidth(r.tags),tags:r.tags,frontage:cross.match(r.points[i],b,r.tags)})));
+ const extra={buildings:[],parcels:[]},landscape=file('landscape');
+ fillLinks(cross,d,roads,landscape,extra);
+ const near=index(roads),homes=index([...d.buildings,...extra.buildings]);
+ const world={links:cross.links,roadSegments:roads,roadSurfaceAt:(x,z)=>near(x,z).find(r=>segmentDistance(x,z,r.a,r.b)<r.width/2),
+  blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
+ const plan=avenueLayout(world,landscape.areas,d.origin);
+ const result={world,plan,origin:d.origin};
+ cache.set(id,result);
+ return result;
+}
+function point(link,m){
+ const i=link.points.findIndex(q=>q[2]>=m);
+ const [x,z,start]=link.points[i-1],[u,v,end]=link.points[i],t=(m-start)/(end-start);
+ return {x:x+t*(u-x),z:z+t*(v-z)};
+}
+for(const {id,a,b,at,dir:flow} of paths)test(id+' mapped lane and sector transfer',()=>{
+ for(const [here,there,dir] of [[a,b,1],[b,a,-1]]){
+  if(flow&&flow!==dir)continue;
+  const {world,plan,origin}=sector(here),dest=sector(there);
+  const link=world.links.find(l=>l.id===id);
+  const view=linkView(here,'rue-'+id,origin);
+  const gaps=[],blocks=[],outside=[],errors=[],sides=[0,0];
+  for(let m=1;m<link.length;m++){
+   if((m-at)*dir>26){
+    const p=reproject(point(link,m),origin,dest.origin);
+    if(!dest.world.roadSurfaceAt(p.x,p.z))gaps.push(m);
+    if(dest.world.blocked(p.x,p.z))blocks.push(m);
+    if(Math.max(Math.abs(p.x),Math.abs(p.z))>=625)outside.push(m);
+    if(linkTransition(dest.world.links,there,p)?.enter)errors.push(m);
+    continue;
+   }
+   const p=point(link,m);
+   if(!world.roadSurfaceAt(p.x,p.z))gaps.push(m);
+   if(world.blocked(p.x,p.z))blocks.push(m);
+   if(Math.max(Math.abs(p.x),Math.abs(p.z))>=625)outside.push(m);
+   const next=linkTransition(world.links,here,p);
+   if(next?.enter&&(next.id!==there||(m-at)*dir<21))errors.push(m);
+  }
+  for(const [x,z] of [...plan.trees,...plan.stalls.map(a=>a.p),...plan.parking.map(a=>[a.x,a.z]),...plan.palms.map(p=>[p.x,p.z])]){
+   let best=Infinity,side;
+   for(let i=1;i<link.points.length;i++){
+    const u=link.points[i-1],v=link.points[i],d=segmentDistance(x,z,u,v);
+    if(d>=best)continue;
+    best=d;side=Number((v[0]-u[0])*(z-u[1])>(v[1]-u[1])*(x-u[0]));
+   }
+   if(best<38)sides[side]++;
+  }
+  const p=point(link,at+dir*25),q=reproject(p,origin,dest.origin);
+  assert.deepEqual({gaps,blocks,outside,errors},{gaps:[],blocks:[],outside:[],errors:[]});
+  assert.ok(sides.every(c=>c>=8));
+  assert.ok(plan.signs.some(s=>s.link));
+  if(id==='ouest-no1'||id==='est-se1')assert.ok(plan.westStands.some(s=>s.textiles));
+  assert.ok(world.roadSurfaceAt(view.x,view.z)&&!world.blocked(view.x,view.z));
+  assert.equal(linkTransition(world.links,here,p)?.id,there);
+  assert.ok(linkTransition(world.links,here,p)?.enter);
+  assert.ok(!linkTransition(dest.world.links,there,q)?.enter);
+ }
+});
+
+test('Travelling straight on a radial route does not divert into an overlapping tile',()=>{
+ for(const {id,origin} of read('sectors/index').sectors){
+  if(!id.startsWith('axe-'))continue;
+  const {links}=crossroads(origin);
+  if(!links.length)continue;
+  const axis=read('axe-'+id.split('-')[1]),route=sectorRoute(axis,id,origin);
+  for(const [x,z,m] of route.points){
+   if(Math.abs(m-route.stop.m)>470)continue;
+   assert.ok(!linkTransition(links,id,{x,z},[route])?.enter,id+' '+m);
+  }
+ }
+});

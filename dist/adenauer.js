@@ -1,6 +1,7 @@
 import {localStreets,okoloMid,courtyard,grassPatch,addGroundcover,addCourtyards} from './okolo.js';
 import {stadiumGrounds,shopApron} from './northeast.js';
 import {addEastEdges} from './east.js';
+import {linkSigns} from './crossroads.js';
 import {corridorLayout,addKiosks} from './south.js';
 import * as T from 'three';
 import {bananaStand} from './bonne-fontaine.js';
@@ -390,11 +391,11 @@ function addSquares(scene,world,plan,solids,box){
   }
   pointSolid(x,z,2.28);
  }
- for(const {p:[x,z],angle,label} of plan.signs){
+ for(const {p:[x,z],angle,label,link} of plan.signs){
   const y=world.groundY(x,z);
   pots.push([x,y+1.78,z,.069,3.56,.069,'#666e70']);
   box(x,y+3.39,z,3.48,1.02,.105,angle,'#e1dfce');
-  const mat=lettering(label+'  ↑','#faf6dd','#215989');
+  const mat=lettering(label+'  ↑','#faf6dd',link?'#16754c':'#215989');
   if(mat){
    const face=new T.Mesh(new T.PlaneGeometry(3.38,.92),mat);
    face.rotation.y=angle;face.position.set(x+.06*Math.sin(angle),y+3.39,z+.06*Math.cos(angle));scene.add(face);
@@ -510,6 +511,7 @@ export function avenueLayout(world,areas,origin){
  }
  extendAvenue(plan,world,areas,origin,safe,free,occupied);
  plan.coaches=[];
+ linkSigns(plan,world,safe,free,occupied);
  corridorLayout(plan,world,safe,free,occupied,grassPatch);
  if(world.stadiumCentre)stadiumGrounds(plan,world,safe,free,occupied);
  return plan;
@@ -634,6 +636,34 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
 
 // Corrugated market shelters and repair yards share the avenue's box batch.
 // Tyres use a separate instanced ring mesh, including a standing display.
+// Draped lengths of fabric share a single mesh and a repeating wax-print motif.
+function fabricRack(count){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#fffbec';ctx.fillRect(0,0,128,128);
+ for(const [x,y] of [[0,0],[128,0],[0,128],[128,128],[64,64]]){
+  ctx.save();ctx.translate(x,y);
+  for(let i=0;i<8;i++){
+   ctx.rotate(Math.PI/4);ctx.fillStyle=i%2?'#8f5365':'#1a243a';
+   ctx.beginPath();ctx.ellipse(0,28,7,17,0,0,Math.PI*2);ctx.fill();
+  }
+  for(const [r,color] of [[17,'#162a46'],[12,'#ffb766'],[6,'#31214a']]){
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+ }
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+ map.wrapS=map.wrapT=T.RepeatWrapping;
+ const strip=new T.PlaneGeometry(1,1,16,24),pos=strip.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const u=pos.getX(i),t=.5-pos.getY(i),fold=Math.sin(u*19+t)*.016;
+  pos.setXYZ(i,u*.366, -t*1.24+fold,Math.min(.995,t*1.7)+fold*1.4);
+  strip.attributes.uv.setXY(i,(u+.5)*1.5,t*6);
+ }
+ strip.computeVertexNormals();
+ return new T.InstancedMesh(strip,new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.95}),count);
+}
+
 function addWestStands(scene,world,stands,box,solids){
  const count=stands.filter(s=>s.garage).length;
  const tyres=count&&new T.InstancedMesh(new T.TorusGeometry(.298,.099,9,24),new T.MeshStandardMaterial({color:'#262327',roughness:.89}),count*8);
@@ -641,8 +671,10 @@ function addWestStands(scene,world,stands,box,solids){
  const grills=stands.filter(s=>s.grill).length;
  const drum=grills&&new T.InstancedMesh(new T.CylinderGeometry(.36,.36,1.58,20,1,false,Math.PI,Math.PI),
   new T.MeshStandardMaterial({color:'#423833',roughness:.88,side:T.DoubleSide}),grills);
- let braziers=0;
- for(const {p:[x,z],angle,side,seed,garage,grill} of stands){
+ const clothCount=stands.filter(s=>s.textiles).length;
+ const fabrics=clothCount&&fabricRack(clothCount*6);
+ let fabricIndex=0,braziers=0;
+ for(const {p:[x,z],angle,side,seed,garage,grill,textiles} of stands){
   const c=Math.cos(angle),s=Math.sin(angle),ground=world.groundY(x,z);
   const at=(u,v)=>[x+c*u-s*side*v,z-s*u-c*side*v];
   function part(u,y,v,w,h,d,color){
@@ -656,7 +688,21 @@ function addWestStands(scene,world,stands,box,solids){
    part(0,h,i*.46-.92,2.97,.055,.5,metal);
    for(let j=-5;j<=5;j++)part(j*.26,h+.043,i*.46-.92,.04,.05,.5,metal);
   }
-  if(grill){
+  if(textiles){
+   part(0,1.58,-.32,2.4,.048,.045,'#463934');
+   part(0,.84,.42,2.26,.084,.84,beam);
+   for(const u of [-.98,.98])part(u,.42,.42,.075,.84,.69,beam);
+   const o=new T.Object3D();
+   for(let j=0;j<6;j++){
+    const [px,pz]=at((j-2.5)*.371,-.32);
+    o.position.set(px,ground+1.6,pz);
+    o.rotation.y=angle+(side===1?Math.PI:0);
+    o.scale.set(1,1+.024*Math.sin(seed+j),1);
+    o.updateMatrix();
+    fabrics.setMatrixAt(fabricIndex,o.matrix);
+    fabrics.setColorAt(fabricIndex++,new T.Color(['#ff993c','#1bc8bd','#ffca3c','#e75f83','#629fe7','#a1d459'][(seed+j)%6]));
+   }
+  }else if(grill){
    // Half steel drum on a welded frame, with charcoal and skewers facing the street.
    const o=new T.Object3D(),[px,pz]=at(0,.35);
    o.position.set(px,ground+.96,pz);
@@ -699,6 +745,7 @@ function addWestStands(scene,world,stands,box,solids){
   }
   solids.push({a:at(-.68,0),b:at(.68,0),r:.93});
  }
+ if(fabrics){fabrics.castShadow=true;fabrics.receiveShadow=true;scene.add(fabrics);}
  if(drum){drum.castShadow=true;drum.receiveShadow=true;scene.add(drum);}
  if(tyres){tyres.castShadow=true;tyres.receiveShadow=true;scene.add(tyres);}
 }

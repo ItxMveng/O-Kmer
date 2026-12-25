@@ -78,7 +78,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
  const buildingRecords=[],buildingFootprints=[],stepEntries=[];
  const south=matchSouth(options.southPoints),east=matchEast(options.eastPoints),west=matchWest(options.westPoints),ne=matchNortheast(options.nePoints),nw=matchNorthwest(options.nwPoints),se=matchSoutheast(options.sePoints),so=matchSouthwest(options.soPoints);
  // The approaches share OCAM. Decorate each mapped segment only once.
- const frontage=(a,b,tags)=>south(a,b,tags)??east(a,b,tags)??west(a,b,tags)??ne(a,b,tags)??nw(a,b,tags)??se(a,b,tags)??so(a,b,tags);
+ const frontage=(a,b,tags)=>south(a,b,tags)??east(a,b,tags)??west(a,b,tags)??ne(a,b,tags)??nw(a,b,tags)??se(a,b,tags)??so(a,b,tags)??options.cross?.match(a,b,tags);
  const mappedRoads=data.roads.flatMap(r=>r.points.slice(1).map((b,i)=>({a:r.points[i],b,width:roadWidth(r.tags,roadWidths),id:r.id,frontage:frontage(r.points[i],b,r.tags)})));
  const roadNearEntrance=createRoadIndex(mappedRoads,80);
  const streetFront=data.origin?bataFronts(mappedRoads,data.origin):()=>null;
@@ -638,7 +638,7 @@ export function* buildWorldSteps(scene,data,materials,onProgress,options={}){
    roadSegments.push({a,b,width,frontage:frontage(a,b,road.tags),unpaved,paved,name:road.tags.name||'Rue du quartier',id:road.id,tags:road.tags});
   }
   for(const triangle of strip.triangles)roadCandidates.push({triangle,offset,paved,unpaved,width,id:road.id});
-  const trafficSide=(options.nePoints||options.nwPoints||options.sePoints||options.soPoints)&&road.tags.oneway==='yes'&&p.some((b,i)=>i>0&&(ne(p[i-1],b,road.tags)||nw(p[i-1],b,road.tags)||se(p[i-1],b,road.tags)||so(p[i-1],b,road.tags)));
+  const trafficSide=(options.nePoints||options.nwPoints||options.sePoints||options.soPoints||options.cross?.links.length)&&road.tags.oneway==='yes'&&p.some((b,i)=>i>0&&(ne(p[i-1],b,road.tags)||nw(p[i-1],b,road.tags)||se(p[i-1],b,road.tags)||so(p[i-1],b,road.tags)||options.cross?.match(p[i-1],b,road.tags)));
   const tag=road.tags.sidewalk??(['727372454','682805764','682805763','35811021'].includes(road.id)?'both':undefined);
   if(paved){
    // Offset rings are derived from the exact same stroke geometry as the road.

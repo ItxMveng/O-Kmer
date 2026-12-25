@@ -1,0 +1,132 @@
+import {planInfill} from './infill-layout.js';
+import {paths} from './link-paths.js';
+import {progressOn} from './sector-stream.js';
+
+export function crossroads(origin){
+ const scale=111320*Math.cos(origin[1]*Math.PI/180);
+ const links=[],bins=new Map(),cell=x=>Math.floor(x/32);
+ for(const path of paths){
+  let length=0;
+  const points=path.points.map(([u,v],i)=>{
+   if(i)length+=Math.hypot(u-path.points[i-1][0],v-path.points[i-1][1]);
+   return [(11.52-origin[0]+u/111067)*scale,(origin[1]-3.86)*111320+v,length];
+  });
+  if(!points.some(([x,z])=>Math.max(Math.abs(x),Math.abs(z))<710))continue;
+  const link={...path,points,length};
+  links.push(link);
+  for(let i=1;i<points.length;i++){
+   const [x,z,m]=points[i-1],[u,v,n]=points[i];
+   const leg={x,z,m,n,dx:u-x,dz:v-z,link};
+   for(let a=cell(Math.min(x,u)-1);a<=cell(Math.max(x,u)+1);a++)
+    for(let b=cell(Math.min(z,v)-1);b<=cell(Math.max(z,v)+1);b++){
+     const key=a+','+b;
+     if(!bins.has(key))bins.set(key,[]);
+     bins.get(key).push(leg);
+    }
+  }
+ }
+ function match(a,b,tags){
+  const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2;
+  const nearby=bins.get(cell(x)+','+cell(z));
+  if(!nearby)return null;
+  const ax=b[0]-a[0],az=b[1]-a[1];
+  for(const {x:u,z:v,m,n,dx,dz,link} of nearby){
+   const t=((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz);
+   if(t<0||t>1||Math.hypot(x-u-t*dx,z-v-t*dz)>.65)continue;
+   if(Math.abs(ax*dz-az*dx)>.12*Math.hypot(ax,az)*Math.hypot(dx,dz))continue;
+   const at=m+(n-m)*t,f=at/link.length;
+   const green=link.style==='vallée'&&f>.22&&f<.78||link.style==='allée'&&f>.32;
+   const market=!green&&(link.style==='marché'||link.style==='étals'||f<.2||f>.78);
+   return {cross:link.id,m:at+11000,one:tags.oneway==='yes'||tags.junction==='roundabout',
+    green,grove:green&&link.style==='vallée',market,drain:market&&tags.highway!=='residential',
+    produce:market&&link.style==='marché',grill:link.style==='étals'};
+  }
+  return null;
+ }
+ return {links,match};
+}
+
+// A short dead band in the common area prevents an immediate return trip.
+// undefined defers to the radial road, null keeps the current tile.
+export function linkTransition(links,id,p,departures=[]){
+ let best;
+ for(const link of links){
+  const {m,distance}=progressOn(link,p);
+  if(distance>12||m<15||m>link.length-15||best&&distance>=best.distance)continue;
+  best={link,m,distance};
+ }
+ if(!best)return;
+ const {link:{a,b,at},m}=best;
+ // An overlapping tile may see the same stretch from a different boulevard.
+ // Let the active approach handle its own shared lanes until the player turns.
+ if(id!==a&&id!==b&&departures.some(r=>progressOn(r,p).distance<19))return;
+ const target=id===a?b:id===b?a:m<at?a:b;
+ const advance=target===b?m-at:at-m;
+ if((id===a||id===b)&&advance< -320)return null;
+ return {id:target,axis:target.split('-')[1],enter:advance>22||id!==a&&id!==b};
+}
+
+export function paintLinks(ctx,links,scale){
+ ctx.save();ctx.strokeStyle='#48d4b8';ctx.lineWidth=2.35/scale;ctx.setLineDash([6/scale,3/scale]);
+ for(const {points} of links){
+  ctx.beginPath();
+  points.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
+  ctx.stroke();
+ }
+ ctx.restore();
+}
+
+export function linkView(id,name,origin){
+ if(!name?.startsWith('rue-')||!origin)return;
+ const all=crossroads(origin).links;
+ const main=all.find(l=>l.id===name.slice(4)&&(l.a===id||l.b===id));
+ const link=main?.dir===1&&id===main.b?all.find(l=>l.id===main.id+'r'):main;
+ if(!link)return;
+ const points=link.a===id?link.points:[...link.points].reverse();
+ const [x,z]=points.find(p=>Math.abs(p[2]-points[0][2])>45)||points[0];
+ const [targetX,targetZ]=points.find(p=>Math.hypot(p[0]-x,p[1]-z)>36&&Math.abs(p[2]-points[0][2])>70)||points.at(-1);
+ return {x,z,targetX,targetZ,eye:2.05,rise:3.2,fov:66,minAspect:1.28};
+}
+
+// Place a sign on the right of each approach without blocking the walkway.
+// A long street gets another pair near the middle of the crossing.
+export function linkSigns(plan,world,safe,free,occupied){
+ for(const {points,length,from,to,dir:flow} of world.links||[]){
+  for(const dir of flow?[flow]:[1,-1]){
+   const line=dir>0?points:[...points].reverse();
+   for(const mark of length>760?[30,length*.54]:[24]){
+    for(let d=mark;d<mark+110;d+=6){
+     const i=line.findIndex(p=>Math.abs(p[2]-line[0][2])>=d);
+     if(i<1)break;
+     const [x,z,m]=line[i-1],[u,v,n]=line[i],len=Math.hypot(u-x,v-z);
+     if(len<.1)continue;
+     const dx=(u-x)/len,dz=(v-z)/len,s=(d-Math.abs(m-line[0][2]))*len/Math.abs(n-m);
+     const a=x+s*dx,b=z+s*dz;
+     if(Math.max(Math.abs(a),Math.abs(b))>620)continue;
+     const road=world.roadSurfaceAt(a,b);
+     if(!road)continue;
+     const offset=(road.width||8)/2+2.55,p=[a-dz*offset,b+dx*offset];
+     if(!safe(p,.48)||!free(p,3)||![-1.55,1.55].every(k=>safe([p[0]-dz*k,p[1]+dx*k],.16)))continue;
+     plan.signs.push({p,angle:Math.atan2(-dx,-dz),label:dir>0?to:from,link:true});
+     occupied.push(p);break;
+    }
+   }
+  }
+ }
+}
+
+export function fillLinks(cross,data,roads,landscape,infill){
+ if(!cross.links.length)return;
+ const fronts=roads.filter(r=>{
+  const f=cross.match(r.a,r.b,r.tags);
+  return f?.market&&!f.one;
+ });
+ if(!fronts.length)return;
+ const occupied={...data,buildings:[...data.buildings,...infill.buildings]};
+ const extra=planInfill(occupied,roads,landscape,fronts);
+ for(const [i,b] of extra.buildings.entries()){
+  b.id=String(8200000000+i);
+  infill.buildings.push(b);
+ }
+ infill.parcels.push(...extra.parcels);
+}

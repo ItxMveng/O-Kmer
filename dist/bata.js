@@ -248,7 +248,7 @@ export function bataFacade(b,front,{rect,panel,materials:m,angle,out,len,add}){
    for(let j=1;j<12;j++)box(u,j*.19,w-.2,.026,.13,.04,m.frame);
    for(let j=0;j<4;j++)pane(u,2.22+j*.07,w*.6,.034,.15,m.window);
    box(u,.15,w,.3,.16,.09,front.rust);
-  }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne||(front.frontage?.nw||front.frontage?.se||front.frontage?.so)&&front.frontage.market)&&!home&&!front.pharmacy&&
+  }else if((front.frontage?.west&&front.frontage.m>2140||front.frontage?.ne||(front.frontage?.nw||front.frontage?.se||front.frontage?.so||front.frontage?.cross)&&front.frontage.market)&&!home&&!front.pharmacy&&
            (seed+i)%4!==0&&(front.market||seed%3===0)){
    const variant=(seed+i)%4;
    const stock=front.stock[variant]??=shelves(variant);

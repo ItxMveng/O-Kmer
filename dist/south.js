@@ -111,7 +111,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
  const take=(p,r)=>safe(p,r)&&free(p,r+2.35);
  for(const road of world.roadSegments){
   if(!road.frontage)continue;
-  const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,nw,se,so,south,stadium,produce}}=road;
+  const {width,frontage:{m,one,span,east,west,compound,drain,garage,ne,nw,se,so,cross,south,stadium,produce}}=road;
   const [a,b]=span||[road.a,road.b];
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
   if(len<1.6)continue;
@@ -132,7 +132,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
      faces.push([at(s,near),at(t,near),at(t,far)],[at(s,near),at(t,far),at(s,far)]);
     };
     if(ne||nw&&m<5800||m<3150||market||drain||compound||west&&m<9750)strip(.12,drain?1.5:1.95,plan.paved);
-    if((nw||se||so)&&grove){
+    if((nw||se||so||cross)&&grove){
      // Use connected, irregular patches beyond the footpath on the wooded slopes.
      const edge=k=>2.9+Math.sin((k+seed)/6)+.6*Math.cos(k/4+side);
      for(const [low,high] of [[0,3],[3,7],[7,11],[11,15],[15,19],[19,23]]){
@@ -176,7 +176,9 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    for(let s=3;s<len-2;s+=market?8.3:green?27:16){
     const d=market?5.8+.65*Math.sin(seed+s):6.4,p=at(s,d);
     if(m<300||south&&m>1850&&m<3290||stadium||compound||green&&!market&&!garage||!take(p,1.95)||!clear(s,d,1.7,1.65))continue;
-    if((west||(ne||nw||se||so)&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
+    if(cross&&market&&road.frontage.grill&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>48))
+     plan.westStands.push({p,angle,side,seed,textiles:true});
+    else if((west||(ne||nw||se||so||cross)&&!produce)&&(garage||market&&(seed+Math.round(s))%3===0)&&plan.westStands.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>(garage?36:20)))
      plan.westStands.push({p,angle,side,seed,garage,grill:road.frontage.grill&&seed%4!==0});
     else if(market&&(!south||m>7150)&&plan.kiosks.every(q=>Math.hypot(p[0]-q.p[0],p[1]-q.p[1])>82))
      plan.kiosks.push({p,angle,side,seed});
@@ -201,7 +203,7 @@ export function corridorLayout(plan,world,safe,free,occupied,grassPatch){
    }
    for(let s=4;s<len-2;s+=market?10.3:17.2){
     const d=market?3.5:5.2,p=at(s,d);
-    if(stadium||(nw||se||so)&&grove||west&&m<1190||!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
+    if(stadium||(nw||se||so||cross)&&grove||west&&m<1190||!take(p,2.5)||!clear(s,d,2.6,1.25))continue;
     plan.parking.push({x:p[0],z:p[1],dx,dz,taxi:market||seed%3===0});occupied.push(p);
    }
    if(stadium)continue;
