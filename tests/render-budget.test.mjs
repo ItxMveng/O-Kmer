@@ -17,7 +17,12 @@ test('auto mode draws only in-frustum vegetation copies; photo restores all inst
  mask.update(camera,true);
  assert.equal(mesh.count,2);
  assert.deepEqual(mesh.instanceMatrix.array.slice(16,32),saved.slice(32,48));
+ const version=mesh.instanceMatrix.version;
+ mask.update(camera,true);
+ assert.equal(mesh.instanceMatrix.version,version);
+ group.visible=false;
  camera.rotation.y=Math.PI;mask.update(camera,true);
+ group.visible=true;mask.update(camera,true);
  assert.equal(mesh.count,1);
  assert.deepEqual(mesh.instanceMatrix.array.slice(0,16),saved.slice(48,64));
  mask.update(camera,false);

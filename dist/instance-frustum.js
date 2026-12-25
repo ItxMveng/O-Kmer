@@ -5,7 +5,8 @@ import * as T from 'three';
 // compact the bounded per-instance subset in the exact original order.
 export function createInstanceFrustum(root){
  const frustum=new T.Frustum(),projection=new T.Matrix4(),matrix=new T.Matrix4();
- const batches=[];
+ const batches=[],previous=new T.Matrix4();
+ let generation=0;
  root.updateWorldMatrix(true,true);
  root.traverse(mesh=>{
   if(!mesh.isInstancedMesh||!mesh.userData.staticPlantBatch||mesh.count<3)return;
@@ -26,6 +27,8 @@ export function createInstanceFrustum(root){
   return true;
  }
  function restore(){
+  if(generation)for(const b of batches)b.generation=0;
+  generation=0;
   for(const b of batches)if(b.packed){
    b.mesh.instanceMatrix.array.set(b.original);b.mesh.count=b.bounds.length;
    b.mesh.instanceMatrix.needsUpdate=true;b.packed=false;b.last.length=0;
@@ -35,9 +38,15 @@ export function createInstanceFrustum(root){
   update(camera,enabled){
    if(!enabled){restore();return;}
    camera.updateMatrixWorld();
-   frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+   projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+   if(!generation||!previous.equals(projection)){
+    previous.copy(projection);generation++;
+    frustum.setFromProjectionMatrix(projection);
+   }
    for(const b of batches){
-    if(!visible(b.mesh)||!frustum.intersectsObject(b.mesh))continue;
+    if(b.generation===generation||!visible(b.mesh))continue;
+    b.generation=generation;
+    if(!frustum.intersectsObject(b.mesh))continue;
     const keep=[];
     for(let i=0;i<b.bounds.length;i++)if(frustum.intersectsSphere(b.bounds[i]))keep.push(i);
     if(keep.length===b.bounds.length){

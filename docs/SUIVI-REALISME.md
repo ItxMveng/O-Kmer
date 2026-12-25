@@ -47,3 +47,10 @@ Point de départ c0cf22c. Les trois traversées Mvog-Ada – Warda, Mvog-Ada –
 
 Les quatre points de vue ont été ouverts dans le jeu en ligne. Rue du Mfoundi, un poteau cachait le panneau. Le support dépassait sur le texte dans les autres vues. Le placement électrique exclut maintenant le champ de lecture en approche et le tube s’arrête au bord inférieur. Test sur quatre orientations. Restent visibles des arbres clairsemés, des motifs de sol répétitifs et des façades simplifiées, particulièrement rue 3.386. La fidélité de chaque commerce doit encore être confirmée sur place ou par photos géolocalisées.
 Suite complète après correction des panneaux, 580 tests réussis.
+
+### Sprint 2A · chargement et rendu en ligne
+
+- Le menu anticipe les trois fichiers du secteur de départ, sauf économie de données ou réseau déclaré 2G ou 3G. Un échec est retenté à l’entrée. Les objets de carte modifiés ne sont pas remis en cache.
+- Les végétaux statiques réutilisent leur découpage lorsque la caméra ne bouge pas. Contrôle du retour des groupes masqués, de la rotation et de la restauration en mode photo. Les modèles lointains sont simplifiés dès le niveau fluide. La définition maximale est recalculée après rotation de l’écran.
+- Diagnostic local sur cinq secondes de jeu actif avec [compteur](https://o-kmer.vercel.app/?perf=1) et [profil léger](https://o-kmer.vercel.app/?perf=1&mobile=leger). Le paramètre perf=temoin désactive les nouveaux plafonds, la simplification anticipée et le préchargement. Le cache de végétation reste commun. L’entrée correspond au délai entre le clic et la soumission de la première image. Les pauses et dialogues sont exclus. Aucune mesure transmise.
+- 584 tests réussis. Vérifier séparément le coût des téléchargements au menu, le temps de rendu réel et la qualité sur écran étroit.

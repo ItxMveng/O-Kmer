@@ -90,6 +90,7 @@ import {MARKET_ROUNDS,newMarketGame,serveMarketCustomer,finishMarket} from './ma
 import {comedyFor,rewardComedy} from './neighborhood-humor.js';
 import {mountStudio} from './character-studio.js';
 import {bakeLodGeometry,createDistanceLods,registerDistanceLod} from './distance-lod.js';
+import {firstDownloads,pixelBudget,frameReport} from './frame-budget.js';
 import {createInstanceFrustum} from './instance-frustum.js';
 import {playableModels,loadPreviewAssets,loadRealAssets,realAssets,realPerson} from './real-assets.js';
 import {createInterior} from './interiors.js';
@@ -148,6 +149,16 @@ try{
 state.profileId=PROFILES[state.profileId]?state.profileId:'default';state.life=restoreLife(state.life,state.profileId);state.lifeProfiles=state.lifeProfiles&&typeof state.lifeProfiles==='object'?state.lifeProfiles:{};
 let interior=null, interiorReturn=null, postePilot=null, posteNear=false, posteArt=null, posteStands=null, posteDetails=null, posteContext=null, shopfronts=null;
 const photoParams=new URLSearchParams(location.search);
+const diagnostics=photoParams.get('perf');
+const baseline=diagnostics==='temoin';
+const downloads=firstDownloads(fetchSectorJson);
+const report=diagnostics?frameReport():null;
+let meter,loadStarted,firstFrame;
+if(report){
+ meter=document.createElement('output');
+ meter.style.cssText='position:fixed;bottom:8%;left:50%;transform:translateX(-50%);z-index:90;background:#082521ed;color:white;font:12px monospace;white-space:pre;text-align:center;padding:5px;pointer-events:none';
+ meter.hidden=true;document.body.append(meter);
+}
 const startup=mobileStartPolicy({touch:coarse,mode:photoParams.get('mobile'),photo:photoParams.has('vue')});
 let sharpImage=photoParams.get('net')!=='0';
 $('sharpImage').checked=sharpImage;
@@ -805,7 +816,7 @@ function applyQuality(){
  range=auto?.range??{low:240,medium:420,high:650}[preset];
  const cap=auto?.pixelCap??{low:1,medium:1.25,high:1.8}[preset];
  const ratio=renderPixelRatio(devicePixelRatio,cap,{sharp:sharpImage&&!photoActive()&&frame!=='minimum',touch:coarse});
- const pixels=frame==='minimum'?865000:frame==='fluid'?1470000:Infinity;
+ const pixels=baseline?(frame==='minimum'?865000:frame==='fluid'?1470000:Infinity):pixelBudget(frame,startup.light);
  renderer.setPixelRatio(Math.min(ratio,Math.sqrt(pixels/Math.max(1,innerWidth*innerHeight))));
  shadowMode=coarse?'off':auto?(auto.shadows?'medium':'off'):preset==='low'?'off':preset;
  renderer.shadowMap.enabled=shadowMode!=='off';
@@ -928,6 +939,7 @@ async function welcomeInit(){
   $('loading').hidden=true;setOverlay('welcome');titlePlaylist.play();
   if(startup.lazyStudio)$('studioStatus').textContent='L’aperçu ne se charge que si tu personnalises le personnage.';
   else void prepareStudio();
+  if(!baseline&&!photoActive())downloads.warm(sectorPaths(sectorId),navigator.connection);
 
  }catch(error){console.error(error);$('loadText').textContent='Studio indisponible : '+error.message;$('retry').hidden=false;}
 }
@@ -1075,7 +1087,7 @@ function preparePlaces(){
 }
   currentSector=cityCatalog.find(p=>p.id===sectorId);if(!currentSector)throw Error('Secteur non installé : '+sectorId);
   const paths=sectorPaths(sectorId);
-  const json=fetchSectorJson;
+  const json=background?fetchSectorJson:downloads.take;
   const textureLoader=new T.TextureLoader();
   const forks=[];
   const junction=/^axe-(nord|ouest|no)-0[12]$/.test(sectorId)?['nord','ouest','no']:
@@ -2045,6 +2057,11 @@ function frame(ms){
  const activePlayerFrame=playing&&!overlay&&!document.hidden&&!photoActive();
  const playerDt=playerMotionTime(raw,activePlayerFrame&&continuousPlayerFrame),motionSteps=playerMotionSteps(playerDt),motionStep=playerDt/motionSteps;
  continuousPlayerFrame=activePlayerFrame;
+ const stats=report?.(ms,activePlayerFrame);
+ if(stats){
+  meter.hidden=false;
+  meter.textContent='Entrée '+firstFrame+' s · '+stats.fps+' i/s · '+qualityFrame+'\nMédiane '+stats.median+' ms · P95 '+stats.p95+' ms · '+stats.stalls+' > 100 ms';
+ }
  const actions=input.sample(!!driving);
  if(document.hidden)return;
  let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean);}catch{}
@@ -2176,8 +2193,12 @@ function frame(ms){
   renderer.render(scene,photoCamera);
  }else if(interior){camera.position.copy(interior.position).add(new T.Vector3(0,1.65,0));camera.rotation.set(pitch,yaw,0,'YXZ');renderer.render(interior.scene,camera);}else{
   const lods=currentStage?.distanceLods;
-  lods?.apply(camera,quality==='auto'&&autoQuality.mode==='minimum');
+  lods?.apply(camera,quality==='auto'&&(autoQuality.mode==='minimum'||!baseline&&autoQuality.mode==='fluid'));
   try{renderer.render(scene,camera);}finally{lods?.restore();}
+ }
+ if(report&&playing&&firstFrame===undefined){
+  firstFrame=((performance.now()-loadStarted)/1000).toFixed(1);
+  meter.hidden=false;meter.textContent='Entrée '+firstFrame+' s · mesure en cours';
  }
  const renderInfo=renderer.info.render;
  const canvas=$('scene');
@@ -2218,7 +2239,7 @@ function toggleView(){viewMode=viewMode==='third'?'first':'third';state.viewMode
 $('cameraToggle').onclick=()=>{toggleView();setOverlay(null);};$('lifeJournal').onclick=showLifeJournal;
 $('play').onclick=async()=>{
  if(starting||playing)return;
- starting=true;titlePlaylist.close();$('play').disabled=true;ambience.start().catch(()=>{});
+ loadStarted=performance.now();starting=true;titlePlaylist.close();$('play').disabled=true;ambience.start().catch(()=>{});
  const requestedModel=studio?$('modelChoice').value:(state.modelId||'auto');
  studio?.dispose();studio=null;
  state.appearance=$('appearanceChoice').value;
@@ -2301,7 +2322,7 @@ $('touchInteract').onclick=()=>{
 };
 
 addEventListener('blur',()=>{drag=null;stickId=null;$('stickKnob').style.transform='';if(playing&&!overlay)setOverlay('pausePanel');});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer?.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(renderer){qualityFrame='';applyQuality();}});
 addEventListener('pagehide',()=>{if(ready)save();});
 
 $('retryLight').onclick=()=>location.assign(mobileReloadUrl(location.href));
