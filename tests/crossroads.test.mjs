@@ -44,6 +44,7 @@ function sector(id){
   return r?{width:r.width,id:r.id}:null;
  },
   blocked:(x,z)=>homes(x,z).find(b=>insidePolygon(x,z,b.points))};
+ world.reunion=d.places.find(p=>p.id==='way-188121375')?.point;
  const plan=avenueLayout(world,landscape.areas,d.origin);
  if(id==='axe-ouest-03'){
   assert.ok(extra.parcels.length>0);
@@ -154,7 +155,10 @@ test('Local trades and the public square stay visible along the connectors',()=>
  for(const [id,key] of [['ze-mendouga','garage'],['pont-gare','phones'],['reunification','books']]){
   assert.ok(sector(id).plan.westStands.some(s=>s[key]),id+' '+key);
  }
- const {world,origin}=sector('atemengue'),v=linkView('atemengue','rue-monument',origin);
+ const {world,origin,plan}=sector('atemengue'),v=linkView('atemengue','rue-monument',origin);
  assert.ok(world.roadSurfaceAt(v.x,v.z));
  assert.ok(!world.blocked(v.targetX,v.targetZ));
+ assert.ok(Math.hypot(world.reunion[0]-v.targetX,world.reunion[1]-v.targetZ)<.1);
+ for(const [x,z] of [...plan.trees,...plan.palms.map(p=>[p.x,p.z])])
+  assert.ok(segmentDistance(x,z,world.reunion,[v.x,v.z])>8);
 });

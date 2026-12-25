@@ -444,7 +444,12 @@ export function avenueLayout(world,areas,origin){
  const green=areas.filter(a=>a.tags.leisure==='pitch'||a.tags.natural==='water');
  const entrance=shopApron(world,plan.paved);
  plan.shopAccess=entrance;
- const safe=(p,r)=>(!world.reunion||Math.hypot(p[0]-world.reunion[0],p[1]-world.reunion[1])>19+r)&&
+ const outsidePlaza=([x,z],r)=>{
+  if(!world.reunion)return true;
+  const u=x-world.reunion[0],v=z-world.reunion[1];
+  return Math.hypot(u,v)>30+r&&!(u>0&&u<58&&Math.abs(v)<12+r);
+ };
+ const safe=(p,r)=>outsidePlaza(p,r)&&
   (!world.expressIsland||Math.hypot(p[0]-world.expressIsland[0],p[1]-world.expressIsland[1])>9+r)&&
   entrance.every(q=>Math.hypot(p[0]-q.x,p[1]-q.z)>r+2.75)&&Math.max(...p.map(Math.abs))<642&&!world.roadSurfaceAt(...p)&&!world.surfaceAt?.(...p)?.sidewalk&&
   !world.blocked(...p,r)&&!green.some(a=>insidePolygon(...p,a.points));
@@ -583,7 +588,7 @@ export function addAdenauer(scene,world,areas,origin,pavingTexture,grassTexture)
  addGroundcover(scene,world,plan.grassClumps);
  addCourtyards(plan.courtside,world,box,solids,scene);
  addSquares(scene,world,plan,solids,box);
- if(world.reunion)addReunion(scene,world,solids);
+ if(world.reunion)addReunion(scene,world,solids,box,surface,grassTexture,pavingTexture);
  for(const {a,b,tags,width} of world.roadSegments){
   if(tags?.deck!=='yes')continue;
   const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),n=Math.ceil(len/2.5);
@@ -682,8 +687,39 @@ function fabricRack(count){
 
 // Approximate the silhouette at the centre of OSM plaza 188121375.
 // Two tapered concrete ribbons share a spine and converge at the summit.
-function addReunion(scene,world,solids){
+function addReunion(scene,world,solids,box,surface,grass,paving){
  const [x,z]=world.reunion,y=world.groundY(x,z);
+ const lawn=[],walk=[],at=(r,a)=>[x+r*Math.cos(a),z+r*Math.sin(a)];
+ const step=Math.PI/48;
+ for(let i=0;i<96;i++){
+  const a=i*step,b=a+step,mid=(a+b)/2;
+  const gate=Math.abs(Math.sin(mid*4))<.32;
+  for(const [lo,hi,faces] of [[7,16,walk],[16,26,gate?walk:lawn],[26,28,walk],[28,31,gate?walk:lawn]]){
+   const u=at(lo,a),v=at(lo,b),w=at(hi,b),q=at(hi,a);
+   if(lo===28&&Math.cos(mid)>.9)continue;
+   if([u,v,w,q].every(p=>!world.roadSurfaceAt(...p)))faces.push([u,v,w],[u,w,q]);
+  }
+  if(gate)continue;
+  const [u,v]=at(28,mid),h=world.groundY(u,v),angle=-mid-Math.PI/2;
+  const [hx,hz]=at(24.8,mid);
+  box(hx,world.groundY(hx,hz)+.34,hz,1.67,.76,1.14,angle,['#5a792c','#537028','#49682b'][i%3]);
+  box(u,h+.18,v,1.88,.42,.42,angle,'#b1a68d');
+  for(const y of [.48,1.45])box(u,h+y,v,1.86,.058,.07,angle,'#273234');
+  for(let j=0;j<7;j++){
+   const [px,pz]=at(28,a+j*step/7);
+   box(px,h+.95,pz,j?.036:.095,1.25,j?.036:.095,angle,'#253034');
+  }
+  solids.push({a:at(28,a),b:at(28,b),r:.22});
+ }
+ // East entrance and flanking lawns follow the ground up to the pavement.
+ for(let u=28;u<50;u+=2)for(let v=-12;v<12;v+=2){
+  const q=[[x+u,z+v],[x+u+2,z+v],[x+u+2,z+v+2],[x+u,z+v+2]];
+  if(q.some(p=>world.roadSurfaceAt(...p)))continue;
+  const faces=Math.abs(v+1)<4?walk:lawn;
+  faces.push([q[0],q[1],q[2]],[q[0],q[2],q[3]]);
+ }
+ surface(walk,.046,'#d7c8b3',paving,3);
+ surface(lawn,.033,'#839c50',grass,5);
  const stone=new T.MeshStandardMaterial({color:'#ded2b8',roughness:.94,side:T.DoubleSide});
  const bronze=new T.MeshStandardMaterial({color:'#695241',roughness:.76});
  function add(geo,mat,h){
